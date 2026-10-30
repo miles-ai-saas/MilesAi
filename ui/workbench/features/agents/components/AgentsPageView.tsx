@@ -51,6 +51,8 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
     onToggleStatus,
     onChat,
     onDesign,
+    onExport,
+    onImportFile,
   } = vm;
 
   return (
@@ -76,6 +78,24 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
               <button type="button" className="btn-ghost border border-line text-sm" onClick={() => setTagManageOpen(true)}>
                 管理标签
               </button>
+              <label className="btn-ghost border border-line cursor-pointer text-sm">
+                导入
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    try {
+                      await onImportFile(file);
+                    } catch (err) {
+                      alert(`导入失败: ${err instanceof Error ? err.message : err}`);
+                    }
+                  }}
+                />
+              </label>
             </div>
           ) : undefined
         }
@@ -137,6 +157,14 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
                           variant: "primary",
                           disabled,
                           onClick: () => onChat(a),
+                        },
+                        {
+                          label: "导出",
+                          onClick: () => {
+                            void onExport(a).catch((err) => {
+                              alert(`导出失败: ${err instanceof Error ? err.message : err}`);
+                            });
+                          },
                         },
                         {
                           label: disabled ? "启用" : "禁用",

@@ -7,7 +7,8 @@ import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useAgentMeta } from "@/features/agents/hooks/use-agent-meta";
 import { pushAgentsChatForAgent } from "@/features/agents/lib/agents-chat-href";
-import { api } from "@/lib/api";
+import { downloadAgentPackage, parseAgentPackageJson } from "@/features/agents/lib/agent-package";
+import { api, getApiErrorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth-store";
 import { filterBySearch } from "@/lib/filter-search";
 import type { Agent, AgentType } from "@/lib/types";
@@ -122,6 +123,27 @@ export function useAgentsPage() {
     pushAgentsChatForAgent(router, agent.id, { tab: "config" });
   };
 
+  const onExport = async (agent: Agent) => {
+    const pkg = await api.exportAgentPackage(agent.id);
+    downloadAgentPackage(pkg, agent.name);
+  };
+
+  const onImportFile = async (file: File) => {
+    const text = await file.text();
+    let pkg;
+    try {
+      pkg = parseAgentPackageJson(text);
+    } catch (err) {
+      throw new Error(err instanceof Error ? err.message : "JSON 解析失败");
+    }
+    try {
+      await api.importAgentPackage(pkg);
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err));
+    }
+    await list.reload();
+  };
+
   return {
     router,
     agentMeta,
@@ -149,6 +171,8 @@ export function useAgentsPage() {
     onToggleStatus,
     onChat,
     onDesign,
+    onExport,
+    onImportFile,
   };
 }
 

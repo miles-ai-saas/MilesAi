@@ -144,6 +144,10 @@ export const agentsApi = {
 
   deleteAgent: (agentId: string) => http.delete(`/agents/${agentId}`).then(() => undefined),
 
+  exportAgentPackage: (agentId: string) => get<import("../types").AgentPackage>(`/agents/${agentId}/export`),
+
+  importAgentPackage: (pkg: import("../types").AgentPackage) => post<Agent>("/agents/import", pkg),
+
   createAgentDebugToken: (agentId: string) =>
     post<import("../types").AgentDebugToken>(`/agents/${agentId}/api-access/debug-token`, {}),
 

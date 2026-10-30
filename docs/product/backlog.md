@@ -24,7 +24,7 @@
 | 短信告警 | 9 | 按需 |
 | PDF/Excel 报表 | 9 | 导出类，按需 |
 
-> **已从本表移除：** 智能体导出/导入包（模块 4）——API 已交付（`GET /agents/{id}/export` · `POST /agents/import`，见 [prd.md](./prd.md) 对照 ✅）；工作台一键导出入口若需再单独排 UI。
+> **已从本表移除：** 智能体导出/导入包（模块 4）——API（`GET /agents/{id}/export` · `POST /agents/import`）与工作台列表「导出 / 导入」均已交付，见 [prd.md](./prd.md) 对照 ✅。
 
 ---
 

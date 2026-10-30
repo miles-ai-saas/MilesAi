@@ -137,7 +137,7 @@ flowchart LR
 
 | 字段 | 类型 | 内置 | 自定义 | 说明 |
 |------|------|------|--------|------|
-| `model_code` | varchar(128) | 必填 | 可选 | 技术标识，如 `deepseek-v4-flash`；内置全局唯一 |
+| `model_code` | varchar(128) | 必填 | 可选 | 技术标识，如 `deepseek-flash`；内置全局唯一 |
 | `vendor` | varchar(32) | 必填 | 必填 | 服务商 slug |
 | `model_type` | enum | 必填 | 必填 | §3.2 |
 | `description` | text | 推荐 | 可选 | 卡片简介 |
@@ -218,11 +218,11 @@ effective_api_base  = tenant_credentials.api_base ?? model_config.api_base
 {
   "id": "uuid",
   "source": "builtin",
-  "name": "DeepSeek-V4-Flash",
-  "model_code": "deepseek-v4-flash",
+  "name": "DeepSeek-Flash",
+  "model_code": "deepseek-flash",
   "vendor": "deepseek",
   "model_type": "llm",
-  "description": "旗舰级大语言模型…",
+  "description": "DeepSeek-V4.1-Flash，1M 上下文…",
   "badge": "latest",
   "is_active": true,
   "credential_status": "platform" | "tenant" | "missing"

@@ -20,8 +20,8 @@ def _model(**kwargs) -> ModelConfig:
         "tenant_id": None,
         "name": "测试模型",
         "provider": "deepseek",
-        "model_name": "deepseek-v4-flash",
-        "model_code": "deepseek-v4-flash",
+        "model_name": "deepseek-flash",
+        "model_code": "deepseek-flash",
         "vendor": ModelVendor.DEEPSEEK.value,
         "model_type": ModelCapabilityType.LLM.value,
         "api_base": "https://api.deepseek.com/v1",
@@ -34,12 +34,12 @@ def _model(**kwargs) -> ModelConfig:
 
 def test_resolve_litellm_model_by_vendor():
     m = _model()
-    assert resolve_litellm_model(m) == "deepseek/deepseek-v4-flash"
+    assert resolve_litellm_model(m) == "deepseek/deepseek-flash"
 
 
 def test_resolve_litellm_model_explicit_extra():
-    m = _model(extra={"litellm_model": "dashscope/qwen3.5-plus"})
-    assert resolve_litellm_model(m) == "dashscope/qwen3.5-plus"
+    m = _model(extra={"litellm_model": "dashscope/qwen3.7-plus"})
+    assert resolve_litellm_model(m) == "dashscope/qwen3.7-plus"
 
 
 def test_resolve_litellm_model_passthrough_slash():
@@ -49,20 +49,20 @@ def test_resolve_litellm_model_passthrough_slash():
 
 def test_resolve_litellm_model_doubao_volcengine():
     m = _model(
-        model_name="doubao-seed-1-6-251015",
+        model_name="doubao-seed-2-1-pro-260915",
         vendor=ModelVendor.DOUBAO.value,
         provider="doubao",
     )
-    assert resolve_litellm_model(m) == "volcengine/doubao-seed-1-6-251015"
+    assert resolve_litellm_model(m) == "volcengine/doubao-seed-2-1-pro-260915"
 
 
 def test_resolve_litellm_model_qwen_dashscope():
     m = _model(
-        model_name="qwen3.5-plus",
+        model_name="qwen3.7-plus",
         vendor=ModelVendor.QWEN.value,
         provider="qwen",
     )
-    assert resolve_litellm_model(m) == "dashscope/qwen3.5-plus"
+    assert resolve_litellm_model(m) == "dashscope/qwen3.7-plus"
 
 
 @pytest.mark.asyncio
@@ -90,7 +90,7 @@ async def test_litellm_chat_success():
     assert out == "hello"
     mock_acompletion.assert_awaited_once()
     call_kwargs = mock_acompletion.await_args.kwargs
-    assert call_kwargs["model"] == "deepseek/deepseek-v4-flash"
+    assert call_kwargs["model"] == "deepseek/deepseek-flash"
     assert call_kwargs["api_key"] == "sk-test"
     assert call_kwargs["api_base"] == "https://api.deepseek.com/v1"
     assert call_kwargs["temperature"] == 0.5

@@ -38,6 +38,26 @@ export interface Agent {
   config?: AgentConfig;
 }
 
+/** 智能体导入/导出 JSON 包（与后端 AgentPackage 对齐）。 */
+export interface AgentPackage {
+  version: string;
+  agent: {
+    agent_type?: AgentType;
+    category_id?: string | null;
+    tag_ids?: string[];
+    name: string;
+    description?: string | null;
+    system_prompt?: string | null;
+    prompt_template_id?: string | null;
+    model_config_id?: string | null;
+    published_flow_id?: string | null;
+    kb_ids?: string[];
+    sub_agents?: SubAgentBindingInput[];
+    a2a_peers?: import("./a2a").A2aPeerRefInput[];
+    config?: AgentConfig | Record<string, unknown>;
+  };
+}
+
 /** 智能体 config 字段（与 backend schemas/agent.py 对齐，所有字段可选以兼容增量更新）。 */
 export interface AgentConfig {
   /** 绑定的技能包 ID 列表（多技能绑定）。 */
