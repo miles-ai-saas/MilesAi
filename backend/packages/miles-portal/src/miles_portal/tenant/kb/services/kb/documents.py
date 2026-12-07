@@ -117,11 +117,11 @@ class KnowledgeBaseDocumentMixin:
         await asyncio.to_thread(storage.storage.upload_bytes, content, object_key, mime)
         await self.db.flush()
 
-        from miles_core.jobs.celery_app import celery_app
+        from miles_core.jobs.celery_app import dispatch_task
         from miles_core.jobs.tasks import INGEST_DOCUMENT
         from miles_portal.tenant.tasks.services.task import TaskService
 
-        task = celery_app.send_task(INGEST_DOCUMENT, args=[str(doc.id)])
+        task = await dispatch_task(INGEST_DOCUMENT, args=[str(doc.id)])
         doc.celery_task_id = task.id
         await TaskService(self.db, self.ctx).create_record(
             celery_task_id=task.id,
@@ -171,13 +171,13 @@ class KnowledgeBaseDocumentMixin:
         if not doc.object_key or doc.object_key == "pending":
             raise BadRequestError("文档文件不可用，请重新上传")
 
-        from miles_core.jobs.celery_app import celery_app
+        from miles_core.jobs.celery_app import dispatch_task
         from miles_core.jobs.tasks import INGEST_DOCUMENT
         from miles_portal.tenant.tasks.services.task import TaskService
 
         doc.status = DocumentStatus.PENDING
         doc.fail_reason = None
-        task = celery_app.send_task(INGEST_DOCUMENT, args=[str(doc.id)])
+        task = await dispatch_task(INGEST_DOCUMENT, args=[str(doc.id)])
         doc.celery_task_id = task.id
         await TaskService(self.db, self.ctx).create_record(
             celery_task_id=task.id,

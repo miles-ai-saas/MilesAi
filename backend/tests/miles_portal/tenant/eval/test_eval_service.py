@@ -77,10 +77,12 @@ async def test_start_run_sends_celery_task():
     db.flush = AsyncMock()
     db.commit = AsyncMock()
 
-    with patch("miles_portal.tenant.eval.services.eval_service.celery_app") as celery:
-        celery.send_task = MagicMock()
+    with patch(
+        "miles_portal.tenant.eval.services.eval_service.dispatch_task",
+        new_callable=AsyncMock,
+    ) as send:
         out = await EvalService(db, ctx).start_run(run_id)
 
-    celery.send_task.assert_called_once()
+    send.assert_awaited_once()
     assert out.id == run_id
     assert run.status == EvalRunStatus.PENDING.value

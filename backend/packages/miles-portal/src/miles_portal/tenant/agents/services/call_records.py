@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_common.trace import get_trace_id
-from miles_core.jobs.celery_app import celery_app
+from miles_core.jobs.celery_app import dispatch_task
 from miles_core.jobs.tasks import RUN_USER_MEMORY_EXTRACT
 from miles_core.logging import get_logger
 from miles_core.models.agent import Agent
@@ -183,7 +183,7 @@ class ChatCallRecorder:
         if not agent or not user_memory_enabled(agent):
             return
         try:
-            celery_app.send_task(
+            await dispatch_task(
                 RUN_USER_MEMORY_EXTRACT,
                 args=[
                     str(self.ctx.tenant_id),

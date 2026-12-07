@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.config import get_settings
-from miles_core.jobs.celery_app import celery_app
+from miles_core.jobs.celery_app import dispatch_task, revoke_task
 from miles_core.jobs.tasks import RUN_GENERATIVE_IMAGE_JOB, RUN_GENERATIVE_VIDEO_JOB
 from miles_core.logging import get_logger
 from miles_core.models.model.generative_job import GenerativeJob, GenerativeJobStatus
@@ -154,7 +154,7 @@ class GenerativeJobService(BaseService):
         # 先 commit 确保 job 已持久化到 DB，再入队 Celery 任务，
         # 避免 Worker 拿到任务时事务未提交导致找不到 job 记录。
         await self.db.commit()
-        task = celery_app.send_task(celery_task_name, args=[str(job.id)])
+        task = await dispatch_task(celery_task_name, args=[str(job.id)])
         job.celery_task_id = task.id
         await TaskService(self.db, self.ctx).create_record(
             celery_task_id=task.id,
@@ -254,7 +254,7 @@ class GenerativeJobService(BaseService):
         if job.status in _TERMINAL:
             raise BadRequestError("任务已结束，无法取消")
         if job.celery_task_id:
-            celery_app.control.revoke(job.celery_task_id, terminate=True)
+            await revoke_task(job.celery_task_id, terminate=True)
             record = await self.db.scalar(
                 select(CeleryTaskRecord).where(
                     CeleryTaskRecord.celery_task_id == job.celery_task_id,
@@ -294,7 +294,7 @@ class GenerativeJobService(BaseService):
                 skipped.append(str(job_id))
                 continue
             if job.celery_task_id:
-                celery_app.control.revoke(job.celery_task_id, terminate=True)
+                await revoke_task(job.celery_task_id, terminate=True)
                 record = await self.db.scalar(
                     select(CeleryTaskRecord).where(
                         CeleryTaskRecord.celery_task_id == job.celery_task_id,

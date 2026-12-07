@@ -57,6 +57,19 @@ _BLOCKING_STDLIB: frozenset[str] = frozenset(
 #: 得不偿失，按通用名拦截会产生大量误报。
 _BLOCKING_METHODS: frozenset[str] = frozenset({"extractall"})
 
+#: 按点号**后缀**匹配的阻塞调用。Celery 的 broker 往返都归此类：
+#: ``control.revoke`` 是同步广播（``terminate=True`` 还要给 worker 发信号），
+#: 在 ``async def`` 里直调会把事件循环卡在一次 AMQP 往返上。
+#: 用后缀匹配是因为实例名不固定（``celery_app`` / 局部别名都可能）。
+#: 正确写法见 ``miles_core.jobs.celery_app.dispatch_task`` / ``revoke_task``（内部 ``to_thread``）。
+_BLOCKING_DOTTED_SUFFIXES: tuple[str, ...] = ("control.revoke", "control.inspect")
+
+#: 按叶子名匹配的阻塞调用（模块级函数，无实例前缀）。
+#: ``send_task`` / ``send_task_resilient`` 同样是同步 broker 发布 —— 这是本守卫此前最大的盲区：
+#: 全部任务投递（文档入库、生成任务、评测批次……）都在 ``async def`` 里直调，而名单里没有它们，
+#: 于是守卫长期显示全绿。async 侧一律用 ``celery_app.dispatch_task``。
+_BLOCKING_CALL_NAMES: frozenset[str] = frozenset({"send_task", "send_task_resilient"})
+
 #: 判定「已离线」的包装函数名：其调用实参内不作为直调处理。
 _OFFLOAD_CALLS: frozenset[str] = frozenset({"to_thread", "run_in_executor"})
 
@@ -153,6 +166,10 @@ class _BlockingCallVisitor(ast.NodeVisitor):
             return "同步阻塞解析器"
         if leaf in _BLOCKING_METHODS:
             return "阻塞实例方法"
+        if leaf in _BLOCKING_CALL_NAMES:
+            return "同步 broker 发布"
+        if dotted.endswith(_BLOCKING_DOTTED_SUFFIXES):
+            return "同步 broker 控制面"
         return None
 
     def visit_Call(self, node: ast.Call) -> None:

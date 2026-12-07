@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_core.jobs.celery_app import dispatch_task
 from miles_core.jobs.tasks import RUN_EVAL_BATCH
 from miles_core.models.agent import Agent
 from miles_core.models.eval import EvalCase, EvalDataset, EvalRun, EvalRunItem, EvalRunStatus
@@ -31,7 +32,6 @@ from miles_portal.tenant.eval.schemas.eval import (
 )
 from miles_portal.tenant.eval.services.csv_import import parse_eval_cases_csv
 from miles_portal.tenant.eval.services.promote_from_call import promote_case_from_call
-from miles_worker.app import celery_app
 
 
 class EvalService(BaseService):
@@ -279,7 +279,7 @@ class EvalService(BaseService):
         run.error_message = None
         await self.db.flush()
         await self.db.commit()
-        celery_app.send_task(RUN_EVAL_BATCH, args=[str(run.id)])
+        await dispatch_task(RUN_EVAL_BATCH, args=[str(run.id)])
         return EvalRunOut.model_validate(run)
 
     async def get_run(self, run_id: UUID) -> EvalRunOut:

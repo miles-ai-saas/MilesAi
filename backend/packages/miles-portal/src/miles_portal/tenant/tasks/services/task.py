@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
-from miles_core.jobs.celery_app import celery_app
+from miles_core.jobs.celery_app import celery_app, dispatch_task, revoke_task
 from miles_core.jobs.tasks import INGEST_DOCUMENT
 from miles_core.logging import get_logger
 from miles_core.models.task.task_record import CeleryTaskRecord, TaskStatus
@@ -129,7 +129,7 @@ class TaskService(BaseService):
         record = await self._get_record_or_raise(task_id)
         if record.status in (TaskStatus.SUCCESS, TaskStatus.CANCELLED):
             raise BadRequestError("任务已结束，无法取消")
-        celery_app.control.revoke(record.celery_task_id, terminate=True)
+        await revoke_task(record.celery_task_id, terminate=True)
         record.status = TaskStatus.CANCELLED
         await self.db.flush()
         return TaskRecordOut.model_validate(record)
@@ -147,7 +147,7 @@ class TaskService(BaseService):
             if record.status in (TaskStatus.SUCCESS, TaskStatus.CANCELLED):
                 skipped.append(task_id)
                 continue
-            celery_app.control.revoke(record.celery_task_id, terminate=True)
+            await revoke_task(record.celery_task_id, terminate=True)
             record.status = TaskStatus.CANCELLED
             cancelled.append(TaskRecordOut.model_validate(record))
         if cancelled:
@@ -169,7 +169,7 @@ class TaskService(BaseService):
         if not doc or is_marked_deleted(doc):
             raise NotFoundError("关联文档不存在")
 
-        new_task = celery_app.send_task(INGEST_DOCUMENT, args=[str(doc.id)])
+        new_task = await dispatch_task(INGEST_DOCUMENT, args=[str(doc.id)])
         record.celery_task_id = new_task.id
         record.status = TaskStatus.PENDING
         record.fail_reason = None
