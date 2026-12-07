@@ -60,7 +60,10 @@ async def retrieve_hits(
         tenant_id=tenant_id,
         top_k=top_k,
         mode=mode,
-        bindings=bindings,
+        # 绑定是 L2 的中性载体，检索实现只认具体的 embed/rerank 回调；
+        # 直接透传 ``bindings`` 会在调用时 TypeError（转发壳删除后遗留的写法）。
+        embed_query=bindings.embed_query,
+        resolve_rerank=bindings.resolve_rerank,
     )
 
 
