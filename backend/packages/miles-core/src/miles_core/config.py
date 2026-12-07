@@ -28,6 +28,9 @@ _WEAK_SECRET_KEYS = frozenset(
 )
 _MIN_SECRET_KEY_LENGTH = 32
 _PRODUCTION_ENVS = frozenset({"production", "prod"})
+#: 明确声明为本地/测试的环境：允许沿用占位密钥，避免本地与 CI 被迫配置。
+#: 不在此白名单且非生产的环境（含 ``APP_ENV`` 漏配 / 拼错）一律按严格处理 —— 失败关闭。
+_DEV_ENVS = frozenset({"development", "dev", "local", "test", "testing", "ci"})
 
 
 # 从环境变量 / ``.env`` 加载的全局配置；经 ``get_settings`` 缓存为单例。
@@ -228,22 +231,28 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _require_strong_secret_key(self) -> "Settings":
-        """生产环境拒绝弱 / 占位 ``SECRET_KEY``：宁可启动失败，也不带病上线。
+        """非本地环境拒绝弱 / 占位 ``SECRET_KEY``：宁可启动失败，也不带病上线。
 
         JWT（含运营后台令牌）与敏感字段加密都从 ``secret_key`` 派生；漏配或沿用
         ``.env.example`` 的占位值等于把签名密钥公开，攻击者可自行签发任意身份。
-        开发 / 测试（``debug=True`` 且非生产）保持宽松，避免本地与 CI 被迫配置。
+
+        判据只看 ``app_env``：显式声明为本地/测试（``_DEV_ENVS`` 且非生产）才宽松，
+        其余一律严格 —— 这样 ``APP_ENV`` 漏配或拼错时是**失败关闭**，而不是静默放行。
+        不再把 ``debug`` 当放宽条件：本地为了走生产代码路径而设 ``DEBUG=false`` 很常见，
+        那不是「可能上线」的信号。
         """
         env = (self.app_env or "").strip().lower()
-        if self.debug and env not in _PRODUCTION_ENVS:
+        # 后半句是防御：即便有人把 ``production`` 误加进 ``_DEV_ENVS``，生产也仍然严格。
+        if env in _DEV_ENVS and env not in _PRODUCTION_ENVS:
             return self
         key = (self.secret_key or "").strip()
         if key.lower() not in _WEAK_SECRET_KEYS and len(key) >= _MIN_SECRET_KEY_LENGTH:
             return self
         raise ValueError(
-            "SECRET_KEY 不安全：APP_ENV=production 或 DEBUG=false 时必须配置至少 "
+            f"SECRET_KEY 不安全：APP_ENV={env or '(未配置)'} 时必须配置至少 "
             f"{_MIN_SECRET_KEY_LENGTH} 字符的随机密钥（如 `openssl rand -hex 32`），"
             "且不得沿用 .env.example 的占位值，否则 JWT 可被伪造。"
+            f"本地开发请显式设置 APP_ENV={'/'.join(sorted(_DEV_ENVS))} 之一。"
         )
 
     @property
