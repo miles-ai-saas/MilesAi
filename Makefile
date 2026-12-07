@@ -27,6 +27,10 @@ COMPOSE ?= docker compose
 # 中间件与业务应用分属两套 Compose 文件（见 README「快速启动」）
 COMPOSE_INFRA := $(COMPOSE) -f $(ROOT)/docker-compose.infra.yml
 COMPOSE_APP := $(COMPOSE) -f $(ROOT)/docker-compose.yml
+# 开发覆盖层：挂载宿主代码 + uvicorn --reload（不进生产部署命令）
+COMPOSE_DEV := $(COMPOSE_APP) -f $(ROOT)/docker-compose.dev.yml
+# 向量库二选一，默认 milvus（与 VECTOR_STORE_BACKEND 默认值一致）
+VECTOR_PROFILE ?= milvus
 
 REGISTRY ?= registry.cn-shenzhen.aliyuncs.com/kye_secure
 TAG ?= latest
@@ -75,25 +79,34 @@ install: install-backend install-ui ## 安装后端与前端全部依赖
 
 ##@ 基础设施（docker-compose.infra.yml）
 
-infra-up: ## 启动中间件（PG/Redis/MinIO/Milvus/Flower）
-	$(COMPOSE_INFRA) up -d
+infra-up: ## 启动中间件（PG/Redis/MinIO + 向量库，向量库由 VECTOR_PROFILE 决定）
+	$(COMPOSE_INFRA) --profile $(VECTOR_PROFILE) up -d
+
+infra-up-milvus: ## 启动中间件，向量库用 Milvus（默认）
+	$(COMPOSE_INFRA) --profile milvus up -d
+
+infra-up-weaviate: ## 启动中间件，向量库用 Weaviate（需同时设 VECTOR_STORE_BACKEND=weaviate）
+	$(COMPOSE_INFRA) --profile weaviate up -d
 
 infra-down: ## 停止中间件
-	$(COMPOSE_INFRA) down
+	$(COMPOSE_INFRA) --profile milvus --profile weaviate down
 
 infra-ps: ## 查看中间件状态
-	$(COMPOSE_INFRA) ps
+	$(COMPOSE_INFRA) --profile milvus --profile weaviate ps
 
 infra-logs: ## 跟踪中间件日志
-	$(COMPOSE_INFRA) logs -f
+	$(COMPOSE_INFRA) --profile milvus --profile weaviate logs -f
 
 ##@ 应用栈（docker-compose.yml）
 
 up: ## 构建并启动应用栈（api/worker/beat/mcp-runner）
 	$(COMPOSE_APP) up -d --build
 
-up-dev: ## 启动应用栈并挂载 ./backend 实现热重载（--profile dev）
-	$(COMPOSE_APP) --profile dev up -d --build
+up-dev: ## 启动应用栈并挂载 ./backend 实现热重载（docker-compose.dev.yml 覆盖层）
+	$(COMPOSE_DEV) up -d --build
+
+up-full: ## 中间件 + 应用栈一起起（本地零手工；向量库由 VECTOR_PROFILE 决定）
+	$(COMPOSE_INFRA) --profile $(VECTOR_PROFILE) -f $(ROOT)/docker-compose.yml up -d --build
 
 down: ## 停止应用栈
 	$(COMPOSE_APP) down

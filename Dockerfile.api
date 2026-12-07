@@ -26,7 +26,7 @@ RUN cd /app/backend \
 # 最后复制代码
 COPY backend /app/backend
 
-# 本地成员包以 editable 安装：dev profile 挂载 ./backend 后仍能读到挂载代码
+# 本地成员包以 editable 安装：docker-compose.dev.yml 挂载 ./backend 后仍能读到挂载代码
 RUN uv pip install --system --no-deps \
       -e /app/backend/packages/miles-common \
       -e /app/backend/packages/miles-exec \

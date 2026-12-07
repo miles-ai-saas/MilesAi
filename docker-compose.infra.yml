@@ -82,6 +82,9 @@ services:
   etcd:
     image: quay.io/coreos/etcd:v3.5.5
     container_name: milesai-etcd
+    # Milvus 的元数据依赖；只在选 milvus 时才需要拉起。
+    profiles:
+      - milvus
     environment:
       ETCD_AUTO_COMPACTION_MODE: revision
       ETCD_AUTO_COMPACTION_RETENTION: "1000"
@@ -105,6 +108,10 @@ services:
     image: milvusdb/milvus:v2.4.17
     container_name: milesai-milvus
     command: ["milvus", "run", "standalone"]
+    # 向量库二选一：默认 milvus（与 VECTOR_STORE_BACKEND 默认值一致），
+    # weaviate 只在 --profile weaviate 时拉起，避免白占 ~500MB 内存。
+    profiles:
+      - milvus
     security_opt:
       - seccomp:unconfined
     environment:
@@ -136,6 +143,8 @@ services:
     # 与 backend weaviate-client>=4.9（当前 4.21）对齐，服务端需 >= 1.37.4
     image: semitechnologies/weaviate:1.37.4
     container_name: milesai-weaviate
+    profiles:
+      - weaviate
     environment:
       QUERY_DEFAULTS_LIMIT: 25
       AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"

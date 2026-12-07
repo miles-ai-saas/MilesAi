@@ -4,13 +4,21 @@
 #
 # 启动：
 #   docker compose up -d --build
-# 开发（挂载本地代码热重载）：
-#   docker compose --profile dev up -d --build
+# 开发（挂载本地代码 + uvicorn --reload 热重载）：
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#   （等价于 make up-dev）
 #
 # 前端已部署到 OSS，不在此处管理。
 # 环境变量优先从 .env 读取；未定义时回退 localhost（本机开发默认值）。
 
 name: milesai-app
+
+# 日志轮转：容器默认 json-file 无上限，长期运行会把宿主机磁盘写满。
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 # 后端共享环境变量（默认值假设基础设施在本机 / localhost）
 x-backend-env: &backend-env
@@ -38,10 +46,6 @@ services:
       MCP_RUNNER_TOKEN: ${MCP_RUNNER_TOKEN:-dev-runner-token-change-me}
     ports:
       - "${API_PORT:-8000}:8000"
-    volumes:
-      - ./backend:/app/backend:ro
-    profiles:
-      - dev
     healthcheck:
       # 存活探针打 /healthz（不碰依赖）：数据库抖动时不应触发容器重启，
       # 需要摘流量时由 /readyz 返回 503 交编排系统处理。
@@ -51,6 +55,7 @@ services:
       retries: 5
       start_period: 45s
     restart: unless-stopped
+    logging: *default-logging
 
   worker:
     build:
@@ -62,8 +67,18 @@ services:
       - .env
     environment:
       <<: *backend-env
-    command: celery -A miles_worker.app worker -l info -Q default,parse,ocr,asr,embed
+    # 默认并发 1：每个任务都是异步 IO + 长事务，并发拉高会成倍放大数据库连接数，
+    # 而 worker 的瓶颈通常在 PG/向量库而非 CPU。压测后再用 WORKER_CONCURRENCY 调。
+    # --max-tasks-per-child 兜住长期运行的内存缓慢增长（解析/OCR 负载尤甚）。
+    command: >-
+      celery -A miles_worker.app worker -l info -Q default,parse,ocr,asr,embed
+      -c ${WORKER_CONCURRENCY:-1}
+      --max-tasks-per-child=${WORKER_MAX_TASKS_PER_CHILD:-200}
+    # 默认 10s 就 SIGKILL：长任务会被硬中断成半成品。给足优雅退出时间，
+    # Celery 收到 SIGTERM 后会跑完已领取任务再退出。
+    stop_grace_period: 120s
     restart: unless-stopped
+    logging: *default-logging
 
   beat:
     build:
@@ -77,6 +92,7 @@ services:
       <<: *backend-env
     command: celery -A miles_worker.app beat -l info
     restart: unless-stopped
+    logging: *default-logging
 
   mcp-runner:
     build:
@@ -98,3 +114,4 @@ services:
     cap_drop:
       - ALL
     restart: unless-stopped
+    logging: *default-logging

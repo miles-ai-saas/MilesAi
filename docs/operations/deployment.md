@@ -40,14 +40,14 @@
 
 ```bash
 cp .env.example .env
-docker compose -f docker-compose.infra.yml -f docker-compose.yml up -d --build
+docker compose -f docker-compose.infra.yml --profile milvus -f docker-compose.yml up -d --build
 cd backend && milesai init-db
 ```
 
 ### 2.2 仅中间件 + 本地开发
 
 ```bash
-docker compose -f docker-compose.infra.yml up -d
+docker compose -f docker-compose.infra.yml --profile milvus up -d
 cd backend
 cp .env.example .env   # POSTGRES_HOST=localhost
 milesai migrate && milesai init-db
@@ -64,9 +64,10 @@ milesai beat     # 定时任务，可选
 
 ```bash
 make env            # .env.example → .env
-make infra-up       # 仅中间件
+make infra-up       # 仅中间件（向量库由 VECTOR_PROFILE 决定，默认 milvus）
 make up             # 构建并启动应用栈（api/worker/beat/mcp-runner）
-make up-dev         # 应用栈 + 挂载 ./backend 热重载
+make up-dev         # 应用栈 + 挂载 ./backend 热重载（docker-compose.dev.yml）
+make up-full        # 中间件 + 应用栈一把起
 make init-db        # 迁移 + 全量种子
 make serve          # 本地启动 API（不经 Docker）
 ```

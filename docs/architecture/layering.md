@@ -89,7 +89,7 @@ L0 → L1 → L2 → L3 → L4
 
 | 形态 | 合规目标 | 现网 |
 |------|----------|------|
-| 读共享 ORM | 跨面共读的 ORM 上移 `miles_core.models.<域>`，admin 经共享模型读取 | `mkt_*` → `miles_core.models.marketplace` |
+| 读共享 ORM | ORM 定义一律在 `miles_core.models.<域>`（`miles_portal/tenant/*/models.py` 只是 re-export shim），admin 经共享模型读取 | `mkt_*` → `miles_core.models.marketplace` |
 | 复用纯函数 | 下沉 `common/` | `slugify` → `miles_common.slug`、`validate_api_key` → `miles_common.api_key` |
 | 复用 Repository | 允许复用管理**同域数据**的租户 Repository（运营即该数据管理面） | `tenant.system.repositories.tenant.TenantRepository` |
 
@@ -175,6 +175,11 @@ flowchart LR
 | `tests/test_no_unreferenced_modules.py` | 包内不得出现零引用模块（生产侧无 import、亦非按名加载）；入口点与有意未接线者走显式白名单 |
 | `tests/test_api_enum_parity.py` | API 侧枚举声明与 ORM 侧逐字节一致；API 层枚举 import 只可来自白名单模块 |
 | `tests/test_orm_registry_completeness.py` | 全仓 ORM 表（按 `__tablename__` / `Table(...)` 扫描）均可经 `load_all_models()` 登记到达 |
+| `tests/test_orm_placement.py` | ORM 定义只在 `miles_core.models` / `miles_admin.models`；`miles_portal` 内出现 `__tablename__` / `Table(...)` / `class X(Base)` 即失败；`registry` 不得登记 portal 模块 |
+| `tests/test_index_migration_guard.py` | 新增 `Index(...)` 必须有对应增量迁移，历史 revision 不得被改写（否则存量库静默缺索引） |
+| `tests/test_ci_gate_parity.py` | `.github/workflows/lint.yml` 与 `make check` 步骤一一对应，本地与 CI 判定一致 |
+| `tests/test_importlinter_scope.py` | 声明层目录必须是真包且被 `api-layer-no-orm` 覆盖，契约里不得留死 glob |
+| `tests/test_compose_contract.py` | 基础 compose 不得把服务藏在 profile 后面（`api` 曾因此默认不启动）；worker 必须有并发上限与 `--max-tasks-per-child`；服务日志必须轮转 |
 
 **失败堆栈只打一次（边界原则）**：同一次失败只在**最外层边界**打印一份堆栈。Celery 任务的失败由 Celery 自己记录（`Task %(name)s[%(id)s] raised unexpected: %(exc)s` 且带 `exc_info`，见 `celery/app/trace.py` 的 `log_policy_unexpected`），HTTP 请求的未捕获异常由 uvicorn/Starlette 记录；因此 worker 任务链上各层、以及会被重抛的内层 handler 只记「可 grep 的上下文」（task 名、`job_id`、`agent_id`、原因一句话），**不重复打堆栈**——内层既打堆栈又重抛会让同一次失败产出多份相同堆栈，反而拖慢定位（生图/生视频任务曾一路三份：`job_execution` → `_run_generative_task` → Celery）。
 

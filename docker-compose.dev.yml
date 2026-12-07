@@ -1,0 +1,18 @@
+# 本地开发覆盖层：把宿主代码挂进容器并用 uvicorn --reload 热重载。
+#
+# 只在开发用，**不要**与生产部署命令混用：
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#   （等价于 make up-dev）
+#
+# 之前这段是 docker-compose.yml 里 api 的 `profiles: [dev]`，副作用是
+# `docker compose up -d` / `make up` 根本不会启动 api 服务（config --services
+# 里只有 beat/worker/mcp-runner），且那时候只挂载代码、没开 --reload，
+# 所谓「热重载」并不成立。拆到覆盖层后，两条路径各自语义正确。
+
+services:
+  api:
+    # 与镜像 CMD 一致，只多 --reload；覆盖层不方便继承 CMD 的 JSON 形式。
+    command: ["uvicorn", "miles_server.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      # 只读挂载：容器不该回写宿主源码；Python 无写权限时跳过 .pyc 缓存。
+      - ./backend:/app/backend:ro

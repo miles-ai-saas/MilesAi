@@ -25,25 +25,29 @@ Compose 文件位于项目根目录，所有命令均在项目根目录执行。
 ### 1. 仅中间件（本地跑后端 / 前端时常用）
 
 ```bash
-docker compose -f docker-compose.infra.yml up -d
+docker compose -f docker-compose.infra.yml --profile milvus up -d
 ```
 
 `backend/.env` 使用 `POSTGRES_HOST=localhost` 等宿主机端口。
 
+> 向量库走 profile 二选一：`--profile milvus`（默认，含 `etcd`）或
+> `--profile weaviate`（同时设 `VECTOR_STORE_BACKEND=weaviate`）。
+> 不加 profile 时只起 PG/Redis/MinIO/Flower。
+
 ### 2. 仅应用（需中间件已运行）
 
 ```bash
-docker compose -f docker-compose.infra.yml up -d   # 若未启动
+docker compose -f docker-compose.infra.yml --profile milvus up -d   # 若未启动
 docker compose up -d --build
 
-# 开发模式：挂载本地 backend/ 实现热重载
-docker compose --profile dev up -d --build
+# 开发模式：挂载本地 backend/ 并开 uvicorn --reload
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 
 ### 3. 一键全栈（推荐）
 
 ```bash
-docker compose -f docker-compose.infra.yml -f docker-compose.yml up -d --build
+docker compose -f docker-compose.infra.yml --profile milvus -f docker-compose.yml up -d --build
 ```
 
 ### 4. 停止
@@ -53,10 +57,10 @@ docker compose -f docker-compose.infra.yml -f docker-compose.yml up -d --build
 docker compose down
 
 # 停中间件（保留数据卷）
-docker compose -f docker-compose.infra.yml down
+docker compose -f docker-compose.infra.yml --profile milvus --profile weaviate down
 
 # 停中间件并删除数据卷（慎用）
-docker compose -f docker-compose.infra.yml down -v
+docker compose -f docker-compose.infra.yml --profile milvus --profile weaviate down -v
 ```
 
 ## 网络与服务发现
@@ -79,30 +83,50 @@ docker compose -f docker-compose.infra.yml down -v
 | API | 8000 |
 | MCP Runner | 8090 |
 
-### Weaviate 版本（默认向量库）
+### 向量库（默认 Milvus，Weaviate 可切换）
 
-Compose 使用 **Weaviate 1.27.26**（`weaviate-client` 4.x 要求服务端 **≥ 1.27.0**）。若仍报 `Weaviate version 1.24.x is not supported`：
+两套向量库都在 `docker-compose.infra.yml` 里，但用 **profile 二选一**，不会同时启动：
 
 ```bash
-docker compose -f docker-compose.infra.yml pull weaviate
-docker compose -f docker-compose.infra.yml up -d weaviate
+docker compose -f docker-compose.infra.yml --profile milvus up -d    # 默认（含 etcd / minio 依赖）
+docker compose -f docker-compose.infra.yml --profile weaviate up -d  # 换 Weaviate
+```
+
+对应 `.env`：
+
+```env
+VECTOR_STORE_BACKEND=milvus     # 或 weaviate
+MILVUS_URI=http://milvus:19530  # 容器内；本地直连用 http://localhost:19530
+```
+
+不加 `--profile` 时只起 PG/Redis/MinIO/Flower —— 这是刻意的：两个向量库都很吃内存，
+默认全开等于白占 ~500MB。
+
+#### Weaviate 版本
+
+Compose 使用 **Weaviate 1.37.4**（与 `weaviate-client` 4.x 对齐）。若报
+`Weaviate version 1.24.x is not supported`：
+
+```bash
+docker compose -f docker-compose.infra.yml --profile weaviate pull weaviate
+docker compose -f docker-compose.infra.yml --profile weaviate up -d weaviate
 ```
 
 大版本升级后若 schema 不兼容，可删除卷重建（会清空向量数据，文档需在平台重试入库）：
 
 ```bash
-docker compose -f docker-compose.infra.yml down
+docker compose -f docker-compose.infra.yml --profile weaviate down
 docker volume rm milesai-weaviate-data   # 慎用
-docker compose -f docker-compose.infra.yml up -d weaviate
+docker compose -f docker-compose.infra.yml --profile weaviate up -d weaviate
 ```
 
-### 使用 Milvus 作为向量库
+#### Milvus 数据卷
 
-Milvus 随 `docker-compose.infra.yml` 默认启动（依赖 `etcd` + `minio`）。`.env` 中设置：
+Milvus 依赖 `etcd` + `minio`（同 profile 一起拉起）。清空向量数据：
 
-```env
-VECTOR_STORE_BACKEND=milvus
-MILVUS_URI=http://milvus:19530   # 容器内；本地直连用 http://localhost:19530
+```bash
+docker compose -f docker-compose.infra.yml --profile milvus down
+docker volume rm milesai-milvus-data milesai-etcd-data   # 慎用
 ```
 
 ## 端口（可通过 .env 覆盖）

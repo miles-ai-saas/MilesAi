@@ -33,3 +33,10 @@ celerybeat-schedule*
 .superpowers/
 # 运行时技能包数据（seed skills 按租户/技能包 UUID 写入，不入库）
 backend/.data/skills/
+# 各包 src 下的运行时落盘数据（技能包正文、试跑产物等）
+backend/packages/*/src/.data/
+# TS 增量编译缓存（workbench/admin/shared 各自生成）
+*.tsbuildinfo
+# 本地备份的 env，常带真实密钥，绝不入库
+.env.bak
+.env.*.bak

@@ -32,17 +32,22 @@ cd backend && uv run milesai init-db
 如果基础设施也在本地测试，可一并启动：
 
 ```bash
-docker compose -f docker-compose.infra.yml up -d    # 先启中间件
-docker compose up -d --build                        # 再启动应用
+docker compose -f docker-compose.infra.yml --profile milvus up -d   # 先启中间件（默认向量库 milvus）
+docker compose up -d --build                                        # 再启动应用
 ```
 
 应用栈含 `api`、`worker`、`beat`（智能体定时任务）、`mcp-runner`。前端已部署到 OSS，不在此处管理。
 
-**本地开发**：如需挂载 `./backend` 目录实现代码热重载，加上 `--profile dev`：
+**本地开发**：挂载 `./backend` 目录并开启 `uvicorn --reload`（用覆盖层，不改生产命令）：
 
 ```bash
-docker compose --profile dev up -d --build
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+# 或 make up-dev
 ```
+
+> 向量库二选一：默认 Milvus（`--profile milvus`，含 `etcd`）；改用 Weaviate 时
+> `docker compose -f docker-compose.infra.yml --profile weaviate up -d`，并设
+> `VECTOR_STORE_BACKEND=weaviate`。两套不会同时启动，避免白占内存。
 
 | 服务 | 地址 |
 |------|------|
@@ -116,7 +121,7 @@ docker buildx build --platform linux/amd64 --progress=plain \
 ```bash
 make help          # 查看全部命令
 make env           # 生成 .env（.env.example → .env）
-make infra-up      # 启动中间件（PG/Redis/MinIO/Milvus）
+make infra-up      # 启动中间件（PG/Redis/MinIO + 向量库，VECTOR_PROFILE 默认 milvus）
 make init-db       # 迁移 + 全量种子
 make serve         # 启动 API
 make check         # 复刻 CI 后端 job 质量门禁
