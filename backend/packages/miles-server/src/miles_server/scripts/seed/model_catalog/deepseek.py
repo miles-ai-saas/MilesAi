@@ -7,9 +7,8 @@ from __future__ import annotations
 
 from miles_core.models.model.catalog import ModelCapabilityType, ModelVendor
 
-
 ENTRIES: list[dict] = [
-# --- 深度求索 ---
+    # --- 深度求索 ---
     {
         "model_code": "deepseek-flash",
         "name": "DeepSeek-Flash",

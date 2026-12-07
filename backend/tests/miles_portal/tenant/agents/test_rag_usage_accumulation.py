@@ -22,7 +22,7 @@ from miles_portal.tenant.models.services.usage import (
 
 
 class _FakeDb:
-    """record_model_usage 只需要 add() 与 flush()。"""
+    """record_model_usage 只需要 add() / flush() / execute()（月用量原子累加）。"""
 
     def __init__(self) -> None:
         self.rows: list[object] = []
@@ -31,6 +31,9 @@ class _FakeDb:
         self.rows.append(row)
 
     async def flush(self) -> None:
+        return None
+
+    async def execute(self, *args: object, **kwargs: object) -> None:
         return None
 
 

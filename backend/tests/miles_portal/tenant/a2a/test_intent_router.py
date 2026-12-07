@@ -102,7 +102,7 @@ async def test_rules_only_skips_intent_router():
         "miles_portal.tenant.a2a.invoke.route_a2a_peers_by_intent",
         new_callable=AsyncMock,
     ) as mocked:
-        items, steps = await resolve_a2a_plan_items(agent, refs, "查订单", db=None, tenant_id=uuid4())
+        items, _steps = await resolve_a2a_plan_items(agent, refs, "查订单", db=None, tenant_id=uuid4())
 
     mocked.assert_not_awaited()
     assert len(items) == 1

@@ -1,7 +1,7 @@
 """touch_session 节流：短时间内二次 touch 不写 Redis。"""
 
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest

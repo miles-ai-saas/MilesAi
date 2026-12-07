@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 
 from miles_portal.tenant.agents.ws import protocol as proto
+from miles_portal.tenant.agents.ws.chat import agent_chat_websocket
 from miles_portal.tenant.agents.ws.event_buffer import (
     SessionEventBuffer,
     clear_session_buffers,
@@ -13,9 +14,8 @@ from miles_portal.tenant.agents.ws.event_buffer import (
     session_key,
 )
 from miles_portal.tenant.agents.ws.outbound import WsOutbound, reset_outbound, set_outbound
-from miles_portal.tenant.agents.ws.chat import agent_chat_websocket
 from tests.conftest import make_tenant_ctx
-from tests.miles_portal.tenant.agents.test_agent_chat_ws import _ScriptedWebSocket, _connected, _frame
+from tests.miles_portal.tenant.agents.test_agent_chat_ws import _connected, _frame, _ScriptedWebSocket
 
 
 @pytest.fixture(autouse=True)
@@ -27,12 +27,15 @@ def _clear_buffers():
 
 @pytest.fixture(autouse=True)
 def _no_redis_hydrate():
-    with patch(
-        "miles_portal.tenant.agents.ws.redis_snapshot.load_events",
-        new=AsyncMock(return_value=[]),
-    ), patch(
-        "miles_portal.tenant.agents.ws.redis_snapshot.persist_event",
-        new=AsyncMock(),
+    with (
+        patch(
+            "miles_portal.tenant.agents.ws.redis_snapshot.load_events",
+            new=AsyncMock(return_value=[]),
+        ),
+        patch(
+            "miles_portal.tenant.agents.ws.redis_snapshot.persist_event",
+            new=AsyncMock(),
+        ),
     ):
         yield
 

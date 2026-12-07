@@ -9,9 +9,8 @@ from uuid import uuid4
 import pytest
 
 from miles_common.exceptions import BadRequestError
-from miles_common.schema import PageParams
 from miles_core.models.eval import EvalRunStatus
-from miles_portal.tenant.eval.schemas.eval import EvalCaseCreate, EvalDatasetCreate, EvalRunCreate
+from miles_portal.tenant.eval.schemas.eval import EvalRunCreate
 from miles_portal.tenant.eval.services.eval_service import EvalService
 
 

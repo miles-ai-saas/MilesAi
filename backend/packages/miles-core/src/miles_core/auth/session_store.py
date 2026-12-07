@@ -79,6 +79,7 @@ async def touch_session(
             if (current - last).total_seconds() < TOUCH_INTERVAL_SECONDS:
                 return False
         except ValueError:
+            # 静默可接受：last_seen_at 脏数据按「未记录过」处理，随后直接覆写
             pass
 
     meta["last_seen_at"] = current.isoformat()

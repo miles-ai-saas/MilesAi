@@ -1,7 +1,6 @@
 """BaseRepository.exists / ensure_unique 应使用 EXISTS，不拉整行实体。"""
 
 from unittest.mock import AsyncMock, MagicMock
-from uuid import uuid4
 
 import pytest
 from sqlalchemy import Column, String

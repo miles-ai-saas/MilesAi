@@ -119,8 +119,9 @@ async def generate_image_for_model(
     job_progress = None
     if generative_job_id:
         from miles_integrations.generative.jobs.progress import GenerativeJobProgress
+        from miles_portal.tenant.a2a.services.push_notify import schedule_notify_job_push_configs
 
-        job_progress = GenerativeJobProgress(generative_job_id)
+        job_progress = GenerativeJobProgress(generative_job_id, on_update=schedule_notify_job_push_configs)
         await job_progress.update(10, "调用生图 API")
 
     # 释放连接：随后厂商 HTTP 可能长达数十秒～数分钟
@@ -205,8 +206,9 @@ async def generate_video_for_model(
     progress = None
     if generative_job_id:
         from miles_integrations.generative.jobs.progress import GenerativeJobProgress
+        from miles_portal.tenant.a2a.services.push_notify import schedule_notify_job_push_configs
 
-        progress = GenerativeJobProgress(generative_job_id)
+        progress = GenerativeJobProgress(generative_job_id, on_update=schedule_notify_job_push_configs)
         await progress.update(8, "已提交厂商任务")
 
     # 释放连接：随后厂商 HTTP 可能长达数十秒～数分钟

@@ -86,7 +86,7 @@ async def check_media_safety(
     try:
         data, mime = await AttachmentService(db, ctx).read_image_bytes(attachment_id)
     except Exception as exc:
-        logger.warning("视觉审核读图失败 attachment_id=%s: %s", attachment_id, exc)
+        logger.warning("视觉审核读图失败 attachment_id=%s: %s", attachment_id, exc, exc_info=True)
         return {
             "safe": True,
             "category": "error",
@@ -142,6 +142,7 @@ async def check_media_safety(
                 "attachment_id": str(attachment_id),
             }
     except (json.JSONDecodeError, KeyError, ValueError, TypeError):
+        # 静默可接受：解析失败由下方 parse_error 兜底返回，诊断出口在返回值而非日志
         pass
 
     return {

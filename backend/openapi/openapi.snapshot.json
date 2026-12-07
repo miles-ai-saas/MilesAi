@@ -4068,6 +4068,47 @@
         "title": "ApiResponse[DocumentOut]",
         "type": "object"
       },
+      "ApiResponse_EvalCaseImportResult_": {
+        "properties": {
+          "code": {
+            "default": 0,
+            "description": "业务状态码，0 表示成功",
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvalCaseImportResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "响应载荷"
+          },
+          "message": {
+            "default": "ok",
+            "description": "提示信息",
+            "title": "Message",
+            "type": "string"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "请求追踪 ID（错误时便于排查）",
+            "title": "Trace Id"
+          }
+        },
+        "title": "ApiResponse[EvalCaseImportResult]",
+        "type": "object"
+      },
       "ApiResponse_EvalCaseOut_": {
         "properties": {
           "code": {
@@ -11593,6 +11634,42 @@
         "title": "EvalCaseCreate",
         "type": "object"
       },
+      "EvalCaseCsvImport": {
+        "description": "CSV 文本导入用例。",
+        "properties": {
+          "csv_text": {
+            "description": "含表头的 CSV 文本",
+            "minLength": 1,
+            "title": "Csv Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "csv_text"
+        ],
+        "title": "EvalCaseCsvImport",
+        "type": "object"
+      },
+      "EvalCaseImportResult": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvalCaseOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "created"
+        ],
+        "title": "EvalCaseImportResult",
+        "type": "object"
+      },
       "EvalCaseOut": {
         "properties": {
           "created_at": {
@@ -11655,7 +11732,7 @@
         "type": "object"
       },
       "EvalCasePromoteFromCallCreate": {
-        "description": "从智能体调用记录升格用例。",
+        "description": "从智能体调用记录升格用例（成功 / 失败均可）。",
         "properties": {
           "agent_id": {
             "format": "uuid",
@@ -11874,6 +11951,19 @@
             "title": "Dataset Id",
             "type": "string"
           },
+          "judge_model_config_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "LLM Judge 所用模型；空则回退智能体绑定模型",
+            "title": "Judge Model Config Id"
+          },
           "scoring_mode": {
             "default": "auto",
             "pattern": "^(auto|rules|llm_judge)$",
@@ -12046,6 +12136,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "options": {
+            "additionalProperties": true,
+            "title": "Options",
+            "type": "object"
           },
           "scoring_mode": {
             "title": "Scoring Mode",
@@ -15397,6 +15492,14 @@
             "title": "Statuses",
             "type": "array"
           },
+          "stdio_templates": {
+            "description": "预置 STDIO 启动模板",
+            "items": {
+              "$ref": "#/components/schemas/McpStdioTemplateOut"
+            },
+            "title": "Stdio Templates",
+            "type": "array"
+          },
           "sync_displays": {
             "description": "同步状态展示枚举",
             "items": {
@@ -15678,6 +15781,59 @@
         ],
         "title": "McpStatus",
         "type": "string"
+      },
+      "McpStdioTemplateOut": {
+        "description": "预置 STDIO 启动模板（填入 connection_config.command/args）。",
+        "properties": {
+          "args": {
+            "description": "参数列表",
+            "items": {
+              "type": "string"
+            },
+            "title": "Args",
+            "type": "array"
+          },
+          "command": {
+            "description": "启动命令（须在命令白名单内）",
+            "title": "Command",
+            "type": "string"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "补充说明",
+            "title": "Hint"
+          },
+          "id": {
+            "description": "模板 ID",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "description": "展示名称",
+            "title": "Label",
+            "type": "string"
+          },
+          "network_mode": {
+            "default": "deny",
+            "description": "deny | allow",
+            "title": "Network Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "command"
+        ],
+        "title": "McpStdioTemplateOut",
+        "type": "object"
       },
       "McpSyncResult": {
         "description": "POST /mcp/{id}/sync 返回的工具快照与时间戳。",
@@ -16097,6 +16253,18 @@
             "description": "模型描述",
             "title": "Description"
           },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "图标键或 URL（写入 extra.icon）",
+            "title": "Icon"
+          },
           "is_featured": {
             "default": false,
             "description": "是否推荐",
@@ -16155,6 +16323,167 @@
           "model_code"
         ],
         "title": "ModelCatalogCreate",
+        "type": "object"
+      },
+      "ModelCatalogImportBody": {
+        "description": "运营批量导入内置模型。",
+        "properties": {
+          "items": {
+            "description": "导入条目",
+            "items": {
+              "$ref": "#/components/schemas/ModelCatalogImportItem"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "upsert": {
+            "default": true,
+            "description": "同 model_code 已存在时更新元数据（不改 Key）",
+            "title": "Upsert",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ModelCatalogImportBody",
+        "type": "object"
+      },
+      "ModelCatalogImportItem": {
+        "description": "批量导入单条；与创建字段对齐，可选发布状态。",
+        "properties": {
+          "api_base": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API 基础地址",
+            "title": "Api Base"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "展示角标",
+            "title": "Badge"
+          },
+          "context_window": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "上下文窗口说明",
+            "title": "Context Window"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "模型描述",
+            "title": "Description"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "图标键或 URL",
+            "title": "Icon"
+          },
+          "is_featured": {
+            "default": false,
+            "description": "是否推荐",
+            "title": "Is Featured",
+            "type": "boolean"
+          },
+          "model_code": {
+            "description": "模型编码（upsert 键）",
+            "title": "Model Code",
+            "type": "string"
+          },
+          "model_name": {
+            "description": "模型名称（调用标识）",
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_type": {
+            "default": "llm",
+            "description": "模型能力类型",
+            "title": "Model Type",
+            "type": "string"
+          },
+          "name": {
+            "description": "模型展示名称",
+            "title": "Name",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "推理服务提供方",
+            "title": "Provider"
+          },
+          "publish_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "draft | published | deprecated；默认 draft",
+            "title": "Publish Status"
+          },
+          "sort_order": {
+            "default": 0,
+            "description": "排序权重",
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "vendor": {
+            "default": "deepseek",
+            "description": "模型厂商",
+            "title": "Vendor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "model_name",
+          "model_code"
+        ],
+        "title": "ModelCatalogImportItem",
         "type": "object"
       },
       "ModelCatalogMetaOut": {
@@ -16256,6 +16585,18 @@
             ],
             "description": "模型描述",
             "title": "Description"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "图标键或 URL（写入 extra.icon；空串清除）",
+            "title": "Icon"
           },
           "is_active": {
             "anyOf": [
@@ -24686,6 +25027,51 @@
         ]
       }
     },
+    "/api/admin/v1/model-catalog/import": {
+      "post": {
+        "description": "批量导入内置模型 JSON（按 model_code upsert）。",
+        "operationId": "import_model_catalog_api_admin_v1_model_catalog_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCatalogImportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Model Catalog",
+        "tags": [
+          "admin-ops"
+        ]
+      }
+    },
     "/api/admin/v1/model-catalog/{model_id}": {
       "delete": {
         "operationId": "delete_model_catalog_api_admin_v1_model_catalog__model_id__delete",
@@ -24843,6 +25229,18 @@
               "title": "Model Id",
               "type": "string"
             }
+          },
+          {
+            "description": "仍有引用时强制下架",
+            "in": "query",
+            "name": "force",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "仍有引用时强制下架",
+              "title": "Force",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -24917,6 +25315,53 @@
           }
         ],
         "summary": "Publish Model Catalog",
+        "tags": [
+          "admin-ops"
+        ]
+      }
+    },
+    "/api/admin/v1/model-catalog/{model_id}/references": {
+      "get": {
+        "description": "下架前查看引用该模型的智能体/知识库数量。",
+        "operationId": "model_catalog_references_api_admin_v1_model_catalog__model_id__references_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Model Catalog References",
         "tags": [
           "admin-ops"
         ]
@@ -30424,7 +30869,7 @@
     },
     "/api/v1/eval/datasets/{dataset_id}/cases/from-call-record": {
       "post": {
-        "description": "从成功调用记录升格为评测用例（默认 expected.contains=助手答案）。",
+        "description": "从调用记录升格用例（成功/失败均可；默认 expected.contains=助手答案）。",
         "operationId": "promote_case_from_call_record_api_v1_eval_datasets__dataset_id__cases_from_call_record_post",
         "parameters": [
           {
@@ -30476,6 +30921,65 @@
           }
         ],
         "summary": "Promote Case From Call Record",
+        "tags": [
+          "eval"
+        ]
+      }
+    },
+    "/api/v1/eval/datasets/{dataset_id}/cases/import-csv": {
+      "post": {
+        "description": "CSV 批量导入用例（表头含 query；可选 name / expected_mode / expected_value）。",
+        "operationId": "import_cases_csv_api_v1_eval_datasets__dataset_id__cases_import_csv_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvalCaseCsvImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EvalCaseImportResult_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Cases Csv",
         "tags": [
           "eval"
         ]

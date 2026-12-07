@@ -12,6 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_common.trace import get_trace_id
+from miles_core.jobs.celery_app import celery_app
+from miles_core.jobs.tasks import RUN_USER_MEMORY_EXTRACT
+from miles_core.logging import get_logger
+from miles_core.models.agent import Agent
 from miles_core.models.agent.chat_call import AgentChatCall
 from miles_core.models.platform.user import User
 from miles_core.service import BaseService
@@ -20,8 +24,6 @@ from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filter
 from miles_portal.tenant.agents.repositories.agent import AgentRepository
 from miles_portal.tenant.agents.schemas.agent import ChatRequest, ChatResponse
 from miles_portal.tenant.agents.schemas.call_records import AgentCallRecordDetailOut, AgentCallRecordOut
-from miles_core.jobs.tasks import RUN_USER_MEMORY_EXTRACT
-from miles_core.models.agent import Agent
 from miles_portal.tenant.agents.services.chat_sessions import persist_chat_turn
 from miles_portal.tenant.agents.services.user_memory import user_memory_enabled
 from miles_portal.tenant.hooks.models import HookExecutionLog
@@ -29,7 +31,8 @@ from miles_portal.tenant.hooks.schemas.execution import HookExecutionLogOut
 from miles_portal.tenant.models.services.usage import get_chat_usage_totals
 from miles_portal.tenant.tools.models import ToolInvocationLog
 from miles_portal.tenant.tools.schemas.tools import ToolInvocationLogOut
-from miles_worker.app import celery_app
+
+logger = get_logger(__name__)
 
 PREVIEW_MAX_LEN = 200
 RELATED_LOG_LIMIT = 20
@@ -192,8 +195,8 @@ class ChatCallRecorder:
                 ],
             )
         except Exception:
-            # 抽取失败不影响对话主路径
-            pass
+            # 抽取失败不影响对话主路径，但必须留痕，否则任务投递 bug 无从排查
+            logger.debug("用户记忆抽取任务投递失败 agent_id=%s", self.agent_id, exc_info=True)
 
     async def record_failure(
         self,

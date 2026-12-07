@@ -26,7 +26,8 @@ from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects import postgresql
 
 # UP042 迁移清单（实测导出：`ruff check --select UP042 --output-format json .`）。
-# 22 模块 / 32 枚举 / 134 成员。此表同时是「清单自身不得漂移」的锚点。
+# 22 模块 / 32 枚举 / 135 成员。此表同时是「清单自身不得漂移」的锚点。
+# 135 = 134（迁移时基线）+ A2aPlanTrigger.INTENT（意图路由，迁移后新增）。
 _UP042_ENUMS: dict[str, tuple[str, ...]] = {
     "miles_admin.models.billing": ("BillStatus",),
     "miles_ai.flow_runtime.constants": ("CanvasNodeType",),
@@ -69,10 +70,10 @@ def _iter_members() -> Iterator[tuple[str, enum.Enum]]:
 
 
 def test_migration_checklist_is_complete() -> None:
-    """冻结清单本身不得漂移：22 模块 / 32 枚举 / 134 成员。"""
+    """冻结清单本身不得漂移：22 模块 / 32 枚举 / 135 成员。"""
     assert len(_UP042_ENUMS) == 22
     assert sum(len(names) for names in _UP042_ENUMS.values()) == 32
-    assert sum(1 for _ in _iter_members()) == 134
+    assert sum(1 for _ in _iter_members()) == 135
 
 
 def test_all_migrated_enums_are_strenum() -> None:

@@ -40,6 +40,7 @@ def user_memory_max_inject_chars(agent: Agent) -> int:
         try:
             return max(0, int(cfg["max_inject_chars"]))
         except (TypeError, ValueError):
+            # 静默可接受：配置值非法时回落到下方默认上限
             pass
     return 2000
 
@@ -195,12 +196,7 @@ class UserMemoryService(BaseService):
         filters = tenant_filters(self.ctx, AgentUserMemory.tenant_id) + [
             AgentUserMemory.user_id == user_id,
         ]
-        stmt = (
-            select(AgentUserMemory)
-            .where(*filters)
-            .order_by(AgentUserMemory.updated_at.desc())
-            .limit(24)
-        )
+        stmt = select(AgentUserMemory).where(*filters).order_by(AgentUserMemory.updated_at.desc()).limit(24)
         rows = list((await self.db.execute(stmt)).scalars().all())
         if not rows:
             return [], None

@@ -9,8 +9,8 @@ import pytest
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
 
 from miles_core.models.agent import Agent, AgentSubAgentBinding
-from miles_integrations.deepagents.io import ParentChatInput
 from miles_integrations.deepagents import runner as runner_mod
+from miles_integrations.deepagents.io import ParentChatInput
 
 
 class _Svc:

@@ -7,9 +7,8 @@ from __future__ import annotations
 
 from miles_core.models.model.catalog import ModelCapabilityType, ModelVendor
 
-
 ENTRIES: list[dict] = [
-# --- 豆包（火山方舟 OpenAI 兼容，model 填模型 ID 或接入点 ep-xxx）---
+    # --- 豆包（火山方舟 OpenAI 兼容，model 填模型 ID 或接入点 ep-xxx）---
     {
         "model_code": "doubao-seed-evolving",
         "name": "豆包-Seed-Evolving",

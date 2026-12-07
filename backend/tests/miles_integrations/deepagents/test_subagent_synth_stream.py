@@ -9,8 +9,8 @@ from uuid import uuid4
 import pytest
 
 from miles_core.models.agent import Agent, AgentSubAgentBinding
-from miles_integrations.deepagents.io import ParentChatInput
 from miles_integrations.deepagents import orchestrator as orch
+from miles_integrations.deepagents.io import ParentChatInput
 
 
 class _Svc:
@@ -99,7 +99,7 @@ async def test_platform_plan_llm_does_not_receive_on_delta(monkeypatch):
     async def fake_ainvoke(model, messages, *, temperature=0.7, usage_sink=None, on_delta=None):  # noqa: ANN001
         calls.append({"on_delta": on_delta, "content": messages[0]["content"][:20]})
         if "任务规划器" in messages[0]["content"]:
-            return '{"steps":[{"sub_agent_id":"%s","task":"t"}]}' % child_id
+            return f'{{"steps":[{{"sub_agent_id":"{child_id}","task":"t"}}]}}'
         if on_delta:
             await on_delta("终")
         return "最终"

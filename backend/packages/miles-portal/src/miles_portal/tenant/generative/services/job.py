@@ -272,6 +272,10 @@ class GenerativeJobService(BaseService):
             status=job.status.value,
             message=job.progress_message,
         )
+        # A2A webhook：取消是终态，需旁路推送一次（延迟导入，避免 a2a.server ↔ generative.job 循环）
+        from miles_portal.tenant.a2a.services.push_notify import schedule_notify_job_push_configs
+
+        schedule_notify_job_push_configs(job.tenant_id, job_id)
         await self.db.refresh(job)
         record_map = await self._celery_record_ids_for_jobs([job.id])
         return self._job_out(job, celery_task_record_id=record_map.get(job.id))

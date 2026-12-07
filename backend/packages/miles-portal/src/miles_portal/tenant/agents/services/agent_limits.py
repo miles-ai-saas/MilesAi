@@ -121,7 +121,7 @@ async def assert_agent_chat_limits(agent: Agent, ctx: TenantContext) -> None:
         # 日窗 TTL：到次日 UTC 0 点的秒数 + 缓冲
         now_dt = datetime.now(UTC)
         tomorrow = (now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()) + 86400
-        window = max(60, int(math.ceil(tomorrow - now)))
+        window = max(60, math.ceil(tomorrow - now))
         ok, retry = await _incr_fixed_window(key, limit=rpd, window_sec=window)
         if not ok:
             raise RateLimitError(

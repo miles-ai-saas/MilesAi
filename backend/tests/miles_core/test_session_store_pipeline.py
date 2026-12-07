@@ -13,7 +13,7 @@ from miles_core.auth import session_store
 
 
 class _Pipe:
-    def __init__(self, store: "_StoreRedis") -> None:
+    def __init__(self, store: _StoreRedis) -> None:
         self._store = store
         self._ops: list[tuple] = []
 

@@ -59,6 +59,11 @@ async def _publish_state(db, job: GenerativeJob, job_id: UUID, *, percent: int |
         percent=percent,
         message=job.progress_message,
     )
+    # A2A webhook：进度/终态变更后旁路推送（best-effort，失败只记日志）
+    # 延迟导入：push_notify → a2a.services.server 会反向 import 本模块所在的 generative 域
+    from miles_portal.tenant.a2a.services.push_notify import schedule_notify_job_push_configs
+
+    schedule_notify_job_push_configs(job.tenant_id, job_id)
 
 
 async def _publish_state_and_sync(db, job: GenerativeJob, job_id: UUID, *, percent: int | None) -> None:

@@ -7,9 +7,8 @@ from __future__ import annotations
 
 from miles_core.models.model.catalog import ModelCapabilityType, ModelVendor
 
-
 ENTRIES: list[dict] = [
-# --- 通义千问 ---
+    # --- 通义千问 ---
     {
         "model_code": "qwen3.8-max",
         "name": "通义千问3.8-Max",

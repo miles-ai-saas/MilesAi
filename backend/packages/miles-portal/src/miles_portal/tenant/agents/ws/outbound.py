@@ -14,7 +14,7 @@ from miles_portal.tenant.agents.ws.redis_snapshot import persist_event
 
 logger = get_logger(__name__)
 
-_current_outbound: ContextVar["WsOutbound | None"] = ContextVar("ws_outbound", default=None)
+_current_outbound: ContextVar[WsOutbound | None] = ContextVar("ws_outbound", default=None)
 
 
 class WsOutbound:

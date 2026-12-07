@@ -65,6 +65,7 @@ async def load_events(session_key: str) -> list[dict[str, Any]]:
         try:
             item = json.loads(raw)
         except (TypeError, json.JSONDecodeError):
+            # 静默可接受：单条损坏快照跳过，不影响其余事件回放
             continue
         if isinstance(item, dict) and item.get("id"):
             out.append(item)

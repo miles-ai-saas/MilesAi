@@ -9,9 +9,9 @@ import pytest
 from miles_core.tenant import TenantContext
 from miles_portal.tenant.a2a import server as server_mod
 from miles_portal.tenant.a2a.server import build_agent_card
-from miles_portal.tenant.a2a.services import server as server_svc
 from miles_portal.tenant.a2a.services import push_store
-from tests.miles_portal.tenant.a2a.test_a2a_server_card import AGENT_ID, BASE, _Db, _agent, _job
+from miles_portal.tenant.a2a.services import server as server_svc
+from tests.miles_portal.tenant.a2a.test_a2a_server_card import AGENT_ID, BASE, _agent, _Db, _job
 
 
 class _FakeRedisHash:
