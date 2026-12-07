@@ -5,10 +5,4 @@ import type { EnumOption } from "@/lib/enum-meta";
 export type { EnumOption };
 
 export type { PageResult } from "@milesai/ui-shared/lib/pagination";
-
-export interface ApiResponse<T> {
-  code: number;
-  message: string;
-  data: T | null;
-  trace_id?: string;
-}
+export type { ApiResponse } from "@milesai/ui-shared/lib/api-types";

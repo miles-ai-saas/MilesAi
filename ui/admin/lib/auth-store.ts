@@ -1,6 +1,15 @@
-import { useEffect, useState } from "react";
+/**
+ * 运营端登录态：zustand + localStorage 持久化。
+ *
+ * 「水合前同步读 token」「水合完成前不判登录」「登录页跳转避免 `/login` ↔ `/login/`
+ * 死循环」这些机制与 workbench 共用，实现在 `@milesai/ui-shared/lib/auth-store`；
+ * 本文件只保留运营端自己的 store（`milesai-admin-auth`）与管理员字段形状。
+ */
+
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+
+import { resolveToken, useStoreHydrated } from "@milesai/ui-shared/lib/auth-store";
 
 const STORAGE_KEY = "milesai-admin-auth";
 
@@ -26,55 +35,14 @@ export const useAdminAuthStore = create<AdminAuthState>()(
 );
 
 export function getAdminToken(): string | null {
-  const fromStore = useAdminAuthStore.getState().accessToken;
-  if (fromStore) return fromStore;
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw)?.state?.accessToken ?? null;
-  } catch {
-    return null;
-  }
+  return resolveToken(STORAGE_KEY, useAdminAuthStore.getState().accessToken);
 }
 
-/** 去掉尾斜杠，兼容 trailingSlash + OSS 静态托管。 */
-export function normalizePath(path: string): string {
-  if (!path) return "/";
-  const trimmed = path.replace(/\/+$/, "");
-  return trimmed === "" ? "/" : trimmed;
-}
-
-export function isLoginPath(path: string): boolean {
-  return normalizePath(path) === "/login";
-}
-
-/**
- * 静态导出 + trailingSlash 下必须跳 `/login/`。
- * 若已在登录页则不再跳转，避免 `/login` ↔ `/login/` 死循环。
- */
-export function redirectToLogin(query = ""): void {
-  if (typeof window === "undefined") return;
-  if (isLoginPath(window.location.pathname)) return;
-  const qs = query.startsWith("?") ? query : query ? `?${query}` : "";
-  window.location.replace(`/login/${qs}`);
-}
-
-export function redirectToHome(): void {
-  if (typeof window === "undefined") return;
-  window.location.replace("/");
-}
+/** 路径/跳转工具直接转出，供页面与拦截器使用（实现见 shared）。 */
+export { isLoginPath, normalizePath, redirectToHome, redirectToLogin } from "@milesai/ui-shared/lib/auth-store";
 
 export function useAdminHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => {
-    if (useAdminAuthStore.persist.hasHydrated()) {
-      setHydrated(true);
-      return;
-    }
-    return useAdminAuthStore.persist.onFinishHydration(() => setHydrated(true));
-  }, []);
-  return hydrated;
+  return useStoreHydrated(useAdminAuthStore);
 }
 
 export function useRequireAdmin(): boolean {

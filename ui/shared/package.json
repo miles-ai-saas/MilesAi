@@ -9,6 +9,10 @@
     "./brand/fonts/noto-sans-sc-bold-subset.ttf": "./brand/fonts/noto-sans-sc-bold-subset.ttf",
     "./hooks/use-paged-list": "./hooks/use-paged-list.ts",
     "./lib/pagination": "./lib/pagination.ts",
+    "./lib/api-types": "./lib/api-types.ts",
+    "./lib/api-error": "./lib/api-error.ts",
+    "./lib/http-client": "./lib/http-client.ts",
+    "./lib/auth-store": "./lib/auth-store.ts",
     "./ui/page-header": "./ui/page-header.tsx",
     "./ui/pagination": "./ui/pagination.tsx",
     "./ui/list-footer": "./ui/list-footer.tsx",
@@ -18,11 +22,13 @@
     "./ui/sidebar-collapse-button": "./ui/sidebar-collapse-button.tsx"
   },
   "peerDependencies": {
+    "axios": "^1.7.9",
     "next": "^14.2.18",
     "react": "^18.3.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
+    "axios": "^1.7.9",
     "next": "^14.2.18",
     "react": "^18.3.1"
   }

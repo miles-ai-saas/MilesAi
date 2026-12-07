@@ -1,56 +1,24 @@
-import axios from "axios";
-import type { ApiResponse, PageResult } from "./types";
+import { createHttpClient } from "@milesai/ui-shared/lib/http-client";
+
+import type { PageResult } from "./types";
 import { getAdminToken, redirectToLogin, useAdminAuthStore } from "./auth-store";
-import { getApiErrorMessage } from "./api-error";
 import { buildPageQuery, DEFAULT_PAGE_SIZE } from "./pagination";
 
 export { getApiErrorMessage } from "./api-error";
 
 const baseURL = process.env.NEXT_PUBLIC_ADMIN_API_URL || "http://localhost:8000/api/admin/v1";
 
-const http = axios.create({ baseURL, timeout: 120000 });
-
-http.interceptors.request.use((config) => {
-  const token = getAdminToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
-http.interceptors.response.use(
-  (res) => res,
-  (err) => {
-    if (err.response?.status === 401 && typeof window !== "undefined") {
-      if (getAdminToken()) {
-        useAdminAuthStore.getState().logout();
-        redirectToLogin();
-      }
-    }
-    return Promise.reject(new Error(getApiErrorMessage(err)));
+// 运营端 HTTP 客户端：与 workbench 共用同一套 Bearer 注入 / 401 处理 / 信封解包。
+// 解构是安全的：工厂内部用闭包而非 `this`，解构后不会丢绑定。
+const { get, post, patch, del } = createHttpClient({
+  baseURL,
+  apiEnvVar: "NEXT_PUBLIC_ADMIN_API_URL",
+  getToken: getAdminToken,
+  onUnauthorized: () => {
+    useAdminAuthStore.getState().logout();
+    redirectToLogin();
   },
-);
-
-function unwrap<T>(body: ApiResponse<T>): T {
-  if (body.code !== 0) {
-    throw new Error(body.message || "请求失败");
-  }
-  return body.data as T;
-}
-
-async function get<T>(url: string) {
-  return unwrap((await http.get<ApiResponse<T>>(url)).data);
-}
-
-async function post<T>(url: string, data?: unknown) {
-  return unwrap((await http.post<ApiResponse<T>>(url, data)).data);
-}
-
-async function patch<T>(url: string, data?: unknown) {
-  return unwrap((await http.patch<ApiResponse<T>>(url, data)).data);
-}
-
-async function del<T>(url: string) {
-  return unwrap((await http.delete<ApiResponse<T>>(url)).data);
-}
+});
 
 export const adminApi = {
   login: async (username: string, password: string) => {
@@ -164,19 +132,19 @@ export const adminApi = {
   deprecateModelCatalog: (id: string, force = false) => post<AdminModelCatalog>(`/model-catalog/${id}/deprecate?force=${force ? "true" : "false"}`),
   importModelCatalog: (body: { items: Record<string, unknown>[]; upsert?: boolean }) =>
     post<{ created: number; updated: number; skipped: number; errors: string[] }>("/model-catalog/import", body),
-  deleteModelCatalog: (id: string) => http.delete(`/model-catalog/${id}`).then(() => undefined),
+  deleteModelCatalog: (id: string) => del<null>(`/model-catalog/${id}`).then(() => undefined),
 
   listMarketplaceCategories: () => get<AdminMarketplaceCategory[]>("/marketplace-categories"),
   createMarketplaceCategory: (body: { name: string; slug?: string; sort_order?: number }) => post<AdminMarketplaceCategory>("/marketplace-categories", body),
   updateMarketplaceCategory: (id: string, body: { name?: string; slug?: string; sort_order?: number }) =>
     patch<AdminMarketplaceCategory>(`/marketplace-categories/${id}`, body),
-  deleteMarketplaceCategory: (id: string) => http.delete(`/marketplace-categories/${id}`).then(() => undefined),
+  deleteMarketplaceCategory: (id: string) => del<null>(`/marketplace-categories/${id}`).then(() => undefined),
 
   listSysCategories: (domain: string) => get<AdminSysCategory[]>(`/sys-categories?domain=${encodeURIComponent(domain)}`),
   createSysCategory: (domain: string, body: { name: string; slug?: string; sort_order?: number }) =>
     post<AdminSysCategory>(`/sys-categories?domain=${encodeURIComponent(domain)}`, body),
   updateSysCategory: (id: string, body: { name?: string; slug?: string; sort_order?: number }) => patch<AdminSysCategory>(`/sys-categories/${id}`, body),
-  deleteSysCategory: (id: string) => http.delete(`/sys-categories/${id}`).then(() => undefined),
+  deleteSysCategory: (id: string) => del<null>(`/sys-categories/${id}`).then(() => undefined),
 
   getMarketplaceReviewMode: () => get<{ review_mode: string }>("/marketplace/review-mode"),
   listPendingMarketplaceApps: (page = 1, size = DEFAULT_PAGE_SIZE) =>
