@@ -51,7 +51,9 @@ async def check_tokens_monthly_threshold_async() -> str:
                         Tenant.max_tokens_monthly > 0,
                     )
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
         for tenant in tenants:

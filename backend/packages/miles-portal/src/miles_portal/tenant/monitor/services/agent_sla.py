@@ -136,9 +136,7 @@ class AgentSlaService(BaseService):
         route_rows = await self.db.execute(
             select(AgentChatCall.route, *cols).where(*filters).group_by(AgentChatCall.route).order_by(func.count(AgentChatCall.id).desc())
         )
-        by_route = [
-            AgentSlaRouteRow(route=str(r.route or "unknown"), **self._row_to_metrics(r).model_dump()) for r in route_rows.all()
-        ]
+        by_route = [AgentSlaRouteRow(route=str(r.route or "unknown"), **self._row_to_metrics(r).model_dump()) for r in route_rows.all()]
 
         by_agent: list[AgentSlaAgentRow] = []
         if agent_id is None:

@@ -154,9 +154,7 @@ def test_short_session_invoke_commits_on_success(monkeypatch):
     monkeypatch.setattr(executor_mod, "invoke_tool_with_context", fake_invoke)
 
     ctx = object()
-    executor = build_short_session_agent_tool_executor(
-        ctx, agent_id=None, actor_user_id=None, invoke_source="agent"
-    )
+    executor = build_short_session_agent_tool_executor(ctx, agent_id=None, actor_user_id=None, invoke_source="agent")
     assert isinstance(executor, ShortSessionAgentToolExecutor)
 
     out = asyncio.run(executor.invoke("calc", {"a": 1}))
@@ -179,9 +177,7 @@ def test_short_session_invoke_commits_on_confirmation(monkeypatch):
 
     monkeypatch.setattr(executor_mod, "invoke_tool_with_context", fake_invoke)
 
-    executor = ShortSessionAgentToolExecutor(
-        object(), agent_id=None, actor_user_id=None, invoke_source="agent"
-    )
+    executor = ShortSessionAgentToolExecutor(object(), agent_id=None, actor_user_id=None, invoke_source="agent")
 
     with pytest.raises(ToolConfirmationSignal) as exc_info:
         asyncio.run(executor.invoke("calc", {"a": 1}))
@@ -202,9 +198,7 @@ def test_short_session_invoke_rollbacks_on_exception(monkeypatch):
 
     monkeypatch.setattr(executor_mod, "invoke_tool_with_context", fake_invoke)
 
-    executor = ShortSessionAgentToolExecutor(
-        object(), agent_id=None, actor_user_id=None, invoke_source="agent"
-    )
+    executor = ShortSessionAgentToolExecutor(object(), agent_id=None, actor_user_id=None, invoke_source="agent")
 
     with pytest.raises(RuntimeError, match="boom"):
         asyncio.run(executor.invoke("calc", {"a": 1}))
@@ -225,9 +219,7 @@ def test_short_session_meta_uses_own_session(monkeypatch):
 
     monkeypatch.setattr(executor_mod, "resolve_tool_meta", fake_resolve)
 
-    executor = ShortSessionAgentToolExecutor(
-        object(), agent_id=None, actor_user_id=None
-    )
+    executor = ShortSessionAgentToolExecutor(object(), agent_id=None, actor_user_id=None)
     out = asyncio.run(executor.meta("calc"))
 
     assert out == {"slug": "calc"}

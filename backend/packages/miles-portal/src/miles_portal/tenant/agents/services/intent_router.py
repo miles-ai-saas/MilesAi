@@ -163,7 +163,7 @@ async def recognize_chat_intent(
     prompt = (
         "你是企业智能体的意图识别器。根据用户问题，从下列「可用能力」中选一个 intent。\n"
         "规则：\n"
-        "1. 只输出 JSON：{\"intent\":\"...\",\"reason\":\"一句话理由\"}。\n"
+        '1. 只输出 JSON：{"intent":"...","reason":"一句话理由"}。\n'
         "2. intent 必须是目录中的值；不确定时用 auto。\n"
         "3. 不要编造目录外的 intent。\n"
         f"可用能力：\n{lines}\n\n用户问题：{query}"

@@ -125,9 +125,7 @@ def _parse_file_part(part: dict, *, index: int) -> InboundFileBytes:
         content = _decode_base64_payload(raw_bytes, where=f"parts[{index}].file.bytes")
     elif isinstance(uri, str) and uri.strip():
         if not uri.strip().lower().startswith("data:"):
-            raise BadRequestError(
-                f"parts[{index}].file.uri 仅支持 data: URL；远程 http(s) 暂不拉取（防 SSRF）"
-            )
+            raise BadRequestError(f"parts[{index}].file.uri 仅支持 data: URL；远程 http(s) 暂不拉取（防 SSRF）")
         content, uri_mime = _decode_data_uri(uri)
         if uri_mime:
             mime_type = uri_mime

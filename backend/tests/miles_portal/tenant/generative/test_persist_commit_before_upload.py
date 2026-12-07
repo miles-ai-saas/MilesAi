@@ -44,6 +44,7 @@ def test_persist_commits_before_object_storage_upload():
             patch.object(persist_mod, "apply_storage_delta", AsyncMock()) as apply_delta,
             patch.object(persist_mod.asyncio, "to_thread", new_callable=AsyncMock) as to_thread,
         ):
+
             async def _to_thread(fn, *args, **kwargs):
                 db.events.append("upload")
                 return fn(*args, **kwargs)

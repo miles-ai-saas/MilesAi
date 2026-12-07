@@ -77,7 +77,7 @@ async def route_a2a_peers_by_intent(
     prompt = (
         "你是意图路由器。根据用户问题，判断是否需要调用已登记的外部 A2A 智能体。\n"
         "规则：\n"
-        "1. 若本地即可回答，或不匹配任何外部 Agent 职责，输出 {\"a2a_steps\":[]}。\n"
+        '1. 若本地即可回答，或不匹配任何外部 Agent 职责，输出 {"a2a_steps":[]}。\n'
         "2. 若需要外部协助，只选择最相关的 1–2 个 peer，为每个 peer 写简洁 task。\n"
         "3. peer_id 必须来自下列目录，禁止编造。\n"
         '输出 JSON：{"a2a_steps":[{"peer_id":"uuid","task":"子任务"}]}。\n'

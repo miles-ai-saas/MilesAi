@@ -16,10 +16,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.execute(
-        'ALTER TABLE agt_user_agent_memories '
-        "ADD COLUMN IF NOT EXISTS content_embedding JSONB"
-    )
+    op.execute("ALTER TABLE agt_user_agent_memories ADD COLUMN IF NOT EXISTS content_embedding JSONB")
 
 
 def downgrade() -> None:

@@ -159,10 +159,7 @@ class MonitorAlertsMixin:
         if not cfg.webhook_url and not cfg.email_notify_to:
             return
         now = datetime.now(UTC).isoformat()
-        message = (
-            f"租户 {self.ctx.tenant_id} 本月 Token 已用 {used}/{limit}（{percent}%），"
-            f"达到告警阈值 {warn_percent}%。"
-        )
+        message = f"租户 {self.ctx.tenant_id} 本月 Token 已用 {used}/{limit}（{percent}%），达到告警阈值 {warn_percent}%。"
         payload = {
             "event": "tokens_monthly_threshold",
             "tenant_id": str(self.ctx.tenant_id),
@@ -176,4 +173,3 @@ class MonitorAlertsMixin:
         await self._post_alert_webhook(cfg, payload)
         if cfg.email_notify_to:
             await self._send_alert_email(cfg, subject="本月 Token 用量告警", message=f"{message}\n时间: {now}")
-

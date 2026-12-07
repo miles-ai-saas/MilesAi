@@ -17,9 +17,7 @@ from miles_portal.tenant.attachments.schemas.attachment import AttachmentOut
 
 def _png_b64() -> str:
     # 1x1 PNG
-    raw = base64.b64decode(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-    )
+    raw = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
     return base64.b64encode(raw).decode("ascii")
 
 
@@ -104,9 +102,7 @@ def test_parse_rejects_empty_parts():
 
 def test_parse_accepts_legacy_type_discriminator():
     """文档常误写 type；与 kind 等价接受。"""
-    parsed = pure.parse_inbound_parts(
-        {"message": {"parts": [{"type": "text", "text": "hi"}]}}
-    )
+    parsed = pure.parse_inbound_parts({"message": {"parts": [{"type": "text", "text": "hi"}]}})
     assert parsed.texts == ["hi"]
 
 

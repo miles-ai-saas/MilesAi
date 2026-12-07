@@ -130,9 +130,7 @@ class AgentChatRagMixin(AgentChatDirectMixin):
             cfg = agent.config if isinstance(agent.config, dict) else {}
             if (cfg.get("enable_tool_calling") or cfg.get("enable_generative_tools")) and agent.model_config_id:
                 base = await self.resolve_system_prompt(agent)
-                return await self._run_tool_agent(
-                    agent, body, agent_id=agent_id, system_prompt=base, on_delta=on_delta
-                )
+                return await self._run_tool_agent(agent, body, agent_id=agent_id, system_prompt=base, on_delta=on_delta)
             return await self.direct_chat(agent, body, agent_id, hooks, on_delta=on_delta)
 
         if should_use_tools_with_kb(agent, kb_ids):

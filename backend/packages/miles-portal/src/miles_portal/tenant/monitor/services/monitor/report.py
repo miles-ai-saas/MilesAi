@@ -229,4 +229,3 @@ class MonitorReportMixin(BaseService):
                 )
             )
         return ModelUsageReport(days=days, rows=items, total_tokens=total_tokens)
-

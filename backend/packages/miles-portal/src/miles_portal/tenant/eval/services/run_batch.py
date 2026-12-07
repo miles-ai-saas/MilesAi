@@ -48,11 +48,7 @@ async def run_eval_batch_async(run_id: UUID) -> None:
         run.error_message = None
         await db.commit()
 
-        agent = (
-            await db.execute(
-                select(Agent).where(Agent.id == run.agent_id).options(selectinload(Agent.model_config))
-            )
-        ).scalar_one_or_none()
+        agent = (await db.execute(select(Agent).where(Agent.id == run.agent_id).options(selectinload(Agent.model_config)))).scalar_one_or_none()
         if not agent or is_marked_deleted(agent):
             run = await db.get(EvalRun, run_id)
             assert run is not None
@@ -88,15 +84,7 @@ async def run_eval_batch_async(run_id: UUID) -> None:
             except Exception:
                 judge_model = None
 
-        items = list(
-            (
-                await db.execute(
-                    select(EvalRunItem)
-                    .where(EvalRunItem.run_id == run.id)
-                    .order_by(EvalRunItem.created_at.asc())
-                )
-            ).scalars().all()
-        )
+        items = list((await db.execute(select(EvalRunItem).where(EvalRunItem.run_id == run.id).order_by(EvalRunItem.created_at.asc()))).scalars().all())
 
         passed_n = failed_n = errored_n = skipped_n = 0
         for item in items:

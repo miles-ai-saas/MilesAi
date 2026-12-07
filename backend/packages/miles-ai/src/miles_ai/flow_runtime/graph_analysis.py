@@ -173,9 +173,7 @@ def find_answer_stream_llm_nodes(fg: FlowGraph, resolve_type) -> frozenset[str]:
 
     node_map = {n["id"]: n for n in fg.nodes if n.get("id")}
     ends = find_end_nodes(fg, resolve_type)
-    llm_ends = {
-        nid for nid in ends if nid in node_map and resolve_type(node_map[nid]) == CanvasNodeType.LLM_CALL
-    }
+    llm_ends = {nid for nid in ends if nid in node_map and resolve_type(node_map[nid]) == CanvasNodeType.LLM_CALL}
     if llm_ends:
         return frozenset(llm_ends)
 

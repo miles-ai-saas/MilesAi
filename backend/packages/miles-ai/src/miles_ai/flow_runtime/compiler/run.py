@@ -23,11 +23,7 @@ async def run_compiled_canvas(
     fg = FlowGraph.from_dict(graph_json)
     report = validate_graph_for_compile(graph_json)
     compiled = build_canvas_graph(graph_json).compile()
-    stream_ids = (
-        find_answer_stream_llm_nodes(fg, resolve_node_type)
-        if ctx.on_delta is not None
-        else None
-    )
+    stream_ids = find_answer_stream_llm_nodes(fg, resolve_node_type) if ctx.on_delta is not None else None
     initial: dict[str, Any] = {
         "tenant_id": ctx.tenant_id,
         "inputs": dict(ctx.inputs),

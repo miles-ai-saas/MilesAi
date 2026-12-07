@@ -199,4 +199,3 @@ class FlowRunMixin:
         """
         flow = await self._get_flow_or_raise(flow_id)
         return await self._compile_report_for_flow(flow)
-

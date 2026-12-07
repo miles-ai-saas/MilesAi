@@ -220,9 +220,7 @@ async def run_deepagents_chat(
     }
 
     if on_delta is not None:
-        messages = await _run_deepagents_astream(
-            agent, query=body.query, config=config, on_delta=on_delta
-        )
+        messages = await _run_deepagents_astream(agent, query=body.query, config=config, on_delta=on_delta)
     else:
         result = await agent.ainvoke(
             {"messages": [HumanMessage(content=body.query)]},

@@ -17,7 +17,7 @@ from miles_integrations.rerank.constants import (
 )
 
 ENTRIES: list[dict] = [
-# --- 向量化（知识库绑定）---
+    # --- 向量化（知识库绑定）---
     {
         "model_code": "bge-base-zh-v1.5",
         "name": "本地 BGE 中文",

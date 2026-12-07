@@ -25,10 +25,7 @@ def test_user_memory_scope_and_recall():
     assert user_memory_scope(SimpleNamespace(config={"user_memory": {"scope": "tenant_user"}})) == "tenant_user"
     assert user_memory_scope(SimpleNamespace(config={"user_memory": {"scope": "weird"}})) == "per_agent"
     assert user_memory_recall_mode(SimpleNamespace(config={})) == "all"
-    assert (
-        user_memory_recall_mode(SimpleNamespace(config={"user_memory": {"recall_mode": "relevant"}}))
-        == "relevant"
-    )
+    assert user_memory_recall_mode(SimpleNamespace(config={"user_memory": {"recall_mode": "relevant"}})) == "relevant"
 
 
 def test_format_long_term_block():

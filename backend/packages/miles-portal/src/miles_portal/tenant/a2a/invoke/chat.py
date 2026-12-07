@@ -32,9 +32,7 @@ async def augment_response_with_a2a(
         return base
 
     steps = list(base.steps)
-    plan_items, pre = await invoke_mod.resolve_a2a_plan_items(
-        agent, refs, body.query, db=svc.db, tenant_id=svc.ctx.tenant_id
-    )
+    plan_items, pre = await invoke_mod.resolve_a2a_plan_items(agent, refs, body.query, db=svc.db, tenant_id=svc.ctx.tenant_id)
     steps.extend(pre)
 
     if not plan_items:
@@ -107,9 +105,7 @@ async def run_a2a_host_chat(
         )
 
     steps: list[dict] = [{"type": "a2a_host", "engine": A2aInvokePolicy.RULES_THEN_PLAN.value}]
-    plan_items, pre = await invoke_mod.resolve_a2a_plan_items(
-        agent, bindings, body.query, db=svc.db, tenant_id=svc.ctx.tenant_id
-    )
+    plan_items, pre = await invoke_mod.resolve_a2a_plan_items(agent, bindings, body.query, db=svc.db, tenant_id=svc.ctx.tenant_id)
     steps.extend(pre)
 
     history = await invoke_mod.load_chat_history_messages(

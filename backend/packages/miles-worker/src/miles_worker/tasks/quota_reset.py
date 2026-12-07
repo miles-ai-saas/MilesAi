@@ -42,9 +42,7 @@ async def reset_tokens_used_month_async(*, period: str | None = None, force: boo
         return f"skipped period={period_key}"
 
     async with AsyncSessionLocal() as db:
-        result = await db.execute(
-            update(Tenant).where(Tenant.tokens_used_month != 0).values(tokens_used_month=0)
-        )
+        result = await db.execute(update(Tenant).where(Tenant.tokens_used_month != 0).values(tokens_used_month=0))
         await db.commit()
         rows = int(result.rowcount or 0)
 

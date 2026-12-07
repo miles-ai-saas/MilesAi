@@ -110,4 +110,3 @@ def is_active_generative_status(status: object) -> bool:
     只是 ``is_terminal_generative_status`` 的反面，判据单一来源。
     """
     return not is_terminal_generative_status(status)
-

@@ -59,11 +59,7 @@ def to_task_push_config(task_id: str, cfg: dict[str, Any]) -> dict[str, Any]:
     """线格式 ``TaskPushNotificationConfig``。"""
     return {
         "taskId": task_id,
-        "pushNotificationConfig": {
-            k: cfg[k]
-            for k in ("id", "url", "token", "authentication")
-            if k in cfg and cfg[k] is not None
-        },
+        "pushNotificationConfig": {k: cfg[k] for k in ("id", "url", "token", "authentication") if k in cfg and cfg[k] is not None},
     }
 
 

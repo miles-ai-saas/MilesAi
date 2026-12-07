@@ -64,9 +64,7 @@ async def resolve_inbound_chat_input(
         if is_inbound_image(item):
             media.append(ChatMediaIn(attachment_id=att.id))
         else:
-            non_image_notes.append(
-                f"[附件: {item.filename} ({item.mime_type}) attachment_id={att.id}]"
-            )
+            non_image_notes.append(f"[附件: {item.filename} ({item.mime_type}) attachment_id={att.id}]")
 
     query = compose_inbound_query(parsed, non_image_notes=non_image_notes)
     # 仅图片、无文本时 query 可空：ChatRequest 允许 media 单独非空。

@@ -95,4 +95,3 @@ class FlowVersionsMixin:
         await self.db.refresh(flow)
         tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.FLOW, {flow.id})
         return self._to_out(flow, tags_map.get(flow.id, []))
-

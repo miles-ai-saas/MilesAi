@@ -86,9 +86,7 @@ def test_run_ingest_commits_parsing_and_embedding_before_pipeline():
     statuses_committed_before_pipeline: list[DocumentStatus] = []
 
     def _pipeline(*_args, **_kwargs):
-        statuses_committed_before_pipeline[:] = [
-            e["status_on_exit"] for e in entries if e["committed"]
-        ]
+        statuses_committed_before_pipeline[:] = [e["status_on_exit"] for e in entries if e["committed"]]
         assert _kwargs.get("raw") is not None
         assert _kwargs.get("load_bytes") is None
         return MagicMock(chunk_count=1)

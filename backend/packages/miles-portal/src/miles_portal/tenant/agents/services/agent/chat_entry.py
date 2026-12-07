@@ -235,9 +235,7 @@ class AgentChatEntryMixin:
             # local：流程 → RAG/工具/直连
             response = None
             if not should_skip_published_flow(preferred):
-                response = await self._run_published_flow(
-                    agent, agent_id, chat_body, query=query, kb_ids=kb_ids, on_delta=on_delta
-                )
+                response = await self._run_published_flow(agent, agent_id, chat_body, query=query, kb_ids=kb_ids, on_delta=on_delta)
             route = "flow" if response is not None else self._resolve_rag_route(agent, kb_ids)
             if response is None:
                 response = await self.rag_chat(agent, chat_body, kb_ids, top_k, agent_id, hooks, on_delta=on_delta)
@@ -353,9 +351,7 @@ class AgentChatEntryMixin:
         hooks = HookRunner(self.db, self.ctx.tenant_id)
 
         if child.published_flow_id:
-            flow_response = await self._run_published_flow(
-                child, child_id, body, query=body.query, kb_ids=kb_ids
-            )
+            flow_response = await self._run_published_flow(child, child_id, body, query=body.query, kb_ids=kb_ids)
             if flow_response is not None:
                 return flow_response
 

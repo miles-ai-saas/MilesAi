@@ -64,9 +64,7 @@ def _seed_confirmed_tool_messages(messages: list[dict], seed: _ConfirmedToolSeed
     )
 
 
-async def _resume_confirmed_tool(
-    body: ChatRequest, tool_executor: ToolExecutor
-) -> ChatResponse | _ConfirmedToolSeed | None:
+async def _resume_confirmed_tool(body: ChatRequest, tool_executor: ToolExecutor) -> ChatResponse | _ConfirmedToolSeed | None:
     """处理「用户点击确认后」的续接请求。
 
     - 非续接 → ``None``
@@ -94,11 +92,7 @@ async def _resume_confirmed_tool(
     if isinstance(output, dict) and output.get("status") == "pending" and output.get("generative_job_id"):
         job_kind = str(output.get("kind") or "image")
         confirm_message = str(output.get("message") or "")
-        default_msg = (
-            "图片生成任务已提交，完成后将自动展示预览。"
-            if job_kind == "image"
-            else "视频生成任务已提交，完成后将自动展示预览。"
-        )
+        default_msg = "图片生成任务已提交，完成后将自动展示预览。" if job_kind == "image" else "视频生成任务已提交，完成后将自动展示预览。"
         return ChatResponse(
             answer=confirm_message or default_msg,
             steps=[
@@ -131,6 +125,7 @@ async def _resume_confirmed_tool(
         steps=[{"type": "tool_execute", "slug": slug, "status": "success"}],
         knowledge_hits=knowledge_hits,
     )
+
 
 async def _recover_from_tool_simulation(
     content: str,

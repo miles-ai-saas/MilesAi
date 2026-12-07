@@ -73,11 +73,7 @@ async def _bump_tokens_used_month(db: AsyncSession, tenant_id: UUID, delta: int)
     """原子累加 ``sys_tenants.tokens_used_month``（短会话与请求会话并发安全）。"""
     if delta <= 0:
         return
-    await db.execute(
-        update(Tenant)
-        .where(Tenant.id == tenant_id)
-        .values(tokens_used_month=Tenant.tokens_used_month + int(delta))
-    )
+    await db.execute(update(Tenant).where(Tenant.id == tenant_id).values(tokens_used_month=Tenant.tokens_used_month + int(delta)))
 
 
 async def record_model_usage(

@@ -214,9 +214,7 @@ class AgentChatDirectMixin:
             usage_sink=usage_sink,
             platform_tools=platform_tools,
             tool_executor=tool_executor,
-            media_reader=build_flow_media_reader(
-                tenant_id=self.ctx.tenant_id, user_id=self.ctx.user_id
-            ),
+            media_reader=build_flow_media_reader(tenant_id=self.ctx.tenant_id, user_id=self.ctx.user_id),
             kb_ids=list(kb_ids) if kb_ids else None,
             history_messages=history,
             on_delta=on_delta,

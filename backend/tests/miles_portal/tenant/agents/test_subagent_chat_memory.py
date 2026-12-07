@@ -80,4 +80,3 @@ async def test_platform_plan_injects_history_and_passes_conversation_id():
     assert "【关于该用户的长期记忆】" in llm_calls[1]
     assert "【近期对话】" in llm_calls[1]
     assert "本轮问" in llm_calls[1]
-

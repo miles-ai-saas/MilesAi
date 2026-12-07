@@ -13,6 +13,7 @@ from miles_integrations.langchain.tool_agent.tool_contract import ToolConfirmati
 # 同轮内允许多次调用的生成类工具（其余工具按需重复调用是合法的）
 _GENERATIVE_SLUGS = frozenset({"generate_image", "generate_video"})
 
+
 def _dedupe_generative_tool_calls(tool_calls: list, messages: list[dict]) -> list:
     """同一轮内 ``generate_image`` / ``generate_video`` 只保留首次调用。
 

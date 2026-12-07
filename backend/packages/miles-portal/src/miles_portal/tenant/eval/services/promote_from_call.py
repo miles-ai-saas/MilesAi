@@ -121,15 +121,18 @@ async def promote_case_from_call(
         else:
             expected = None
 
-    sort_index = int(
-        await db.scalar(
-            select(func.coalesce(func.max(EvalCase.sort_index), -1)).where(
-                EvalCase.dataset_id == dataset_id,
-                EvalCase.tenant_id == ctx.tenant_id,
+    sort_index = (
+        int(
+            await db.scalar(
+                select(func.coalesce(func.max(EvalCase.sort_index), -1)).where(
+                    EvalCase.dataset_id == dataset_id,
+                    EvalCase.tenant_id == ctx.tenant_id,
+                )
             )
+            or -1
         )
-        or -1
-    ) + 1
+        + 1
+    )
 
     case_name = (name or "").strip() or None
     if not case_name:

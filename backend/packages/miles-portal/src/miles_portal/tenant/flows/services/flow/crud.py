@@ -128,4 +128,3 @@ class FlowCrudMixin(BaseService):
         await TagService(self.db, self.ctx).clear_entity_tags(TagEntityType.FLOW, flow.id)
         await before_delete_flow(self.db, flow.id)
         await mark_deleted(self.db, flow)
-

@@ -68,16 +68,12 @@ def test_network_mode_enum():
 
 
 def test_normalize_npx_package_strips_version():
-    assert normalize_npx_package_name("@modelcontextprotocol/server-memory@1.2.3") == (
-        "@modelcontextprotocol/server-memory"
-    )
+    assert normalize_npx_package_name("@modelcontextprotocol/server-memory@1.2.3") == ("@modelcontextprotocol/server-memory")
     assert normalize_npx_package_name("left-pad@1.0.0") == "left-pad"
 
 
 def test_extract_npx_packages_from_flags_and_positional():
-    assert extract_npx_packages(["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]) == [
-        "@modelcontextprotocol/server-filesystem"
-    ]
+    assert extract_npx_packages(["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]) == ["@modelcontextprotocol/server-filesystem"]
     assert extract_npx_packages(["-p", "@scope/pkg", "--", "x"]) == ["@scope/pkg"]
 
 

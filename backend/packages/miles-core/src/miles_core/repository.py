@@ -54,9 +54,7 @@ class BaseRepository(Generic[T]):
     async def exists(self, *filters: ColumnElement[bool]) -> bool:
         """是否存在满足条件的未删除记录（不加载实体）。"""
         where = self._apply_not_deleted(list(filters))
-        stmt = select(exists(select(1).select_from(self.model).where(*where))) if where else select(
-            exists(select(1).select_from(self.model))
-        )
+        stmt = select(exists(select(1).select_from(self.model).where(*where))) if where else select(exists(select(1).select_from(self.model)))
         return bool((await self.db.execute(stmt)).scalar())
 
     async def list_page(

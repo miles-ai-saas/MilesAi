@@ -61,13 +61,7 @@ async def extract_user_memory_async(
     aid = UUID(agent_id)
 
     async with AsyncSessionLocal() as db:
-        agent = (
-            await db.execute(
-                select(Agent)
-                .options(selectinload(Agent.model_config))
-                .where(Agent.id == aid, Agent.tenant_id == tid)
-            )
-        ).scalar_one_or_none()
+        agent = (await db.execute(select(Agent).options(selectinload(Agent.model_config)).where(Agent.id == aid, Agent.tenant_id == tid))).scalar_one_or_none()
         if not agent or is_marked_deleted(agent) or not user_memory_enabled(agent):
             return "skipped"
         if not agent.model_config:

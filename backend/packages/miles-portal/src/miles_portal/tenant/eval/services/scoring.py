@@ -42,7 +42,7 @@ async def score_with_llm_judge(
 
     prompt = (
         "你是评测裁判。根据评分标准判断助手回答是否合格。\n"
-        "只输出 JSON：{\"score\": 0到1的小数, \"passed\": true/false, \"reason\": \"简短说明\"}\n\n"
+        '只输出 JSON：{"score": 0到1的小数, "passed": true/false, "reason": "简短说明"}\n\n'
         f"用户问题：{query}\n"
         f"评分标准：{rubric}\n"
         f"助手回答：{answer}\n"

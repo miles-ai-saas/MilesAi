@@ -90,9 +90,7 @@ async def _purge_retired_catalog_models(session: AsyncSession) -> int:
     if not rows:
         return 0
     ids = [row.id for row in rows]
-    await session.execute(
-        delete(ModelTenantCredential).where(ModelTenantCredential.model_config_id.in_(ids))
-    )
+    await session.execute(delete(ModelTenantCredential).where(ModelTenantCredential.model_config_id.in_(ids)))
     for row in rows:
         await session.delete(row)
     return len(rows)

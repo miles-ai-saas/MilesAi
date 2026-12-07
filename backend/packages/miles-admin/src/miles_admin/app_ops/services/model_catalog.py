@@ -130,14 +130,7 @@ class AdminModelCatalogService:
     async def reference_counts(self, model_id: UUID) -> ModelCatalogRefsOut:
         """统计仍绑定该内置模型的智能体与知识库数量。"""
         await self._get_builtin(model_id)
-        agents = int(
-            await self.db.scalar(
-                select(func.count())
-                .select_from(Agent)
-                .where(Agent.model_config_id == model_id, not_deleted(Agent))
-            )
-            or 0
-        )
+        agents = int(await self.db.scalar(select(func.count()).select_from(Agent).where(Agent.model_config_id == model_id, not_deleted(Agent))) or 0)
         kbs = int(
             await self.db.scalar(
                 select(func.count())
@@ -230,10 +223,7 @@ class AdminModelCatalogService:
         m = await self._get_builtin(model_id)
         refs = await self.reference_counts(model_id)
         if refs.total > 0 and not force:
-            raise ConflictError(
-                f"仍有 {refs.agents} 个智能体、{refs.knowledge_bases} 个知识库引用该模型；"
-                "确认下架请传 force=true"
-            )
+            raise ConflictError(f"仍有 {refs.agents} 个智能体、{refs.knowledge_bases} 个知识库引用该模型；确认下架请传 force=true")
         m.publish_status = ModelPublishStatus.DEPRECATED.value
         m.is_active = False
         await self.db.flush()

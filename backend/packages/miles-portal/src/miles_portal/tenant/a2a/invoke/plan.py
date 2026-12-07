@@ -143,9 +143,7 @@ async def resolve_a2a_plan_items(
     if policy == A2aInvokePolicy.RULES_ONLY:
         return plan_items[:max_calls], pre_steps
 
-    if policy in (A2aInvokePolicy.RULES_THEN_PLAN, A2aInvokePolicy.PLAN_ONLY) and (
-        policy == A2aInvokePolicy.PLAN_ONLY or len(plan_items) < max_calls
-    ):
+    if policy in (A2aInvokePolicy.RULES_THEN_PLAN, A2aInvokePolicy.PLAN_ONLY) and (policy == A2aInvokePolicy.PLAN_ONLY or len(plan_items) < max_calls):
         exclude = rule_ids if policy == A2aInvokePolicy.RULES_THEN_PLAN else None
         use_intent = invoke_mod.intent_router_enabled(agent)
         if use_intent:

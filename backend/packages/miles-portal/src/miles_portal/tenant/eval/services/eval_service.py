@@ -44,14 +44,14 @@ class EvalService(BaseService):
         filters = append_not_deleted(tenant_filters(self.ctx, EvalDataset.tenant_id), EvalDataset)
         total = await self.db.scalar(select(func.count()).select_from(EvalDataset).where(*filters))
         rows = (
-            await self.db.execute(
-                select(EvalDataset)
-                .where(*filters)
-                .order_by(EvalDataset.updated_at.desc())
-                .offset((params.page - 1) * params.size)
-                .limit(params.size)
+            (
+                await self.db.execute(
+                    select(EvalDataset).where(*filters).order_by(EvalDataset.updated_at.desc()).offset((params.page - 1) * params.size).limit(params.size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         counts = await self._case_counts({r.id for r in rows})
         return PageResult(
             items=[self._dataset_out(r, counts.get(r.id, 0)) for r in rows],
@@ -101,14 +101,18 @@ class EvalService(BaseService):
         ]
         total = await self.db.scalar(select(func.count()).select_from(EvalCase).where(*filters))
         rows = (
-            await self.db.execute(
-                select(EvalCase)
-                .where(*filters)
-                .order_by(EvalCase.sort_index.asc(), EvalCase.created_at.asc())
-                .offset((params.page - 1) * params.size)
-                .limit(params.size)
+            (
+                await self.db.execute(
+                    select(EvalCase)
+                    .where(*filters)
+                    .order_by(EvalCase.sort_index.asc(), EvalCase.created_at.asc())
+                    .offset((params.page - 1) * params.size)
+                    .limit(params.size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return PageResult(
             items=[EvalCaseOut.model_validate(r) for r in rows],
             total=total or 0,
@@ -206,7 +210,9 @@ class EvalService(BaseService):
             raise NotFoundError("智能体不存在")
         assert_tenant_access(self.ctx, agent.tenant_id)
         case_count = await self.db.scalar(
-            select(func.count()).select_from(EvalCase).where(
+            select(func.count())
+            .select_from(EvalCase)
+            .where(
                 EvalCase.dataset_id == body.dataset_id,
                 EvalCase.tenant_id == self.ctx.tenant_id,
             )
@@ -239,15 +245,19 @@ class EvalService(BaseService):
         await self.db.flush()
 
         cases = (
-            await self.db.execute(
-                select(EvalCase)
-                .where(
-                    EvalCase.dataset_id == body.dataset_id,
-                    EvalCase.tenant_id == self.ctx.tenant_id,
+            (
+                await self.db.execute(
+                    select(EvalCase)
+                    .where(
+                        EvalCase.dataset_id == body.dataset_id,
+                        EvalCase.tenant_id == self.ctx.tenant_id,
+                    )
+                    .order_by(EvalCase.sort_index.asc())
                 )
-                .order_by(EvalCase.sort_index.asc())
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for case in cases:
             self.db.add(
                 EvalRunItem(
@@ -281,14 +291,14 @@ class EvalService(BaseService):
             filters.append(EvalRun.dataset_id == dataset_id)
         total = await self.db.scalar(select(func.count()).select_from(EvalRun).where(*filters))
         rows = (
-            await self.db.execute(
-                select(EvalRun)
-                .where(*filters)
-                .order_by(EvalRun.created_at.desc())
-                .offset((params.page - 1) * params.size)
-                .limit(params.size)
+            (
+                await self.db.execute(
+                    select(EvalRun).where(*filters).order_by(EvalRun.created_at.desc()).offset((params.page - 1) * params.size).limit(params.size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return PageResult(
             items=[EvalRunOut.model_validate(r) for r in rows],
             total=total or 0,
@@ -301,14 +311,14 @@ class EvalService(BaseService):
         filters = [EvalRunItem.run_id == run_id, EvalRunItem.tenant_id == self.ctx.tenant_id]
         total = await self.db.scalar(select(func.count()).select_from(EvalRunItem).where(*filters))
         rows = (
-            await self.db.execute(
-                select(EvalRunItem)
-                .where(*filters)
-                .order_by(EvalRunItem.created_at.asc())
-                .offset((params.page - 1) * params.size)
-                .limit(params.size)
+            (
+                await self.db.execute(
+                    select(EvalRunItem).where(*filters).order_by(EvalRunItem.created_at.asc()).offset((params.page - 1) * params.size).limit(params.size)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return PageResult(
             items=[EvalRunItemOut.model_validate(r) for r in rows],
             total=total or 0,
@@ -344,11 +354,7 @@ class EvalService(BaseService):
         if not dataset_ids:
             return {}
         rows = (
-            await self.db.execute(
-                select(EvalCase.dataset_id, func.count())
-                .where(EvalCase.dataset_id.in_(dataset_ids))
-                .group_by(EvalCase.dataset_id)
-            )
+            await self.db.execute(select(EvalCase.dataset_id, func.count()).where(EvalCase.dataset_id.in_(dataset_ids)).group_by(EvalCase.dataset_id))
         ).all()
         return {did: int(cnt) for did, cnt in rows}
 

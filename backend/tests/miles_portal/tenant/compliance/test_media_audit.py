@@ -30,9 +30,7 @@ async def test_check_media_safety_skips_non_image():
     aid = uuid4()
     att = SimpleNamespace(mime_type="audio/mpeg", filename="a.mp3")
 
-    with patch(
-        "miles_portal.tenant.compliance.services.compliance.media_audit.AttachmentService"
-    ) as AttSvc:
+    with patch("miles_portal.tenant.compliance.services.compliance.media_audit.AttachmentService") as AttSvc:
         AttSvc.return_value.get = AsyncMock(return_value=att)
         out = await check_media_safety(aid, MagicMock(), SimpleNamespace(tenant_id=uuid4()))
 
@@ -48,9 +46,7 @@ async def test_check_media_safety_unsafe_from_model():
     ctx = SimpleNamespace(tenant_id=uuid4())
 
     with (
-        patch(
-            "miles_portal.tenant.compliance.services.compliance.media_audit.AttachmentService"
-        ) as AttSvc,
+        patch("miles_portal.tenant.compliance.services.compliance.media_audit.AttachmentService") as AttSvc,
         patch(
             "miles_portal.tenant.compliance.services.compliance.media_audit._pick_moderation_model",
             new_callable=AsyncMock,

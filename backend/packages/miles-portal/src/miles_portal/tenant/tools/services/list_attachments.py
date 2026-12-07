@@ -23,9 +23,7 @@ from miles_portal.tenant.attachments.services.attachment import AttachmentServic
 
 MAX_PAGE_SIZE = 20
 DEFAULT_PAGE_SIZE = 10
-ALLOWED_PURPOSES = frozenset(
-    {"general", "chat", "agent", "flow", "chat_generated", "flow_generated"}
-)
+ALLOWED_PURPOSES = frozenset({"general", "chat", "agent", "flow", "chat_generated", "flow_generated"})
 ALLOWED_RESOURCE_TYPES = frozenset({"agent", "flow", "session"})
 
 
@@ -86,9 +84,7 @@ def resolve_attachment_list_scope(
     if agent_id is not None:
         return "agent", agent_id, purpose
 
-    raise BadRequestError(
-        "list_attachments 需要资源范围：传入 resource_type+resource_id，或在智能体对话中调用以默认绑定当前智能体"
-    )
+    raise BadRequestError("list_attachments 需要资源范围：传入 resource_type+resource_id，或在智能体对话中调用以默认绑定当前智能体")
 
 
 async def list_scoped_attachments(

@@ -146,9 +146,7 @@ async def test_confirmed_tool_resume_continues_llm_with_on_delta(monkeypatch):
     assert len(seen["calls"]) == 1
     roles = [m.get("role") for m in seen["calls"][0]]
     assert "tool" in roles
-    assert any(
-        m.get("role") == "assistant" and m.get("tool_calls") for m in seen["calls"][0]
-    )
+    assert any(m.get("role") == "assistant" and m.get("tool_calls") for m in seen["calls"][0])
 
 
 @pytest.mark.asyncio
