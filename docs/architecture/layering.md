@@ -100,6 +100,32 @@ L0 → L1 → L2 → L3 → L4
 
 > 新增 admin 读取统一先评估上移共享层（`miles_core.models.<域>` / `miles_common`），勿加深层 import。当前 admin 对 tenant 的引用仅剩 `TenantRepository`（上表合规形态）；共享 DTO 位于中立域（`miles_common.schemas.tag` / `miles_core.models.marketplace.dto`）。
 
+### 2.3.1 租户域结构（`tenant/`）
+
+`tenant/` 是一个**扁平**命名空间：24 个域目录 + `router.py`。每个域自持 `views/`（L0）、
+`services/`（L1）、`repositories/`、`schemas/`、`meta.py`；ORM 已全部上移 `miles_core.models`
+（见 §2.3 与 `tests/test_orm_placement.py`）。
+
+**不做 `domain/` + `staff/` 两级拆分**的决定：判据（「只服务员工面 → staff」）在本仓没有
+落点 —— 这里没有第二个消费面（对外面 `/api/v1/open/*` 只经 `miles_openapi` 暴露，
+不直接装配租户视图），拆完两级仍会得到「24 个域全在一侧」的同构结果，只多一层路径。
+代价（`parents[N]` 硬编码路径推导、~450 个文件的机械改动）却是真实的。
+
+改为**冻结现有不变式**，任何一条被打破都直接失败（`make test-backend` 内）：
+
+| 不变式 | 守卫 |
+|--------|------|
+| 顶层只允许 24 个登记域 + `router.py` | `test_domain_layer_boundary.py` |
+| 域目录必须是真包（缺 `__init__.py` 会让 import-linter 静默失覆盖） | 同上 |
+| 有 `views/` 就必须被 `tenant/router.py` 装配（否则端点是死代码） | 同上 |
+| 每个域至少一处镜像测试 | 同上 |
+| 域间 81 条边与 7 节点环冻结，新增边须显式评审 | `test_tenant_domain_coupling.py` |
+| `views` 不得直连 `repositories`（L0 只经 L1） | 同上 |
+
+若将来真出现第二个消费面（需要「哪些域可以被消费者调用」的判据），再按
+`domain/` + 面级视图发布的方式拆分；届时先补上面三条守卫的反向断言，再分批搬迁，
+不要一次性移动目录。
+
 ### 2.4 包边界（uv workspace）
 
 自 2026-09-11 的 uv workspace 重构起，后端由单包 `app/` 拆为 `backend/packages/` 下的 workspace 包；2026-09-22 拆出第 **11** 包 `miles-integrations`（L3）。源码位于 `backend/packages/<pkg>/src/<module>/`，旧单包目录 `backend/app`、`backend/cli.py`、`backend/scripts/` 均已不存在。
@@ -180,6 +206,9 @@ flowchart LR
 | `tests/test_ci_gate_parity.py` | `.github/workflows/lint.yml` 与 `make check` 步骤一一对应，本地与 CI 判定一致 |
 | `tests/test_importlinter_scope.py` | 声明层目录必须是真包且被 `api-layer-no-orm` 覆盖，契约里不得留死 glob |
 | `tests/test_compose_contract.py` | 基础 compose 不得把服务藏在 profile 后面（`api` 曾因此默认不启动）；worker 必须有并发上限与 `--max-tasks-per-child`；服务日志必须轮转 |
+| `tests/test_tenant_domain_coupling.py` | `tenant/` 的 81 条域间边与 7 节点环已冻结（包内边 import-linter 看不见）；新增边或环变更即失败；`views` 不得直连 `repositories` |
+| `tests/test_domain_layer_boundary.py` | `tenant/` 顶层只允许登记过的域目录 + `router.py`；域必须是真包；有 `views/` 必须接线；每个域必须有镜像测试 |
+| `tests/test_api_namespace.py` | 每条路由必须落在声明过的面内；运营面须过 `get_platform_admin`、开放面须过 `require_agent_api_key`、租户面须可追溯到登录态；匿名端点须显式登记；method+path 不得重复、operationId 不得重复 |
 
 **失败堆栈只打一次（边界原则）**：同一次失败只在**最外层边界**打印一份堆栈。Celery 任务的失败由 Celery 自己记录（`Task %(name)s[%(id)s] raised unexpected: %(exc)s` 且带 `exc_info`，见 `celery/app/trace.py` 的 `log_policy_unexpected`），HTTP 请求的未捕获异常由 uvicorn/Starlette 记录；因此 worker 任务链上各层、以及会被重抛的内层 handler 只记「可 grep 的上下文」（task 名、`job_id`、`agent_id`、原因一句话），**不重复打堆栈**——内层既打堆栈又重抛会让同一次失败产出多份相同堆栈，反而拖慢定位（生图/生视频任务曾一路三份：`job_execution` → `_run_generative_task` → Celery）。
 
