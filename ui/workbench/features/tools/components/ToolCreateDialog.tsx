@@ -23,17 +23,7 @@ export type ToolCreateDialogKindTab = {
   available: boolean;
 };
 
-export function ToolCreateDialogSection({
-  title,
-  hint,
-  children,
-  className = "",
-}: {
-  title: string;
-  hint?: string;
-  children: ReactNode;
-  className?: string;
-}) {
+export function ToolCreateDialogSection({ title, hint, children, className = "" }: { title: string; hint?: string; children: ReactNode; className?: string }) {
   return (
     <section className={`rounded-xl border border-line bg-surface-muted/30 p-4 ${className}`}>
       <div className="mb-3">

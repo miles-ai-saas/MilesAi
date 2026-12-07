@@ -6,17 +6,7 @@ import type { SystemAuditPageVm } from "@/features/system-audit/hooks/use-system
 import { SYSTEM_AUDIT_PAGE_DESC } from "@/features/system-audit/lib/system-audit-shared";
 
 export function SystemAuditPageView({ vm }: { vm: SystemAuditPageVm }) {
-  const {
-    actionFilter,
-    setActionFilter,
-    resourceFilter,
-    setResourceFilter,
-    list,
-    actionOptions,
-    resourceOptions,
-    hasActiveFilters,
-    clearFilters,
-  } = vm;
+  const { actionFilter, setActionFilter, resourceFilter, setResourceFilter, list, actionOptions, resourceOptions, hasActiveFilters, clearFilters } = vm;
 
   return (
     <div className="w-full">

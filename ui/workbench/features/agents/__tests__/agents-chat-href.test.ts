@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  AGENTS_CHAT_PATH,
-  agentsChatUrlMatches,
-  buildAgentsChatHref,
-  pushAgentsChatForAgent,
-  replaceAgentsChat,
-} from "@/features/agents/lib/agents-chat-href";
+import { AGENTS_CHAT_PATH, agentsChatUrlMatches, buildAgentsChatHref, pushAgentsChatForAgent, replaceAgentsChat } from "@/features/agents/lib/agents-chat-href";
 
 describe("agents-chat-href", () => {
   beforeEach(() => {

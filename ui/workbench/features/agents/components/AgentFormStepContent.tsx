@@ -76,9 +76,7 @@ export function AgentFormStepContent({
         />
       );
     case 3:
-      return (
-        <AgentFormStepBindingsSection form={form} setForm={setForm} kbs={kbs} allAgents={allAgents} a2aPeers={a2aPeers} agent={agent} actions={actions} />
-      );
+      return <AgentFormStepBindingsSection form={form} setForm={setForm} kbs={kbs} allAgents={allAgents} a2aPeers={a2aPeers} agent={agent} actions={actions} />;
     case 4:
       return <AgentFormStepAdvancedSection form={form} setForm={setForm} designMode={designMode} />;
     default:

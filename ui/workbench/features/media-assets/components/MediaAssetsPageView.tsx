@@ -81,13 +81,9 @@ export function MediaAssetsPageView({ vm }: { vm: MediaAssetsPageVm }) {
         }
       >
         {msg && <p className="col-span-full mb-4 text-sm text-ink-muted">{msg}</p>}
-        {missingHint && highlightId ? (
-          <p className="col-span-full mb-4 text-sm text-ink-muted">未在当前列表找到该素材，可清除筛选后重试。</p>
-        ) : null}
+        {missingHint && highlightId ? <p className="col-span-full mb-4 text-sm text-ink-muted">未在当前列表找到该素材，可清除筛选后重试。</p> : null}
         {filtered.length === 0 && !list.loading ? (
-          <p className="col-span-full text-sm text-ink-muted">
-            暂无生成素材。在智能体中开启生成工具并生图/生视频，或在流程中使用生图/生视频节点。
-          </p>
+          <p className="col-span-full text-sm text-ink-muted">暂无生成素材。在智能体中开启生成工具并生图/生视频，或在流程中使用生图/生视频节点。</p>
         ) : (
           <div className="col-span-full grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((a) => (

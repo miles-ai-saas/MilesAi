@@ -44,9 +44,7 @@ export function ModelCatalogGrid({ vm }: { vm: ModelsPageVm }) {
             <span className="rounded border border-brand/20 bg-brand-light/30 px-2 py-0.5 text-xs text-brand">{SOURCE_LABELS[m.source]}</span>
             {isBuiltinReady(m) && <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800">可直接使用</span>}
             {isBuiltinByok(m) && <span className="rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs text-sky-800">自有 Key</span>}
-            {isBuiltinPlatformMissing(m) && (
-              <span className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-800">平台未配置</span>
-            )}
+            {isBuiltinPlatformMissing(m) && <span className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-800">平台未配置</span>}
             {isCustomMissingKey(m) && <span className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-800">待配置 Key</span>}
           </div>
           <p className="mt-2 text-xs text-ink-muted">{modelCredentialHint(m)}</p>

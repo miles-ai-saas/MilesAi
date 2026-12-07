@@ -12,15 +12,7 @@ export type SkillImportDialogProps = {
   onDone: (result: SkillImportResult) => void;
 };
 
-function SkillImportCategorySelect({
-  categories,
-  value,
-  onChange,
-}: {
-  categories: SysCategory[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
+function SkillImportCategorySelect({ categories, value, onChange }: { categories: SysCategory[]; value: string; onChange: (v: string) => void }) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-ink-muted">

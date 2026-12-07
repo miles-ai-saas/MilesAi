@@ -12,12 +12,7 @@ export function TenantsStatusFilterSection({ vm }: { vm: TenantsPageVm }) {
   return (
     <div className="admin-filter-bar">
       {TENANT_STATUS_FILTERS.map((s) => (
-        <button
-          key={s || "all"}
-          type="button"
-          onClick={() => setStatusFilter(s)}
-          className={`admin-chip ${statusFilter === s ? "admin-chip-active" : ""}`}
-        >
+        <button key={s || "all"} type="button" onClick={() => setStatusFilter(s)} className={`admin-chip ${statusFilter === s ? "admin-chip-active" : ""}`}>
           {s ? TENANT_STATUS_LABEL[s] || s : "全部"}
         </button>
       ))}

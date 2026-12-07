@@ -60,12 +60,7 @@ export function MultiSelectDropdown({
   }, [open]);
 
   const selected = options.filter((o) => value.includes(o.value));
-  const triggerLabel =
-    selected.length === 0
-      ? placeholder
-      : selected.length === 1
-        ? selected[0].label
-        : `已选 ${selected.length} 项`;
+  const triggerLabel = selected.length === 0 ? placeholder : selected.length === 1 ? selected[0].label : `已选 ${selected.length} 项`;
 
   const toggle = (id: string) => {
     if (value.includes(id)) onChange(value.filter((x) => x !== id));
@@ -117,12 +112,7 @@ export function MultiSelectDropdown({
               return (
                 <li key={o.value} role="option" aria-selected={checked}>
                   <label className="flex cursor-pointer items-start gap-2 px-3 py-1.5 text-sm hover:bg-surface-muted">
-                    <input
-                      type="checkbox"
-                      className="mt-0.5 rounded border-line text-brand"
-                      checked={checked}
-                      onChange={() => toggle(o.value)}
-                    />
+                    <input type="checkbox" className="mt-0.5 rounded border-line text-brand" checked={checked} onChange={() => toggle(o.value)} />
                     <span className="min-w-0">
                       <span className="block text-ink">{o.label}</span>
                       {o.detail ? <span className="block text-[11px] text-ink-faint">{o.detail}</span> : null}
@@ -144,12 +134,7 @@ export function MultiSelectDropdown({
             >
               <span className="truncate">{o.label}</span>
               {!disabled ? (
-                <button
-                  type="button"
-                  className="shrink-0 text-ink-faint hover:text-brand"
-                  aria-label={`移除 ${o.label}`}
-                  onClick={() => remove(o.value)}
-                >
+                <button type="button" className="shrink-0 text-ink-faint hover:text-brand" aria-label={`移除 ${o.label}`} onClick={() => remove(o.value)}>
                   ×
                 </button>
               ) : null}

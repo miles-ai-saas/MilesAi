@@ -2,7 +2,12 @@
 
 /** 对话页右侧配置侧栏（链路 §5 + §4 agent meta）。 */
 import type { ReactNode } from "react";
-import { AGENT_WORKBENCH_TABS, CHAT_RIGHT_RAIL_COLLAPSED, CHAT_RIGHT_RAIL_EXPANDED, type AgentWorkbenchTab } from "@/features/agents/hooks/use-agents-chat-layout";
+import {
+  AGENT_WORKBENCH_TABS,
+  CHAT_RIGHT_RAIL_COLLAPSED,
+  CHAT_RIGHT_RAIL_EXPANDED,
+  type AgentWorkbenchTab,
+} from "@/features/agents/hooks/use-agents-chat-layout";
 import { AgentRenameInline } from "@/features/agents/components/AgentRenameInline";
 import { agentModeLabel, agentStatusLabel } from "@/features/agents/lib/agent-utils";
 import { useAgentMeta } from "@/features/agents/hooks/use-agent-meta";
@@ -53,45 +58,8 @@ export function AgentWorkbenchSidebar({ agent, activeTab, panelOpen, collapsed, 
   return (
     <div className="relative z-30 h-full shrink-0 transition-[width] duration-200 ease-out" style={{ width }}>
       <aside className="flex h-full w-full flex-col overflow-hidden border-l border-line bg-surface">
-      {collapsed ? (
-        <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto py-3" aria-label="工作台">
-          {AGENT_WORKBENCH_TABS.map((item) => {
-            const active = panelOpen && activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={!agent}
-                title={!agent ? "请先选择智能体" : !item.ready ? `${item.label}（开发中）` : item.label}
-                onClick={() => onTabChange(item.id)}
-                className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
-                  active ? "bg-brand-light text-brand" : agent ? "text-ink-muted hover:bg-brand-light/50 hover:text-brand" : "cursor-not-allowed opacity-40"
-                }`}
-              >
-                <WorkbenchTabIcon tab={item.id} className="h-5 w-5" />
-              </button>
-            );
-          })}
-        </nav>
-      ) : (
-        <>
-          {agent ? (
-            <div className="border-b border-line-soft px-4 py-4">
-              <AgentRenameInline agentId={agent.id} name={agent.name} prominent className="text-sm leading-snug" onRenamed={(name) => onAgentRenamed?.(name)} />
-              <p className="mt-1.5 text-xs text-ink-muted">{agentModeLabel(agent)}</p>
-              <span
-                className={`mt-2 inline-block rounded-md px-2 py-0.5 text-xs ${
-                  agent.status === "enabled" ? "bg-brand-light text-brand" : "border border-line text-ink-faint"
-                }`}
-              >
-                {agentStatusLabel(agent.status, agentMeta)}
-              </span>
-            </div>
-          ) : (
-            <div className="border-b border-line-soft px-4 py-5 text-xs text-ink-faint">未选择智能体</div>
-          )}
-
-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3" aria-label="工作台">
+        {collapsed ? (
+          <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto py-3" aria-label="工作台">
             {AGENT_WORKBENCH_TABS.map((item) => {
               const active = panelOpen && activeTab === item.id;
               return (
@@ -99,39 +67,72 @@ export function AgentWorkbenchSidebar({ agent, activeTab, panelOpen, collapsed, 
                   key={item.id}
                   type="button"
                   disabled={!agent}
-                  title={!item.ready ? `${item.label}（开发中）` : item.label}
+                  title={!agent ? "请先选择智能体" : !item.ready ? `${item.label}（开发中）` : item.label}
                   onClick={() => onTabChange(item.id)}
-                  className={`workbench-rail-item ${
-                    active ? "workbench-rail-item-active" : agent ? "workbench-rail-item-idle" : "cursor-not-allowed opacity-40"
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
+                    active ? "bg-brand-light text-brand" : agent ? "text-ink-muted hover:bg-brand-light/50 hover:text-brand" : "cursor-not-allowed opacity-40"
                   }`}
                 >
-                  {active && <span className="absolute bottom-3 left-0 top-3 w-1 rounded-r bg-brand" aria-hidden />}
-                  <WorkbenchTabIcon tab={item.id} className={`h-5 w-5 shrink-0 ${active ? "text-brand" : "text-ink-muted"}`} />
-                  <span className="min-w-0 flex-1 font-medium leading-snug">{item.label}</span>
-                  {!item.ready && <span className="shrink-0 rounded border border-line px-1 py-px text-[10px] leading-none text-ink-faint">待开</span>}
+                  <WorkbenchTabIcon tab={item.id} className="h-5 w-5" />
                 </button>
               );
             })}
           </nav>
-        </>
-      )}
+        ) : (
+          <>
+            {agent ? (
+              <div className="border-b border-line-soft px-4 py-4">
+                <AgentRenameInline
+                  agentId={agent.id}
+                  name={agent.name}
+                  prominent
+                  className="text-sm leading-snug"
+                  onRenamed={(name) => onAgentRenamed?.(name)}
+                />
+                <p className="mt-1.5 text-xs text-ink-muted">{agentModeLabel(agent)}</p>
+                <span
+                  className={`mt-2 inline-block rounded-md px-2 py-0.5 text-xs ${
+                    agent.status === "enabled" ? "bg-brand-light text-brand" : "border border-line text-ink-faint"
+                  }`}
+                >
+                  {agentStatusLabel(agent.status, agentMeta)}
+                </span>
+              </div>
+            ) : (
+              <div className="border-b border-line-soft px-4 py-5 text-xs text-ink-faint">未选择智能体</div>
+            )}
+
+            <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3" aria-label="工作台">
+              {AGENT_WORKBENCH_TABS.map((item) => {
+                const active = panelOpen && activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={!agent}
+                    title={!item.ready ? `${item.label}（开发中）` : item.label}
+                    onClick={() => onTabChange(item.id)}
+                    className={`workbench-rail-item ${
+                      active ? "workbench-rail-item-active" : agent ? "workbench-rail-item-idle" : "cursor-not-allowed opacity-40"
+                    }`}
+                  >
+                    {active && <span className="absolute bottom-3 left-0 top-3 w-1 rounded-r bg-brand" aria-hidden />}
+                    <WorkbenchTabIcon tab={item.id} className={`h-5 w-5 shrink-0 ${active ? "text-brand" : "text-ink-muted"}`} />
+                    <span className="min-w-0 flex-1 font-medium leading-snug">{item.label}</span>
+                    {!item.ready && <span className="shrink-0 rounded border border-line px-1 py-px text-[10px] leading-none text-ink-faint">待开</span>}
+                  </button>
+                );
+              })}
+            </nav>
+          </>
+        )}
       </aside>
       <SidebarCollapseButton side="right" collapsed={collapsed} onToggle={onToggleCollapse} hidden={hideCollapseButton} />
     </div>
   );
 }
 
-function SidebarCollapseButton({
-  side,
-  collapsed,
-  onToggle,
-  hidden,
-}: {
-  side: "left" | "right";
-  collapsed: boolean;
-  onToggle: () => void;
-  hidden?: boolean;
-}) {
+function SidebarCollapseButton({ side, collapsed, onToggle, hidden }: { side: "left" | "right"; collapsed: boolean; onToggle: () => void; hidden?: boolean }) {
   if (hidden) return null;
   const label = collapsed ? "展开侧栏" : "收起侧栏";
   const chevron = side === "left" ? (collapsed ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6") : collapsed ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6";

@@ -12,8 +12,7 @@ export { agentStatusLabel, agentTypeLabel, subAgentRoleLabel, subAgentRoleOption
 
 export function agentModeLabel(agent: Agent): string {
   if (agent.agent_type === "a2a") {
-    const n =
-      agent.a2a_peers?.filter((p) => p.enabled !== false).length ?? Number(agent.config?.a2a_host_peer_count ?? 0);
+    const n = agent.a2a_peers?.filter((p) => p.enabled !== false).length ?? Number(agent.config?.a2a_host_peer_count ?? 0);
     return n > 0 ? `外部编排 · ${n} 个成员` : "外部编排 · 未绑成员";
   }
   const a2a = agent.a2a_peers?.filter((p) => p.enabled !== false).length ?? Number(agent.config?.a2a_peer_count ?? 0);

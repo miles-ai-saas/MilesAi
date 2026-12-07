@@ -43,11 +43,7 @@ export function AgentWorkbenchOverlay({
   onClose,
   onSaved,
 }: Props) {
-  const callRecordsVm = useAgentCallRecordsPanel(
-    agentId ?? "",
-    conversationId,
-    open && activeTab === "call_records",
-  );
+  const callRecordsVm = useAgentCallRecordsPanel(agentId ?? "", conversationId, open && activeTab === "call_records");
 
   if (!open) return null;
 

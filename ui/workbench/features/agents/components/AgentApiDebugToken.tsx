@@ -70,12 +70,7 @@ export function AgentApiDebugToken({ agentId, setError }: Props) {
                 <button type="button" className="btn-sm-outline !px-2 !py-1 text-[11px]" onClick={() => setRevealed((v) => !v)}>
                   {revealed ? "隐藏" : "显示"}
                 </button>
-                <CopyButton
-                  label="复制"
-                  copied={copied === "dbg"}
-                  onClick={() => void copy("dbg", token.access_token)}
-                  className="!px-2 !py-1 text-[11px]"
-                />
+                <CopyButton label="复制" copied={copied === "dbg"} onClick={() => void copy("dbg", token.access_token)} className="!px-2 !py-1 text-[11px]" />
               </div>
             </div>
             <p className="text-ink-muted">过期：{new Date(token.expires_at).toLocaleString()}</p>

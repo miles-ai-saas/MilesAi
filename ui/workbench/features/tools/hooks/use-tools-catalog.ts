@@ -19,9 +19,12 @@ export function useToolsCatalog({ ready, pageTab, search, sourceTab, tagFilterId
   const [catalog, setCatalog] = useState<ToolCatalogItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const logList = usePagedList(useCallback((p, s) => api.listToolInvocationLogs(p, s), []), {
-    enabled: ready && pageTab === "logs",
-  });
+  const logList = usePagedList(
+    useCallback((p, s) => api.listToolInvocationLogs(p, s), []),
+    {
+      enabled: ready && pageTab === "logs",
+    },
+  );
 
   const reloadCatalog = useCallback(async () => {
     setLoading(true);
@@ -38,14 +41,10 @@ export function useToolsCatalog({ ready, pageTab, search, sourceTab, tagFilterId
     void reloadCatalog();
   }, [ready, pageTab, reloadCatalog]);
 
-  const filtered = useMemo(
-    () => filterBySearch(catalog, search, (t) => `${t.name} ${t.slug} ${t.description ?? ""} ${t.source}`),
-    [catalog, search],
-  );
+  const filtered = useMemo(() => filterBySearch(catalog, search, (t) => `${t.name} ${t.slug} ${t.description ?? ""} ${t.source}`), [catalog, search]);
 
   const filteredLogs = useMemo(
-    () =>
-      filterBySearch(logList.items, search, (l) => `${l.tool_slug} ${l.status} ${l.source} ${l.invoke_source} ${l.error_message ?? ""}`),
+    () => filterBySearch(logList.items, search, (l) => `${l.tool_slug} ${l.status} ${l.source} ${l.invoke_source} ${l.error_message ?? ""}`),
     [logList.items, search],
   );
 

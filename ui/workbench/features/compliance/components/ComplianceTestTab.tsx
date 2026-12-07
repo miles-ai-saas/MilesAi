@@ -28,12 +28,7 @@ export function ComplianceTestTab({ vm }: { vm: CompliancePageVm }) {
   const { layoutShell, testText, setTestText, scanBusy, scanResult, onScan, actionLabel } = vm;
 
   return (
-    <ResourceListLayout
-      {...layoutShell}
-      search=""
-      onSearchChange={() => {}}
-      showSearch={false}
-    >
+    <ResourceListLayout {...layoutShell} search="" onSearchChange={() => {}} showSearch={false}>
       <div className="col-span-full mx-auto w-full max-w-2xl">
         <section className="rounded-xl border border-line bg-surface p-6 shadow-panel">
           <h2 className="text-base font-semibold text-ink">敏感词在线检测</h2>

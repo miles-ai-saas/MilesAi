@@ -2,12 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  agentCallRouteLabel,
-  agentCallStatusLabel,
-  formatCallRecordTime,
-  hookTriggerLabel,
-} from "@/features/agents/lib/agent-call-record-labels";
+import { agentCallRouteLabel, agentCallStatusLabel, formatCallRecordTime, hookTriggerLabel } from "@/features/agents/lib/agent-call-record-labels";
 import { api } from "@/lib/api";
 import type { AgentCallRecordDetail } from "@/lib/types";
 
@@ -23,16 +18,7 @@ type Props = {
   promoteHint?: string;
 };
 
-export function AgentCallRecordDetailDialog({
-  agentId,
-  callId,
-  conversationId,
-  onClose,
-  onOpenTrace,
-  onOpenTraceFromRecord,
-  onPromote,
-  promoteHint,
-}: Props) {
+export function AgentCallRecordDetailDialog({ agentId, callId, conversationId, onClose, onOpenTrace, onOpenTraceFromRecord, onPromote, promoteHint }: Props) {
   const [detail, setDetail] = useState<AgentCallRecordDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -73,9 +59,7 @@ export function AgentCallRecordDetailDialog({
 
   const canPromote = Boolean(onPromote && detail && detail.query_preview);
 
-  const canOpenTraceLocal = Boolean(
-    onOpenTrace && detail?.conversation_id && conversationId && detail.conversation_id === conversationId,
-  );
+  const canOpenTraceLocal = Boolean(onOpenTrace && detail?.conversation_id && conversationId && detail.conversation_id === conversationId);
   const canOpenTraceFromServer = Boolean(onOpenTraceFromRecord && detail?.conversation_id);
 
   const onCopyTrace = async () => {
@@ -122,9 +106,7 @@ export function AgentCallRecordDetailDialog({
                 <div>
                   <dt className="text-ink-muted">Token</dt>
                   <dd className="mt-1 tabular-nums text-ink">
-                    {detail.prompt_tokens + detail.completion_tokens > 0
-                      ? `${detail.prompt_tokens} / ${detail.completion_tokens}`
-                      : "—"}
+                    {detail.prompt_tokens + detail.completion_tokens > 0 ? `${detail.prompt_tokens} / ${detail.completion_tokens}` : "—"}
                   </dd>
                 </div>
                 <div>

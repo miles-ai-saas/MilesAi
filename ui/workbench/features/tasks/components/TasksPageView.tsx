@@ -118,14 +118,7 @@ export function TasksPageView({ vm }: { vm: TasksPageVm }) {
       {msg && <PageMessage message={msg} onDismiss={() => setMsg("")} />}
 
       {isGenerative ? (
-        <GenerativeJobsSection
-          enabled={ready}
-          search={search}
-          filter={filter}
-          msg={msg}
-          onMsg={setMsg}
-          onExposeList={onGenerativeExposeList}
-        />
+        <GenerativeJobsSection enabled={ready} search={search} filter={filter} msg={msg} onMsg={setMsg} onExposeList={onGenerativeExposeList} />
       ) : (
         <>
           <div className="col-span-full grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

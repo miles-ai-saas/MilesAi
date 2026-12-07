@@ -4,11 +4,7 @@ import { CardActions } from "@/components/resource/CardActions";
 import { ResourceItemCard } from "@/components/resource/ResourceItemCard";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
 import type { EvalPageVm } from "@/features/eval/hooks/use-eval-page";
-import {
-  evalRunStatusLabel,
-  evalScoringModeLabel,
-  formatRunSummary,
-} from "@/features/eval/lib/eval-labels";
+import { evalRunStatusLabel, evalScoringModeLabel, formatRunSummary } from "@/features/eval/lib/eval-labels";
 
 export function EvalRunsTab({ vm }: { vm: EvalPageVm }) {
   const { runsList, filteredRuns, openRunDetail, startRun, setRunCreateOpen } = vm;
@@ -59,17 +55,9 @@ export function EvalRunsTab({ vm }: { vm: EvalPageVm }) {
           />
         ))}
       </div>
-      {!runsList.loading && filteredRuns.length === 0 ? (
-        <p className="py-8 text-center text-sm text-ink-muted">暂无运行记录，点击「新建运行」开始。</p>
-      ) : null}
+      {!runsList.loading && filteredRuns.length === 0 ? <p className="py-8 text-center text-sm text-ink-muted">暂无运行记录，点击「新建运行」开始。</p> : null}
       {!runsList.loading ? (
-        <ResourceListFooter
-          page={runsList.page}
-          size={runsList.size}
-          total={runsList.total}
-          onPageChange={runsList.setPage}
-          onSizeChange={runsList.setSize}
-        />
+        <ResourceListFooter page={runsList.page} size={runsList.size} total={runsList.total} onPageChange={runsList.setPage} onSizeChange={runsList.setSize} />
       ) : null}
     </div>
   );

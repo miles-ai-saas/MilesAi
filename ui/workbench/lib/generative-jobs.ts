@@ -37,19 +37,10 @@ export function generativeJobToArtifacts(job: GenerativeJobOut): ChatArtifact[] 
   const resultKind = (job.result.kind as string) || kind;
   const mime = (job.result.mime_type as string) ?? undefined;
   const rawIds = job.result.attachment_ids;
-  const ids =
-    Array.isArray(rawIds) && rawIds.length > 0
-      ? rawIds.map((id) => String(id))
-      : job.result.attachment_id
-        ? [String(job.result.attachment_id)]
-        : [];
+  const ids = Array.isArray(rawIds) && rawIds.length > 0 ? rawIds.map((id) => String(id)) : job.result.attachment_id ? [String(job.result.attachment_id)] : [];
   const rawMids = job.result.media_asset_ids;
   const mids =
-    Array.isArray(rawMids) && rawMids.length > 0
-      ? rawMids.map((id) => String(id))
-      : job.result.media_asset_id
-        ? [String(job.result.media_asset_id)]
-        : [];
+    Array.isArray(rawMids) && rawMids.length > 0 ? rawMids.map((id) => String(id)) : job.result.media_asset_id ? [String(job.result.media_asset_id)] : [];
 
   if (!ids.length) {
     return [{ kind: resultKind, status: "success", caption: "生成完成", ...base }];
@@ -71,11 +62,7 @@ export function replaceArtifactsForJob(prev: ChatArtifact[], jobId: string, next
   return [...rest, ...nextForJob];
 }
 
-export function patchArtifactsForJobProgress(
-  prev: ChatArtifact[],
-  jobId: string,
-  patch: Partial<ChatArtifact>,
-): ChatArtifact[] {
+export function patchArtifactsForJobProgress(prev: ChatArtifact[], jobId: string, patch: Partial<ChatArtifact>): ChatArtifact[] {
   let found = false;
   const mapped = prev.map((a) => {
     if (a.job_id !== jobId) return a;

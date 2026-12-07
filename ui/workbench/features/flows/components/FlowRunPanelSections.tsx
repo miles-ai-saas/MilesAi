@@ -226,11 +226,7 @@ export function FlowRunPanelInputs({
   | "pendingMedia"
   | "onPendingMediaChange"
 > & { canRun: boolean }) {
-  const { uploadingMedia, fileInputRef, onPickImages, removePending } = useFlowRunPanelMedia(
-    pendingMedia ?? [],
-    onPendingMediaChange,
-    flowId,
-  );
+  const { uploadingMedia, fileInputRef, onPickImages, removePending } = useFlowRunPanelMedia(pendingMedia ?? [], onPendingMediaChange, flowId);
 
   const toggleKb = (id: string) => {
     if (selectedKbIds.includes(id)) {

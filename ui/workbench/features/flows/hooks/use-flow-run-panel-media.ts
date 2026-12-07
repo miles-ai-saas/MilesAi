@@ -4,11 +4,7 @@ import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { FlowRunPendingMedia } from "@/features/flows/components/FlowRunPanel";
 
-export function useFlowRunPanelMedia(
-  pendingMedia: FlowRunPendingMedia[],
-  onPendingMediaChange?: (items: FlowRunPendingMedia[]) => void,
-  flowId?: string,
-) {
+export function useFlowRunPanelMedia(pendingMedia: FlowRunPendingMedia[], onPendingMediaChange?: (items: FlowRunPendingMedia[]) => void, flowId?: string) {
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 

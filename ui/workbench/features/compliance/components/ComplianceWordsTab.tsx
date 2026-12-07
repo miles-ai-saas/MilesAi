@@ -142,12 +142,7 @@ export function ComplianceWordsTab({ vm }: { vm: CompliancePageVm }) {
 
   if (libraryId && activeLibrary) {
     return (
-      <ResourceListLayout
-        {...layoutShell}
-        search=""
-        onSearchChange={() => {}}
-        showSearch={false}
-      >
+      <ResourceListLayout {...layoutShell} search="" onSearchChange={() => {}} showSearch={false}>
         <ComplianceLibraryDetail
           library={activeLibrary}
           sensitiveActions={complianceMeta?.sensitive_actions}
@@ -194,13 +189,7 @@ export function ComplianceWordsTab({ vm }: { vm: CompliancePageVm }) {
             muted={!lib.is_active}
             onClick={() => openLibrary(lib.id)}
             meta={<span className="tabular-nums text-ink-muted">{lib.word_count} 条词条</span>}
-            actions={
-              <CardActions
-                onView={() => openLibrary(lib.id)}
-                onEdit={() => openEditLib(lib)}
-                onDelete={() => onDeleteLibrary(lib)}
-              />
-            }
+            actions={<CardActions onView={() => openLibrary(lib.id)} onEdit={() => openEditLib(lib)} onDelete={() => onDeleteLibrary(lib)} />}
           />
         ))}
       </ResourceListLayout>

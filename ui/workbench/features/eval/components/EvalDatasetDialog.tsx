@@ -71,13 +71,7 @@ export function EvalDatasetDialog({ open, dataset, onClose, onSaved }: Props) {
       <div className="space-y-4">
         <label className="block space-y-1.5">
           <span className="text-sm font-medium text-ink">名称</span>
-          <input
-            className="input-field w-full"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="例如：客服 FAQ 基线"
-            maxLength={128}
-          />
+          <input className="input-field w-full" value={name} onChange={(e) => setName(e.target.value)} placeholder="例如：客服 FAQ 基线" maxLength={128} />
         </label>
         <label className="block space-y-1.5">
           <span className="text-sm font-medium text-ink">描述</span>

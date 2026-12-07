@@ -79,11 +79,7 @@ export const agentsApi = {
   listAgentChatSessions: (agentId: string, page = 1, size = DEFAULT_PAGE_SIZE) =>
     getPage<import("../types").AgentChatSessionSummary>(`/agents/${agentId}/chat-sessions?${buildPageQuery(page, size)}`),
 
-  getAgentChatSession: (
-    agentId: string,
-    sessionId: string,
-    opts?: { before_sort_index?: number; limit?: number },
-  ) => {
+  getAgentChatSession: (agentId: string, sessionId: string, opts?: { before_sort_index?: number; limit?: number }) => {
     let url = `/agents/${agentId}/chat-sessions/${sessionId}?limit=${opts?.limit ?? 10}`;
     if (opts?.before_sort_index != null) url += `&before_sort_index=${opts.before_sort_index}`;
     return get<import("../types").ChatSessionDetail>(url);
@@ -95,17 +91,13 @@ export const agentsApi = {
   updateAgentChatSession: (agentId: string, sessionId: string, payload: { title: string }) =>
     patch<import("../types").AgentChatSessionSummary>(`/agents/${agentId}/chat-sessions/${sessionId}`, payload),
 
-  deleteAgentChatSession: (agentId: string, sessionId: string) =>
-    http.delete(`/agents/${agentId}/chat-sessions/${sessionId}`).then(() => undefined),
+  deleteAgentChatSession: (agentId: string, sessionId: string) => http.delete(`/agents/${agentId}/chat-sessions/${sessionId}`).then(() => undefined),
 
-  listAgentUserMemories: (agentId: string) =>
-    get<{ items: import("../types").AgentUserMemoryItem[] }>(`/agents/${agentId}/user-memories`),
+  listAgentUserMemories: (agentId: string) => get<{ items: import("../types").AgentUserMemoryItem[] }>(`/agents/${agentId}/user-memories`),
 
-  getAgentUserMemory: (agentId: string, kind: string) =>
-    get<import("../types").AgentUserMemoryItem>(`/agents/${agentId}/user-memories/${kind}`),
+  getAgentUserMemory: (agentId: string, kind: string) => get<import("../types").AgentUserMemoryItem>(`/agents/${agentId}/user-memories/${kind}`),
 
-  clearAgentUserMemories: (agentId: string) =>
-    http.delete(`/agents/${agentId}/user-memories`).then(() => undefined),
+  clearAgentUserMemories: (agentId: string) => http.delete(`/agents/${agentId}/user-memories`).then(() => undefined),
 
   createAgent: (payload: {
     agent_type?: import("../types").AgentType;
@@ -148,19 +140,14 @@ export const agentsApi = {
 
   importAgentPackage: (pkg: import("../types").AgentPackage) => post<Agent>("/agents/import", pkg),
 
-  createAgentDebugToken: (agentId: string) =>
-    post<import("../types").AgentDebugToken>(`/agents/${agentId}/api-access/debug-token`, {}),
+  createAgentDebugToken: (agentId: string) => post<import("../types").AgentDebugToken>(`/agents/${agentId}/api-access/debug-token`, {}),
 
   listAgentApiKeys: (agentId: string, includeRevoked = false) =>
-    get<import("../types").AgentApiKey[]>(
-      `/agents/${agentId}/api-access/keys${includeRevoked ? "?include_revoked=true" : ""}`,
-    ),
+    get<import("../types").AgentApiKey[]>(`/agents/${agentId}/api-access/keys${includeRevoked ? "?include_revoked=true" : ""}`),
 
-  createAgentApiKey: (agentId: string, name: string) =>
-    post<import("../types").AgentApiKeyCreated>(`/agents/${agentId}/api-access/keys`, { name }),
+  createAgentApiKey: (agentId: string, name: string) => post<import("../types").AgentApiKeyCreated>(`/agents/${agentId}/api-access/keys`, { name }),
 
-  revokeAgentApiKey: (agentId: string, keyId: string) =>
-    post<import("../types").AgentApiKey>(`/agents/${agentId}/api-access/keys/${keyId}/revoke`, {}),
+  revokeAgentApiKey: (agentId: string, keyId: string) => post<import("../types").AgentApiKey>(`/agents/${agentId}/api-access/keys/${keyId}/revoke`, {}),
 
   // --- 智能体对话（chains §5；conversation_id 与 chat-sessions 会话 id 一致）---,
 

@@ -30,10 +30,13 @@ export function useFlowsPage() {
     if (templateFromUrl) setCreateOpen(true);
   }, [templateFromUrl]);
 
-  const list = usePagedList(useCallback((p, s) => api.listFlows(p, s, tagFilterIds.length ? tagFilterIds : undefined), [tagFilterIds]), {
-    enabled: ready,
-    resetKey: tagFilterIds.join(","),
-  });
+  const list = usePagedList(
+    useCallback((p, s) => api.listFlows(p, s, tagFilterIds.length ? tagFilterIds : undefined), [tagFilterIds]),
+    {
+      enabled: ready,
+      resetKey: tagFilterIds.join(","),
+    },
+  );
 
   const filtered = useMemo(() => filterBySearch(list.items, search, (f) => `${f.name} ${f.description ?? ""}`), [list.items, search]);
 

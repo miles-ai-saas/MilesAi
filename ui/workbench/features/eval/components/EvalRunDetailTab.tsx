@@ -4,26 +4,11 @@ import { useEffect, useState } from "react";
 import { AgentCallRecordDetailDialog } from "@/features/agents";
 import { EvalPromoteFromCallDialog } from "@/features/eval/components/EvalPromoteFromCallDialog";
 import type { EvalPageVm } from "@/features/eval/hooks/use-eval-page";
-import {
-  evalRunStatusLabel,
-  evalScoringModeLabel,
-  formatRunSummary,
-  isEvalRunActive,
-} from "@/features/eval/lib/eval-labels";
+import { evalRunStatusLabel, evalScoringModeLabel, formatRunSummary, isEvalRunActive } from "@/features/eval/lib/eval-labels";
 import type { AgentCallRecordDetail } from "@/lib/types";
 
 export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
-  const {
-    selectedRunId,
-    runDetail,
-    runItems,
-    runItemsTotal,
-    runItemsPage,
-    setRunItemsPage,
-    runDetailLoading,
-    runDetailError,
-    startRun,
-  } = vm;
+  const { selectedRunId, runDetail, runItems, runItemsTotal, runItemsPage, setRunItemsPage, runDetailLoading, runDetailError, startRun } = vm;
   const [callDetailId, setCallDetailId] = useState<string | null>(null);
   const [promoteDetail, setPromoteDetail] = useState<AgentCallRecordDetail | null>(null);
   const [promoteHint, setPromoteHint] = useState("");
@@ -72,12 +57,8 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
               <span>模式：{evalScoringModeLabel(runDetail.scoring_mode)}</span>
               <span>{formatRunSummary(runDetail.summary)}</span>
             </div>
-            {isEvalRunActive(runDetail.status) ? (
-              <p className="text-xs text-brand">运行中，自动刷新中…</p>
-            ) : null}
-            {runDetail.error_message ? (
-              <p className="text-sm text-red-600">{runDetail.error_message}</p>
-            ) : null}
+            {isEvalRunActive(runDetail.status) ? <p className="text-xs text-brand">运行中，自动刷新中…</p> : null}
+            {runDetail.error_message ? <p className="text-sm text-red-600">{runDetail.error_message}</p> : null}
           </div>
           {runDetail.status === "pending" ? (
             <button type="button" className="btn-sm-primary" onClick={() => void startRun(runDetail)}>
@@ -143,9 +124,7 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
                     </td>
                     <td className="px-3 py-2">{item.score ?? "—"}</td>
                     <td className="px-3 py-2">{item.latency_ms} ms</td>
-                    <td className="max-w-xs px-3 py-2 text-xs text-ink-muted line-clamp-2">
-                      {item.answer_preview || item.error_message || "—"}
-                    </td>
+                    <td className="max-w-xs px-3 py-2 text-xs text-ink-muted line-clamp-2">{item.answer_preview || item.error_message || "—"}</td>
                     <td className="px-3 py-2 font-mono text-[11px] text-ink-faint">
                       {item.call_id ? (
                         <button
@@ -168,23 +147,13 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
         </div>
         {totalPages > 1 ? (
           <div className="flex items-center justify-end gap-2 text-sm">
-            <button
-              type="button"
-              className="btn-ghost text-xs"
-              disabled={runItemsPage <= 1}
-              onClick={() => setRunItemsPage((p) => Math.max(1, p - 1))}
-            >
+            <button type="button" className="btn-ghost text-xs" disabled={runItemsPage <= 1} onClick={() => setRunItemsPage((p) => Math.max(1, p - 1))}>
               上一页
             </button>
             <span className="text-ink-muted">
               {runItemsPage} / {totalPages}
             </span>
-            <button
-              type="button"
-              className="btn-ghost text-xs"
-              disabled={runItemsPage >= totalPages}
-              onClick={() => setRunItemsPage((p) => p + 1)}
-            >
+            <button type="button" className="btn-ghost text-xs" disabled={runItemsPage >= totalPages} onClick={() => setRunItemsPage((p) => p + 1)}>
               下一页
             </button>
           </div>

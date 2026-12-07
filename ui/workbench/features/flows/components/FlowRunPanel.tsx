@@ -98,14 +98,7 @@ export function FlowRunPanel({
   const canRun = Boolean(onRun) && !busy && !uploadingMedia && (query.trim().length > 0 || pendingMedia.length > 0);
 
   if (collapsed) {
-    return (
-      <FlowRunPanelCollapsedBar
-        onToggleCollapsed={onToggleCollapsed}
-        hasArtifacts={hasArtifacts}
-        hasOutput={hasOutput}
-        hasSteps={hasSteps}
-      />
-    );
+    return <FlowRunPanelCollapsedBar onToggleCollapsed={onToggleCollapsed} hasArtifacts={hasArtifacts} hasOutput={hasOutput} hasSteps={hasSteps} />;
   }
 
   return (

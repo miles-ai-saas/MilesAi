@@ -8,10 +8,7 @@ import type { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type ListSlice = ReturnType<typeof useSystemUsersList>;
 
-export function useSystemUsersSelection(
-  { currentUser, list, roles }: ListSlice,
-  requestConfirm: ReturnType<typeof useConfirmAction>["requestConfirm"],
-) {
+export function useSystemUsersSelection({ currentUser, list, roles }: ListSlice, requestConfirm: ReturnType<typeof useConfirmAction>["requestConfirm"]) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchRolesOpen, setBatchRolesOpen] = useState(false);
   const [batchRoleIds, setBatchRoleIds] = useState<string[]>([]);

@@ -168,10 +168,7 @@ export function useFlowCanvasCore({ initialGraph, onGraphChange, canvasRef, forw
 
   const { insertable: insertableTemplates } = useFlowTemplates();
 
-  const insertTemplate = useCallback(
-    (tpl: FlowTemplate) => confirmReplaceGraph(`插入「${tpl.label}」模板`, tpl.graph_json),
-    [confirmReplaceGraph],
-  );
+  const insertTemplate = useCallback((tpl: FlowTemplate) => confirmReplaceGraph(`插入「${tpl.label}」模板`, tpl.graph_json), [confirmReplaceGraph]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

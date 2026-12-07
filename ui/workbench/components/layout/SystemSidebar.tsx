@@ -14,17 +14,7 @@ export const SYSTEM_SIDEBAR_EXPANDED = 240;
 export const SYSTEM_SIDEBAR_COLLAPSED = 64;
 export const SYSTEM_SIDEBAR_STORAGE_KEY = "system-sidebar-collapsed";
 
-function NavLink({
-  item,
-  pathname,
-  collapsed,
-  onNavigate,
-}: {
-  item: SystemNavItem;
-  pathname: string;
-  collapsed: boolean;
-  onNavigate?: () => void;
-}) {
+function NavLink({ item, pathname, collapsed, onNavigate }: { item: SystemNavItem; pathname: string; collapsed: boolean; onNavigate?: () => void }) {
   const active = isNavActive(pathname, item.href);
   return (
     <Link
@@ -48,13 +38,7 @@ type Props = {
   onNavigate?: () => void;
 };
 
-export function SystemSidebar({
-  pathname,
-  collapsed = false,
-  hideCollapseButton,
-  onToggleCollapse,
-  onNavigate,
-}: Props) {
+export function SystemSidebar({ pathname, collapsed = false, hideCollapseButton, onToggleCollapse, onNavigate }: Props) {
   const user = useAuthStore((s) => s.user);
   const navGroups = filterSystemNav(user);
   const width = collapsed ? SYSTEM_SIDEBAR_COLLAPSED : SYSTEM_SIDEBAR_EXPANDED;
@@ -62,9 +46,7 @@ export function SystemSidebar({
   return (
     <div className="relative h-full shrink-0 overflow-visible transition-[width] duration-200 ease-out" style={{ width }}>
       <aside className="flex h-full w-full flex-col border-r border-line bg-surface shadow-sm">
-        <div
-          className={`flex h-14 shrink-0 items-center border-b border-line ${collapsed ? "justify-center px-2" : "px-4"}`}
-        >
+        <div className={`flex h-14 shrink-0 items-center border-b border-line ${collapsed ? "justify-center px-2" : "px-4"}`}>
           {collapsed ? (
             <Link href="/system/users" title="行千里" aria-label="行千里" className="transition opacity-95 hover:opacity-100">
               <CompanyLogo variant="mark" size="sm" />
@@ -76,13 +58,8 @@ export function SystemSidebar({
 
         <nav className={`min-h-0 flex-1 overflow-y-auto py-4 ${collapsed ? "px-2" : "px-3"}`}>
           {navGroups.map((group, groupIndex) => (
-            <div
-              key={group.title}
-              className={groupIndex > 0 ? (collapsed ? "mt-3 border-t border-line pt-3" : "mt-5") : undefined}
-            >
-              {!collapsed ? (
-                <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-ink-faint">{group.title}</p>
-              ) : null}
+            <div key={group.title} className={groupIndex > 0 ? (collapsed ? "mt-3 border-t border-line pt-3" : "mt-5") : undefined}>
+              {!collapsed ? <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-ink-faint">{group.title}</p> : null}
               <ul className="space-y-0.5">
                 {group.items.map((item) => (
                   <li key={item.href}>
@@ -95,14 +72,7 @@ export function SystemSidebar({
         </nav>
       </aside>
 
-      {onToggleCollapse ? (
-        <SidebarCollapseButton
-          side="left"
-          collapsed={collapsed}
-          onToggle={onToggleCollapse}
-          hidden={hideCollapseButton}
-        />
-      ) : null}
+      {onToggleCollapse ? <SidebarCollapseButton side="left" collapsed={collapsed} onToggle={onToggleCollapse} hidden={hideCollapseButton} /> : null}
     </div>
   );
 }

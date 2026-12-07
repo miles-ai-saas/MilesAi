@@ -8,7 +8,10 @@ import type { Role } from "@/lib/types";
 
 export function useSystemUsersList() {
   const { ready, user: currentUser } = useRequireAuth();
-  const list = usePagedList(useCallback((p, s) => api.listUsers(p, s), []), { enabled: ready });
+  const list = usePagedList(
+    useCallback((p, s) => api.listUsers(p, s), []),
+    { enabled: ready },
+  );
   const [roles, setRoles] = useState<Role[]>([]);
 
   useEffect(() => {

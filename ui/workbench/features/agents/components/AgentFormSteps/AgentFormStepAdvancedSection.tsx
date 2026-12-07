@@ -24,15 +24,10 @@ export function AgentFormStepAdvancedSection({ form, setForm, designMode }: Prop
       <div className="rounded-lg border border-line-soft p-4">
         <p className="mb-1 text-xs font-medium text-ink">跨会话记忆</p>
         <p className="mb-2 text-xs text-ink-muted">
-          开启后，成功对话会异步抽取用户摘要/偏好，并在直连、工具、RAG、Flow、A2A 与子智能体编排路径注入
-          system（默认关闭）。
+          开启后，成功对话会异步抽取用户摘要/偏好，并在直连、工具、RAG、Flow、A2A 与子智能体编排路径注入 system（默认关闭）。
         </p>
         <label className="mb-3 flex cursor-pointer items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={form.user_memory_enabled}
-            onChange={(e) => setForm((f) => ({ ...f, user_memory_enabled: e.target.checked }))}
-          />
+          <input type="checkbox" checked={form.user_memory_enabled} onChange={(e) => setForm((f) => ({ ...f, user_memory_enabled: e.target.checked }))} />
           启用长期记忆（摘要 / 偏好）
         </label>
         {form.user_memory_enabled ? (
@@ -74,9 +69,7 @@ export function AgentFormStepAdvancedSection({ form, setForm, designMode }: Prop
       </div>
       <div className="rounded-lg border border-line-soft p-4">
         <p className="mb-1 text-xs font-medium text-ink">调用限流与工具配额</p>
-        <p className="mb-3 text-xs text-ink-muted">
-          按当前用户 + 本智能体计数；填 0 表示不限。超限返回 429。运营侧全局限流仍独立生效。
-        </p>
+        <p className="mb-3 text-xs text-ink-muted">按当前用户 + 本智能体计数；填 0 表示不限。超限返回 429。运营侧全局限流仍独立生效。</p>
         <div className="grid grid-cols-2 gap-3">
           <label className="text-xs text-ink-muted">
             对话次数 / 分钟
@@ -214,9 +207,7 @@ export function AgentFormStepAdvancedSection({ form, setForm, designMode }: Prop
           </div>
         </div>
       ) : (
-        <p className="text-sm text-ink-muted">
-          未绑定知识库或子智能体时，上方限流/记忆/意图配置仍生效；可在上一步添加后再调整 RAG / 规划选项。
-        </p>
+        <p className="text-sm text-ink-muted">未绑定知识库或子智能体时，上方限流/记忆/意图配置仍生效；可在上一步添加后再调整 RAG / 规划选项。</p>
       )}
     </div>
   );

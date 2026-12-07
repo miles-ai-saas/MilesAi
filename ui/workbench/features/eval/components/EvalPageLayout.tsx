@@ -4,8 +4,7 @@ import type { ReactNode } from "react";
 import { ResourceListLayout } from "@/components/resource/ResourceListLayout";
 import type { EvalPageVm, EvalTab } from "@/features/eval/hooks/use-eval-page";
 
-const EVAL_PAGE_DESC =
-  "管理评测数据集与用例，创建运行并查看智能体批量评测结果（规则 / 自动打分）。";
+const EVAL_PAGE_DESC = "管理评测数据集与用例，创建运行并查看智能体批量评测结果（规则 / 自动打分）。";
 
 const EVAL_TABS: { key: EvalTab; label: string }[] = [
   { key: "datasets", label: "数据集" },
@@ -21,11 +20,9 @@ type Props = {
 
 export function EvalPageLayout({ vm, headerAction, children }: Props) {
   const search = vm.tab === "datasets" ? vm.datasetSearch : vm.tab === "runs" ? vm.runSearch : "";
-  const onSearchChange =
-    vm.tab === "datasets" ? vm.setDatasetSearch : vm.tab === "runs" ? vm.setRunSearch : () => {};
+  const onSearchChange = vm.tab === "datasets" ? vm.setDatasetSearch : vm.tab === "runs" ? vm.setRunSearch : () => {};
   const showSearch = vm.tab === "datasets" || vm.tab === "runs";
-  const loading =
-    vm.tab === "datasets" ? vm.datasetsList.loading : vm.tab === "runs" ? vm.runsList.loading : vm.runDetailLoading;
+  const loading = vm.tab === "datasets" ? vm.datasetsList.loading : vm.tab === "runs" ? vm.runsList.loading : vm.runDetailLoading;
 
   const defaultHeader = (
     <button

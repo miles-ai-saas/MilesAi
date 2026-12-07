@@ -1,11 +1,7 @@
 "use client";
 
 import { ToolParameterEditor } from "@/features/tools/components/ToolParameterEditor";
-import {
-  ToolCreateDialogBasicFields,
-  ToolCreateDialogHttpFields,
-  ToolCreateDialogScriptFields,
-} from "@/features/tools/components/ToolCreateDialogFields";
+import { ToolCreateDialogBasicFields, ToolCreateDialogHttpFields, ToolCreateDialogScriptFields } from "@/features/tools/components/ToolCreateDialogFields";
 import { ToolCreateDialogSection, type ToolDialogMode } from "@/features/tools/components/ToolCreateDialog";
 import type { ToolKindTab } from "@/features/tools/lib/tool-labels";
 import type { ToolParameterSpec } from "@/lib/types";

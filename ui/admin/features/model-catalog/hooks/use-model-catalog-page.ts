@@ -9,7 +9,7 @@ export function useModelCatalogPage() {
   const ready = useRequireAdmin();
   const [vendor, setVendor] = useState("");
   const [importOpen, setImportOpen] = useState(false);
-  const [importText, setImportText] = useState("{\n  \"items\": [],\n  \"upsert\": true\n}\n");
+  const [importText, setImportText] = useState('{\n  "items": [],\n  "upsert": true\n}\n');
   const [importBusy, setImportBusy] = useState(false);
   const [importMsg, setImportMsg] = useState("");
   const [importErr, setImportErr] = useState("");
@@ -33,8 +33,7 @@ export function useModelCatalogPage() {
         upsert: parsed.upsert !== false,
       });
       setImportMsg(
-        `导入完成：新建 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}` +
-          (result.errors.length ? `；错误 ${result.errors.length} 条` : ""),
+        `导入完成：新建 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}` + (result.errors.length ? `；错误 ${result.errors.length} 条` : ""),
       );
       await list.reload();
     } catch (e) {

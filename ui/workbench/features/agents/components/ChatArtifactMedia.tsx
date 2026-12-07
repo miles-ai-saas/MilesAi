@@ -21,7 +21,9 @@ export function ChatArtifactMedia({ kind, attachmentId, mimeType, caption, poste
     return <ChatArtifactImage attachmentId={attachmentId} alt={caption ?? "生成图片"} className={className} />;
   }
   if (kind === "video") {
-    return <ChatArtifactVideo attachmentId={attachmentId} mimeType={mimeType} caption={caption} posterAttachmentId={posterAttachmentId} className={className} />;
+    return (
+      <ChatArtifactVideo attachmentId={attachmentId} mimeType={mimeType} caption={caption} posterAttachmentId={posterAttachmentId} className={className} />
+    );
   }
   return null;
 }

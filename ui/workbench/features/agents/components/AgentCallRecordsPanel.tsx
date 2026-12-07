@@ -19,9 +19,7 @@ function StatusBadge({ status }: { status: string }) {
   const ok = status === "success";
   const blocked = status === "blocked";
   return (
-    <span
-      className={`badge ${ok ? "bg-emerald-50 text-emerald-800" : blocked ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`}
-    >
+    <span className={`badge ${ok ? "bg-emerald-50 text-emerald-800" : blocked ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`}>
       {agentCallStatusLabel(status)}
     </span>
   );
@@ -136,11 +134,7 @@ export function AgentCallRecordsPanel({ agentId, conversationId, vm, onOpenTrace
                 </tr>
               ) : (
                 list.items.map((row: AgentCallRecord) => (
-                  <tr
-                    key={row.id}
-                    className="cursor-pointer transition hover:bg-surface-muted/60"
-                    onClick={() => setSelectedId(row.id)}
-                  >
+                  <tr key={row.id} className="cursor-pointer transition hover:bg-surface-muted/60" onClick={() => setSelectedId(row.id)}>
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{formatCallRecordTime(row.created_at)}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={row.status} />

@@ -8,10 +8,7 @@ import type { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type ListSlice = ReturnType<typeof useSystemUsersList>;
 
-export function useSystemUsersForm(
-  { list, roles }: ListSlice,
-  requestConfirm: ReturnType<typeof useConfirmAction>["requestConfirm"],
-) {
+export function useSystemUsersForm({ list, roles }: ListSlice, requestConfirm: ReturnType<typeof useConfirmAction>["requestConfirm"]) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<TenantUser | null>(null);
   const [username, setUsername] = useState("");

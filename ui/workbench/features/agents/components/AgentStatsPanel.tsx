@@ -181,13 +181,7 @@ function StatsTrendChart({
         </div>
       </div>
       <div className="min-h-0 flex-1 px-4 py-3">
-        <SimpleLineChart
-          key={active.key}
-          points={toChartPoints(stats[active.seriesKey])}
-          color={active.color}
-          fill
-          xLabelsBelow
-        />
+        <SimpleLineChart key={active.key} points={toChartPoints(stats[active.seriesKey])} color={active.color} fill xLabelsBelow />
       </div>
     </section>
   );
@@ -325,11 +319,7 @@ export function AgentStatsPanel({ agentId }: Props) {
           ) : null}
 
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            {view === "chart" ? (
-              <StatsTrendChart stats={stats} days={days} metric={metric} onMetricChange={setMetric} />
-            ) : (
-              <StatsDailyTable rows={dailyRows} />
-            )}
+            {view === "chart" ? <StatsTrendChart stats={stats} days={days} metric={metric} onMetricChange={setMetric} /> : <StatsDailyTable rows={dailyRows} />}
           </div>
         </div>
       ) : null}

@@ -121,15 +121,7 @@ function FlowCanvasToolbar({
   );
 }
 
-function FlowCanvasPalette({
-  open,
-  onToggle,
-  onDropPalette,
-}: {
-  open: boolean;
-  onToggle: (open: boolean) => void;
-  onDropPalette: (type: NodeType) => void;
-}) {
+function FlowCanvasPalette({ open, onToggle, onDropPalette }: { open: boolean; onToggle: (open: boolean) => void; onDropPalette: (type: NodeType) => void }) {
   if (open) {
     return (
       <aside className="flex w-44 shrink-0 flex-col border-r border-line bg-surface sm:w-48">
@@ -172,13 +164,7 @@ function FlowCanvasPalette({
 
   return (
     <div className="flex w-9 shrink-0 flex-col items-center border-r border-line bg-surface py-2">
-      <button
-        type="button"
-        className="btn-sm-ghost !px-1 text-lg leading-none"
-        onClick={() => onToggle(true)}
-        title="展开节点面板"
-        aria-label="展开节点面板"
-      >
+      <button type="button" className="btn-sm-ghost !px-1 text-lg leading-none" onClick={() => onToggle(true)} title="展开节点面板" aria-label="展开节点面板">
         ›
       </button>
     </div>

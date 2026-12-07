@@ -54,9 +54,7 @@ export function agentToHostFormValues(agent: Agent): A2aHostFormValues {
       enabled: p.enabled !== false,
     })),
     a2a_invoke_policy: (cfg.a2a_invoke_policy as A2aHostFormValues["a2a_invoke_policy"]) || "rules_then_plan",
-    a2a_intent_router_enabled: Boolean(
-      cfg.a2a_intent_router && typeof cfg.a2a_intent_router === "object" && cfg.a2a_intent_router.enabled,
-    ),
+    a2a_intent_router_enabled: Boolean(cfg.a2a_intent_router && typeof cfg.a2a_intent_router === "object" && cfg.a2a_intent_router.enabled),
   };
 }
 
@@ -69,10 +67,7 @@ export function buildHostAgentConfig(form: A2aHostFormValues, base: Record<strin
     planner: AGENT_PLANNER.A2A_ORCHESTRATOR,
   };
   if (form.a2a_intent_router_enabled && form.a2a_invoke_policy !== "rules_only") {
-    const prev =
-      base.a2a_intent_router && typeof base.a2a_intent_router === "object"
-        ? { ...(base.a2a_intent_router as Record<string, unknown>) }
-        : {};
+    const prev = base.a2a_intent_router && typeof base.a2a_intent_router === "object" ? { ...(base.a2a_intent_router as Record<string, unknown>) } : {};
     next.a2a_intent_router = { ...prev, enabled: true };
   } else {
     delete next.a2a_intent_router;

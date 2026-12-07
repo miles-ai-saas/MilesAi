@@ -32,9 +32,7 @@ function InvocationLogRow({ log, toolsMeta }: { log: ToolInvocationLog; toolsMet
         </div>
         <time className="shrink-0 font-mono text-xs text-ink-faint">{new Date(log.created_at).toLocaleString("zh-CN")}</time>
       </div>
-      {log.error_message && (
-        <p className="mt-3 rounded-lg bg-red-50/80 px-3 py-2 text-xs text-red-700 line-clamp-3">{log.error_message}</p>
-      )}
+      {log.error_message && <p className="mt-3 rounded-lg bg-red-50/80 px-3 py-2 text-xs text-red-700 line-clamp-3">{log.error_message}</p>}
     </article>
   );
 }

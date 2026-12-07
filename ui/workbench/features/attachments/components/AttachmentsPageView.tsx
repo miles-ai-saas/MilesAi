@@ -113,11 +113,7 @@ export function AttachmentsPageView({ vm }: { vm: AttachmentsPageVm }) {
         }
       >
         {msg && <p className="mb-4 text-sm text-ink-muted">{msg}</p>}
-        {filtered.length === 0 && !list.loading ? (
-          <p className="text-sm text-ink-muted">暂无附件，点击「上传附件」添加。</p>
-        ) : (
-          <AttachmentsTable vm={vm} />
-        )}
+        {filtered.length === 0 && !list.loading ? <p className="text-sm text-ink-muted">暂无附件，点击「上传附件」添加。</p> : <AttachmentsTable vm={vm} />}
       </ResourceListLayout>
       {confirmDialog}
     </>

@@ -66,12 +66,7 @@ export function useEvalPage() {
   );
 
   const filteredRuns = useMemo(
-    () =>
-      filterBySearch(
-        runsList.items,
-        runSearch,
-        (r) => `${r.id} ${r.status} ${r.agent_id} ${r.dataset_id} ${r.scoring_mode}`,
-      ),
+    () => filterBySearch(runsList.items, runSearch, (r) => `${r.id} ${r.status} ${r.agent_id} ${r.dataset_id} ${r.scoring_mode}`),
     [runsList.items, runSearch],
   );
 
@@ -86,16 +81,13 @@ export function useEvalPage() {
     [router, searchParams],
   );
 
-  const onTabChange = useCallback(
-    (key: string) => {
-      const next = key as EvalTab;
-      setTab(next);
-      if (next !== "run_detail") {
-        // keep selected run in URL only when on detail
-      }
-    },
-    [],
-  );
+  const onTabChange = useCallback((key: string) => {
+    const next = key as EvalTab;
+    setTab(next);
+    if (next !== "run_detail") {
+      // keep selected run in URL only when on detail
+    }
+  }, []);
 
   const openCreateDataset = () => {
     setEditingDataset(null);
@@ -134,10 +126,7 @@ export function useEvalPage() {
       setRunDetailLoading(true);
       setRunDetailError("");
       try {
-        const [run, itemsPage] = await Promise.all([
-          api.getEvalRun(runId),
-          api.listEvalRunItems(runId, page, 20),
-        ]);
+        const [run, itemsPage] = await Promise.all([api.getEvalRun(runId), api.listEvalRunItems(runId, page, 20)]);
         setRunDetail(run);
         setRunItems(itemsPage.items);
         setRunItemsTotal(itemsPage.total);
@@ -197,12 +186,7 @@ export function useEvalPage() {
     }
   };
 
-  const onCreateRun = async (payload: {
-    dataset_id: string;
-    agent_id: string;
-    scoring_mode: EvalScoringMode;
-    judge_model_config_id?: string | null;
-  }) => {
+  const onCreateRun = async (payload: { dataset_id: string; agent_id: string; scoring_mode: EvalScoringMode; judge_model_config_id?: string | null }) => {
     const run = await api.createEvalRun(payload);
     await runsList.reload();
     setRunCreateOpen(false);

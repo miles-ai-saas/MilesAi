@@ -24,10 +24,13 @@ export function useTasksCeleryList(category: TaskCategory) {
   const generativeListApi = useRef<{ reload: () => void } | null>(null);
   const [generativeListLoading, setGenerativeListLoading] = useState(false);
 
-  const list = usePagedList(useCallback((p, s) => api.listTasks(p, s, filter || undefined), [filter]), {
-    enabled: ready && category === "celery",
-    resetKey: `${filter}-${category}`,
-  });
+  const list = usePagedList(
+    useCallback((p, s) => api.listTasks(p, s, filter || undefined), [filter]),
+    {
+      enabled: ready && category === "celery",
+      resetKey: `${filter}-${category}`,
+    },
+  );
 
   const filtered = useMemo(
     () => filterBySearch(list.items, search, (t) => `${t.task_name} ${t.celery_task_id} ${t.resource_type ?? ""} ${t.fail_reason ?? ""}`),

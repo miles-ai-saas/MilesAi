@@ -4,21 +4,7 @@ import { ResourceDialog } from "@/components/resource/ResourceDialog";
 import type { SystemRolesPageVm } from "@/features/system-roles/hooks/use-system-roles-page";
 
 export function SystemRoleFormDialog({ vm }: { vm: SystemRolesPageVm }) {
-  const {
-    groups,
-    dialogOpen,
-    setDialogOpen,
-    editing,
-    name,
-    setName,
-    code,
-    setCode,
-    description,
-    setDescription,
-    selectedPermIds,
-    togglePerm,
-    onSave,
-  } = vm;
+  const { groups, dialogOpen, setDialogOpen, editing, name, setName, code, setCode, description, setDescription, selectedPermIds, togglePerm, onSave } = vm;
 
   return (
     <ResourceDialog

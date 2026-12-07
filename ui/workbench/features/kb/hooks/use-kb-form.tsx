@@ -4,11 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
-import {
-  DEFAULT_CHUNK_OVERLAP,
-  DEFAULT_CHUNK_SIZE,
-  DEFAULT_RERANK_CANDIDATE_K,
-} from "@/features/kb/hooks/use-kb-list";
+import { DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE, DEFAULT_RERANK_CANDIDATE_K } from "@/features/kb/hooks/use-kb-list";
 import type { KnowledgeBase, ModelConfig } from "@/lib/types";
 import type { KbListSlice } from "@/features/kb/hooks/use-kb-list";
 

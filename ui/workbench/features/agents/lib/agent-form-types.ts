@@ -129,32 +129,16 @@ export function agentToFormValues(agent: Agent): AgentFormValues {
       enabled: p.enabled !== false,
     })),
     a2a_invoke_policy: (cfg.a2a_invoke_policy as AgentFormValues["a2a_invoke_policy"]) || "rules_then_plan",
-    a2a_intent_router_enabled: Boolean(
-      cfg.a2a_intent_router && typeof cfg.a2a_intent_router === "object" && cfg.a2a_intent_router.enabled,
-    ),
-    chat_intent_router_enabled: Boolean(
-      cfg.chat_intent_router && typeof cfg.chat_intent_router === "object" && cfg.chat_intent_router.enabled,
-    ),
+    a2a_intent_router_enabled: Boolean(cfg.a2a_intent_router && typeof cfg.a2a_intent_router === "object" && cfg.a2a_intent_router.enabled),
+    chat_intent_router_enabled: Boolean(cfg.chat_intent_router && typeof cfg.chat_intent_router === "object" && cfg.chat_intent_router.enabled),
     user_memory_enabled: Boolean(cfg.user_memory && typeof cfg.user_memory === "object" && cfg.user_memory.enabled),
-    user_memory_scope:
-      cfg.user_memory && typeof cfg.user_memory === "object" && cfg.user_memory.scope === "tenant_user"
-        ? "tenant_user"
-        : "per_agent",
-    user_memory_recall_mode:
-      cfg.user_memory && typeof cfg.user_memory === "object" && cfg.user_memory.recall_mode === "relevant"
-        ? "relevant"
-        : "all",
-    limit_chat_per_minute: Number(
-      (cfg.limits && typeof cfg.limits === "object" ? cfg.limits.chat_per_minute : 0) ?? 0,
-    ),
+    user_memory_scope: cfg.user_memory && typeof cfg.user_memory === "object" && cfg.user_memory.scope === "tenant_user" ? "tenant_user" : "per_agent",
+    user_memory_recall_mode: cfg.user_memory && typeof cfg.user_memory === "object" && cfg.user_memory.recall_mode === "relevant" ? "relevant" : "all",
+    limit_chat_per_minute: Number((cfg.limits && typeof cfg.limits === "object" ? cfg.limits.chat_per_minute : 0) ?? 0),
     limit_chat_per_day: Number((cfg.limits && typeof cfg.limits === "object" ? cfg.limits.chat_per_day : 0) ?? 0),
-    limit_tool_per_minute: Number(
-      (cfg.limits && typeof cfg.limits === "object" ? cfg.limits.tool_per_minute : 0) ?? 0,
-    ),
+    limit_tool_per_minute: Number((cfg.limits && typeof cfg.limits === "object" ? cfg.limits.tool_per_minute : 0) ?? 0),
     max_tool_iterations: Number(
-      (cfg.limits && typeof cfg.limits === "object" && cfg.limits.max_tool_iterations != null
-        ? cfg.limits.max_tool_iterations
-        : cfg.max_tool_iterations) ?? 5,
+      (cfg.limits && typeof cfg.limits === "object" && cfg.limits.max_tool_iterations != null ? cfg.limits.max_tool_iterations : cfg.max_tool_iterations) ?? 5,
     ),
 
     use_langgraph_rag: cfg.use_langgraph_rag !== false,
@@ -241,10 +225,7 @@ export function buildAgentConfig(form: AgentFormValues, baseConfig: AgentConfig 
     config.a2a_invoke_policy = form.a2a_invoke_policy;
     config.max_a2a_calls_per_turn = Number(config.max_a2a_calls_per_turn ?? 2);
     if (form.a2a_intent_router_enabled) {
-      const prev =
-        baseConfig?.a2a_intent_router && typeof baseConfig.a2a_intent_router === "object"
-          ? { ...baseConfig.a2a_intent_router }
-          : {};
+      const prev = baseConfig?.a2a_intent_router && typeof baseConfig.a2a_intent_router === "object" ? { ...baseConfig.a2a_intent_router } : {};
       config.a2a_intent_router = { ...prev, enabled: true };
     } else {
       delete config.a2a_intent_router;
@@ -273,8 +254,7 @@ export function buildAgentConfig(form: AgentFormValues, baseConfig: AgentConfig 
   else delete config.a2a_publish;
 
   if (form.user_memory_enabled) {
-    const prev =
-      baseConfig?.user_memory && typeof baseConfig.user_memory === "object" ? { ...baseConfig.user_memory } : {};
+    const prev = baseConfig?.user_memory && typeof baseConfig.user_memory === "object" ? { ...baseConfig.user_memory } : {};
     config.user_memory = {
       ...prev,
       enabled: true,
@@ -301,10 +281,7 @@ export function buildAgentConfig(form: AgentFormValues, baseConfig: AgentConfig 
   }
 
   if (form.chat_intent_router_enabled) {
-    const prev =
-      baseConfig?.chat_intent_router && typeof baseConfig.chat_intent_router === "object"
-        ? { ...baseConfig.chat_intent_router }
-        : {};
+    const prev = baseConfig?.chat_intent_router && typeof baseConfig.chat_intent_router === "object" ? { ...baseConfig.chat_intent_router } : {};
     config.chat_intent_router = { ...prev, enabled: true };
   } else {
     delete config.chat_intent_router;

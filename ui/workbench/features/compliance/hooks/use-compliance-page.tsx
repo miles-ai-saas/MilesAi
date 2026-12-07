@@ -42,12 +42,18 @@ export function useCompliancePage() {
 
   const actionLabel = (action: string) => sensitiveActionLabel(action, complianceMeta);
 
-  const libraries = usePagedList(useCallback((p, s) => api.listWordLibraries(p, s), []), {
-    enabled: ready && tab === "words" && !libraryId,
-  });
-  const logs = usePagedList(useCallback((p, s) => api.listInterceptLogs(p, s), []), {
-    enabled: ready && tab === "logs",
-  });
+  const libraries = usePagedList(
+    useCallback((p, s) => api.listWordLibraries(p, s), []),
+    {
+      enabled: ready && tab === "words" && !libraryId,
+    },
+  );
+  const logs = usePagedList(
+    useCallback((p, s) => api.listInterceptLogs(p, s), []),
+    {
+      enabled: ready && tab === "logs",
+    },
+  );
   const { requestConfirm, confirmDialog } = useConfirmAction();
 
   const filteredLibs = useMemo(() => filterBySearch(libraries.items, search, (l) => `${l.name} ${l.description ?? ""}`), [libraries.items, search]);

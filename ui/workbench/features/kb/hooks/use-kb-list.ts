@@ -28,7 +28,10 @@ export function useKbList() {
   const [quota, setQuota] = useState<KbQuota | null>(null);
   const [quotaLoading, setQuotaLoading] = useState(true);
 
-  const list = usePagedList(useCallback((p, s) => api.listKbs(p, s), []), { enabled: ready });
+  const list = usePagedList(
+    useCallback((p, s) => api.listKbs(p, s), []),
+    { enabled: ready },
+  );
 
   const reloadQuota = useCallback(() => {
     if (!ready) return Promise.resolve();

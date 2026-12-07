@@ -4,13 +4,7 @@
 
 import { api } from "@/lib/api";
 import { effectiveArtifactStatus } from "@/lib/generative-jobs";
-import {
-  getSession,
-  importSession,
-  updateSession,
-  type ChatMessage,
-  type ChatSession,
-} from "@/features/agents/lib/chat-sessions";
+import { getSession, importSession, updateSession, type ChatMessage, type ChatSession } from "@/features/agents/lib/chat-sessions";
 import type { ChatSessionDetail } from "@/lib/types";
 
 function mapServerMessages(messages: ChatSessionDetail["messages"]): ChatMessage[] {
@@ -91,9 +85,7 @@ export function importServerSession(agentId: string, detail: ChatSessionDetail):
   if (local) {
     // 服务端返回的是最新 N 条，merge 到本地（保留本地已有的更早消息）
     const merged = mergeMessages(local.messages, serverMessages);
-    const msgCount = detail.has_more
-      ? (detail.message_count ?? (local.messageCount ?? merged.length))
-      : merged.length;
+    const msgCount = detail.has_more ? (detail.message_count ?? local.messageCount ?? merged.length) : merged.length;
     updateSession(agentId, detail.id, {
       title: detail.title,
       messages: merged,

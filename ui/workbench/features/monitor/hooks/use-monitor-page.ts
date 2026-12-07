@@ -224,8 +224,14 @@ export function useMonitorPage() {
           case "health": {
             const h = await api.getMonitorHealth();
             setHealth(h);
-            void api.getRedisInfo().then(setRedisInfo).catch(() => {});
-            void api.getWorkerInfo().then(setWorkerInfo).catch(() => {});
+            void api
+              .getRedisInfo()
+              .then(setRedisInfo)
+              .catch(() => {});
+            void api
+              .getWorkerInfo()
+              .then(setWorkerInfo)
+              .catch(() => {});
             loaded.current.add("health");
             break;
           }

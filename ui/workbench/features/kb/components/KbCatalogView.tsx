@@ -47,9 +47,7 @@ export function KbCatalogView({ vm }: { vm: KbPageVm }) {
             <span className="flex flex-wrap gap-1.5 text-ink-faint">
               <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px]">{kb.embedding_model_name ?? "向量化"}</span>
               <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px]">{kb.embedding_dimension} 维</span>
-              <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[11px] text-brand">
-                {retrievalModeLabel(kb.retrieval_mode, kbMeta?.retrieval_modes)}
-              </span>
+              <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[11px] text-brand">{retrievalModeLabel(kb.retrieval_mode, kbMeta?.retrieval_modes)}</span>
               {kb.rerank_model_name ? <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px]">重排 {kb.rerank_model_name}</span> : null}
               <span className="text-[11px]">
                 分片 {kb.chunk_size ?? DEFAULT_CHUNK_SIZE}/{kb.chunk_overlap ?? DEFAULT_CHUNK_OVERLAP}

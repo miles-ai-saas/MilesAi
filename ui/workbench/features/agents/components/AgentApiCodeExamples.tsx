@@ -34,10 +34,7 @@ export function AgentApiCodeExamples({ agentId, demoKey, setError }: Props) {
   const [exampleTab, setExampleTab] = useState<ExampleTab>("curl");
   const [copied, setCopied] = useState<string | null>(null);
 
-  const requestJson = useMemo(
-    () => JSON.stringify({ query: "你好", conversation_id: null, media: [], inputs: {} }, null, 2),
-    [],
-  );
+  const requestJson = useMemo(() => JSON.stringify({ query: "你好", conversation_id: null, media: [], inputs: {} }, null, 2), []);
 
   const curlSnippet = `curl -sS -X POST '${openUrl}' \\
   -H 'X-API-Key: ${demoKey}' \\
@@ -61,10 +58,7 @@ print(resp.status_code, resp.json())`;
   );
 
   const exampleBody =
-    exampleTab === "request" ? requestJson
-    : exampleTab === "response" ? responseExample
-    : exampleTab === "curl" ? curlSnippet
-    : pythonSnippet;
+    exampleTab === "request" ? requestJson : exampleTab === "response" ? responseExample : exampleTab === "curl" ? curlSnippet : pythonSnippet;
 
   const exampleTabs: { id: ExampleTab; label: string }[] = [
     { id: "curl", label: "curl" },

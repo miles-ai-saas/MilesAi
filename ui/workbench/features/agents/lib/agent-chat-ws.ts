@@ -46,11 +46,7 @@ export function isAgentChatWsEnabled(): boolean {
   return WS_ENABLED;
 }
 
-export function buildAgentChatWsUrl(
-  agentId: string,
-  conversationId: string,
-  lastEventId?: string | null,
-): string {
+export function buildAgentChatWsUrl(agentId: string, conversationId: string, lastEventId?: string | null): string {
   const token = getAccessToken();
   const wsBase = apiBaseToWs(API_BASE.replace(/\/$/, ""));
   const q = new URLSearchParams({

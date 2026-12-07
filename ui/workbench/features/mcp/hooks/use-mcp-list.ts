@@ -17,10 +17,13 @@ export function useMcpList() {
   const [search, setSearch] = useState("");
   const [msg, setMsg] = useState("");
 
-  const list = usePagedList(useCallback((p, s) => api.listMcpServices(p, s, activeTab || undefined), [activeTab]), {
-    enabled: ready,
-    resetKey: activeTab,
-  });
+  const list = usePagedList(
+    useCallback((p, s) => api.listMcpServices(p, s, activeTab || undefined), [activeTab]),
+    {
+      enabled: ready,
+      resetKey: activeTab,
+    },
+  );
 
   const filtered = useMemo(
     () => filterBySearch(list.items, search, (s) => `${s.name} ${s.description ?? ""} ${s.endpoint_url} ${mcpTransportLabel(s.transport, mcpMeta)}`),

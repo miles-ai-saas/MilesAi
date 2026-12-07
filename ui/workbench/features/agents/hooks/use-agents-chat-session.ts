@@ -31,11 +31,7 @@ type RouteActions = {
  * 会话列表与消息：由 URL 上的 agentId / conversationId 驱动。
  * 不写 URL、不做智能体兜底；选中/新建/删除通过 route 回写。
  */
-export function useAgentsChatSession(
-  agentId: string,
-  conversationIdFromUrl: string,
-  route: RouteActions,
-) {
+export function useAgentsChatSession(agentId: string, conversationIdFromUrl: string, route: RouteActions) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [conversationId, setConversationId] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);

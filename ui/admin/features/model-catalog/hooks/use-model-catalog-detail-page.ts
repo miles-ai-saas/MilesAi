@@ -69,8 +69,7 @@ export function useModelCatalogDetailPage(id: string) {
         const refs = await adminApi.getModelCatalogReferences(id);
         if (refs.total > 0) {
           const ok = confirm(
-            `仍有 ${refs.agents} 个智能体、${refs.knowledge_bases} 个知识库引用该模型。\n` +
-              `下架后新绑定将不可用，已绑定需自行改绑。\n\n仍要强制下架？`,
+            `仍有 ${refs.agents} 个智能体、${refs.knowledge_bases} 个知识库引用该模型。\n` + `下架后新绑定将不可用，已绑定需自行改绑。\n\n仍要强制下架？`,
           );
           if (!ok) return;
           force = true;

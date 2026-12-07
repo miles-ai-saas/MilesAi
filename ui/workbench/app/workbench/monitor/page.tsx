@@ -21,10 +21,7 @@ function TabLoading() {
 export default function MonitorPage() {
   const vm = useMonitorPage();
 
-  const headerAction =
-    vm.tab === "trends" || vm.tab === "usage" || vm.tab === "sla" ? (
-      <MonitorTrendsHeaderAction vm={vm} />
-    ) : undefined;
+  const headerAction = vm.tab === "trends" || vm.tab === "usage" || vm.tab === "sla" ? <MonitorTrendsHeaderAction vm={vm} /> : undefined;
 
   const isTabLoading = vm.tabLoading[vm.tab] ?? false;
 

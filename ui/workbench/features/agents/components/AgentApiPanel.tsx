@@ -39,9 +39,7 @@ export function AgentApiPanel({ agentId }: Props) {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line-soft bg-surface-subtle/50 px-6 py-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-md bg-brand-light px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">
-              POST
-            </span>
+            <span className="inline-flex items-center rounded-md bg-brand-light px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">POST</span>
             <span className="text-sm font-medium text-ink">正式 API 对接</span>
             <span className="rounded border border-line px-1.5 py-px text-[10px] text-ink-faint">X-API-Key</span>
           </div>

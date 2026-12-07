@@ -26,17 +26,14 @@ type Props = {
   onRetried?: (job: GenerativeJobOut) => void;
 };
 
-const PREVIEW_CLASS =
-  "max-h-80 max-w-full h-full w-full cursor-pointer rounded-md object-contain ring-1 ring-line transition-opacity hover:opacity-85";
+const PREVIEW_CLASS = "max-h-80 max-w-full h-full w-full cursor-pointer rounded-md object-contain ring-1 ring-line transition-opacity hover:opacity-85";
 
 export function ChatGenerativeCard({ artifact, onCancel, onRetried }: Props) {
   const status = effectiveArtifactStatus(artifact);
   const [retryBusy, setRetryBusy] = useState(false);
   const [retryErr, setRetryErr] = useState<string | null>(null);
 
-  const mediaHref = artifact.media_asset_id
-    ? `/workbench/media-assets?id=${encodeURIComponent(artifact.media_asset_id)}`
-    : "/workbench/media-assets";
+  const mediaHref = artifact.media_asset_id ? `/workbench/media-assets?id=${encodeURIComponent(artifact.media_asset_id)}` : "/workbench/media-assets";
 
   const onRetry = async () => {
     if (!artifact.job_id || retryBusy) return;
@@ -93,11 +90,7 @@ export function ChatGenerativeCard({ artifact, onCancel, onRetried }: Props) {
   }
 
   if (status === "cancelled") {
-    return (
-      <div className="w-full max-w-md rounded-xl border border-line bg-surface-muted px-4 py-6 text-center text-sm text-ink-faint">
-        已取消
-      </div>
-    );
+    return <div className="w-full max-w-md rounded-xl border border-line bg-surface-muted px-4 py-6 text-center text-sm text-ink-faint">已取消</div>;
   }
 
   return (

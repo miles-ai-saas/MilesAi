@@ -4,19 +4,16 @@
 
 import dynamic from "next/dynamic";
 import { ResourceDialog } from "@/components/resource/ResourceDialog";
-import { formatVersionTime, useFlowVersionHistory, type FlowVersionHistoryProps, type FlowVersionHistoryVm } from "@/features/flows/hooks/use-flow-version-history";
+import {
+  formatVersionTime,
+  useFlowVersionHistory,
+  type FlowVersionHistoryProps,
+  type FlowVersionHistoryVm,
+} from "@/features/flows/hooks/use-flow-version-history";
 
 const FlowCanvasPreview = dynamic(() => import("@/features/flows/components/FlowCanvasPreview").then((m) => m.FlowCanvasPreview), { ssr: false });
 
-function FlowVersionHistoryFooter({
-  vm,
-  currentVersion,
-  onClose,
-}: {
-  vm: FlowVersionHistoryVm;
-  currentVersion: number;
-  onClose: () => void;
-}) {
+function FlowVersionHistoryFooter({ vm, currentVersion, onClose }: { vm: FlowVersionHistoryVm; currentVersion: number; onClose: () => void }) {
   const { selectedMeta, stats, previewGraph, selected, canRestore, restoring, toggleDiffMode, diffMode, restore } = vm;
 
   return (

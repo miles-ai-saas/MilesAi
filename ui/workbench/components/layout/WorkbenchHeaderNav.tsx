@@ -75,7 +75,10 @@ function WorkbenchNavGroup({
         <NavChevron open={open} />
       </button>
       {open ? (
-        <div role="menu" className="absolute left-0 top-full z-50 mt-1 min-w-[10.5rem] overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-panel">
+        <div
+          role="menu"
+          className="absolute left-0 top-full z-50 mt-1 min-w-[10.5rem] overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-panel"
+        >
           {group.items.map((item) => {
             const active = isNavActive(pathname, item.href);
             return (

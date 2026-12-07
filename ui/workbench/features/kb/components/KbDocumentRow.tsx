@@ -1,6 +1,13 @@
 "use client";
 
-import { canRetryDocument, documentStatusLabel, documentStatusTone, isDocumentFailed, isDocumentProcessing, type DocumentStatusTone } from "@/lib/document-status";
+import {
+  canRetryDocument,
+  documentStatusLabel,
+  documentStatusTone,
+  isDocumentFailed,
+  isDocumentProcessing,
+  type DocumentStatusTone,
+} from "@/lib/document-status";
 import { formatFileSize } from "@/lib/format-bytes";
 import type { EnumOption } from "@/lib/enum-meta";
 import type { Document } from "@/lib/types";

@@ -12,8 +12,7 @@ import type { ToolCatalogItem } from "@/lib/types";
 
 const TOOLS_MAIN_TABS = TOOL_PAGE_TABS.map((t) => ({ key: t.key, label: t.label }));
 
-const TOOLS_PAGE_DESC =
-  "平台内置与自定义 HTTP / Python 脚本工具；供技能包引用与智能体 function calling。外部 MCP 服务请前往 MCP 工作台。";
+const TOOLS_PAGE_DESC = "平台内置与自定义 HTTP / Python 脚本工具；供技能包引用与智能体 function calling。外部 MCP 服务请前往 MCP 工作台。";
 
 function useToolsOverlays({ reloadCatalog }: { reloadCatalog: () => Promise<void> }) {
   const [testOpen, setTestOpen] = useState(false);

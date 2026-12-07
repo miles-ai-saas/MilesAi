@@ -119,8 +119,19 @@ export function ModelsPageOverlays({ vm }: { vm: FormVm }) {
         <p className="text-xs text-ink-muted">
           内置模型默认使用平台统一密钥，无需租户配置。仅在合规或自付账单等场景下，可在此填写自有 Key（BYOK），将优先于平台密钥。
         </p>
-        <input className="input-field w-full" placeholder="API Base（可选，留空用内置默认）" value={vm.apiBase} onChange={(e) => vm.setApiBase(e.target.value)} />
-        <input className="input-field w-full" placeholder="租户 API Key（必填）" type="password" value={vm.apiKey} onChange={(e) => vm.setApiKey(e.target.value)} />
+        <input
+          className="input-field w-full"
+          placeholder="API Base（可选，留空用内置默认）"
+          value={vm.apiBase}
+          onChange={(e) => vm.setApiBase(e.target.value)}
+        />
+        <input
+          className="input-field w-full"
+          placeholder="租户 API Key（必填）"
+          type="password"
+          value={vm.apiKey}
+          onChange={(e) => vm.setApiKey(e.target.value)}
+        />
       </ResourceDialog>
       {vm.confirmDialog}
     </>

@@ -5,12 +5,7 @@ import { api } from "@/lib/api";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { isDocumentProcessing } from "@/lib/document-status";
-import {
-  type KbDetailAlertState,
-  type KbDetailTabKey,
-  type KbDocFilter,
-  matchKbDocFilter,
-} from "@/features/kb/hooks/use-kb-detail-page";
+import { type KbDetailAlertState, type KbDetailTabKey, type KbDocFilter, matchKbDocFilter } from "@/features/kb/hooks/use-kb-detail-page";
 import type { Document } from "@/lib/types";
 
 type CoreSlice = {

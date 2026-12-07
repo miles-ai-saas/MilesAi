@@ -33,11 +33,7 @@ function AgentsChatMain() {
   return (
     <>
       <AgentsChatLayout vm={vm} />
-      <ApiErrorDialog
-        open={!!vm.apiError}
-        message={vm.apiError ?? ""}
-        onClose={vm.clearApiError}
-      />
+      <ApiErrorDialog open={!!vm.apiError} message={vm.apiError ?? ""} onClose={vm.clearApiError} />
     </>
   );
 }

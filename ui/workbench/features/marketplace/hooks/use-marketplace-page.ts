@@ -11,8 +11,7 @@ import type { ResourceTab } from "@/components/resource/ResourceListLayout";
 
 export type MarketplaceMainView = "plaza" | "installs" | "mine" | "publish" | "review";
 
-const MARKETPLACE_PAGE_DESC =
-  "浏览并安装已审核上架的应用；可将本租户知识库、流程或智能体打包为应用，审核通过后供其他租户安装。";
+const MARKETPLACE_PAGE_DESC = "浏览并安装已审核上架的应用；可将本租户知识库、流程或智能体打包为应用，审核通过后供其他租户安装。";
 
 export function useMarketplacePage() {
   const { ready, user } = useRequireAuth();

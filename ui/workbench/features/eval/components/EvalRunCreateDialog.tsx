@@ -10,12 +10,7 @@ type Props = {
   open: boolean;
   datasets: EvalDataset[];
   onClose: () => void;
-  onCreate: (payload: {
-    dataset_id: string;
-    agent_id: string;
-    scoring_mode: EvalScoringMode;
-    judge_model_config_id?: string | null;
-  }) => Promise<unknown>;
+  onCreate: (payload: { dataset_id: string; agent_id: string; scoring_mode: EvalScoringMode; judge_model_config_id?: string | null }) => Promise<unknown>;
 };
 
 export function EvalRunCreateDialog({ open, datasets, onClose, onCreate }: Props) {
@@ -80,12 +75,7 @@ export function EvalRunCreateDialog({ open, datasets, onClose, onCreate }: Props
           <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>
             取消
           </button>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={busy || !canSubmit || agentsLoading}
-            onClick={() => void submit()}
-          >
+          <button type="button" className="btn-primary" disabled={busy || !canSubmit || agentsLoading} onClick={() => void submit()}>
             {busy ? "创建中…" : "创建"}
           </button>
         </>
@@ -105,12 +95,7 @@ export function EvalRunCreateDialog({ open, datasets, onClose, onCreate }: Props
         </label>
         <label className="block space-y-1.5">
           <span className="text-sm font-medium text-ink">智能体</span>
-          <select
-            className="input-field w-full"
-            value={agentId}
-            disabled={agentsLoading}
-            onChange={(e) => setAgentId(e.target.value)}
-          >
+          <select className="input-field w-full" value={agentId} disabled={agentsLoading} onChange={(e) => setAgentId(e.target.value)}>
             {agentsLoading ? <option value="">加载中…</option> : null}
             {!agentsLoading && agents.length === 0 ? <option value="">暂无智能体</option> : null}
             {agents.map((a) => (
@@ -122,11 +107,7 @@ export function EvalRunCreateDialog({ open, datasets, onClose, onCreate }: Props
         </label>
         <label className="block space-y-1.5">
           <span className="text-sm font-medium text-ink">打分模式</span>
-          <select
-            className="input-field w-full"
-            value={scoringMode}
-            onChange={(e) => setScoringMode(e.target.value as EvalScoringMode)}
-          >
+          <select className="input-field w-full" value={scoringMode} onChange={(e) => setScoringMode(e.target.value as EvalScoringMode)}>
             {EVAL_SCORING_MODE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -143,11 +124,7 @@ export function EvalRunCreateDialog({ open, datasets, onClose, onCreate }: Props
             </p>
             <label className="block space-y-1.5">
               <span className="text-sm font-medium text-ink">Judge 模型（可选）</span>
-              <select
-                className="input-field w-full"
-                value={judgeModelId}
-                onChange={(e) => setJudgeModelId(e.target.value)}
-              >
+              <select className="input-field w-full" value={judgeModelId} onChange={(e) => setJudgeModelId(e.target.value)}>
                 <option value="">使用智能体绑定模型</option>
                 {models.map((m) => (
                   <option key={m.id} value={m.id}>

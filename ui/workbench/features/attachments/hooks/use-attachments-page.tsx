@@ -24,10 +24,13 @@ export function useAttachmentsPage() {
   const [quota, setQuota] = useState<KbQuota | null>(null);
   const [quotaLoading, setQuotaLoading] = useState(true);
 
-  const list = usePagedList(useCallback((p, s) => api.listAttachments(p, s, purpose ? { purpose } : undefined), [purpose]), {
-    enabled: ready,
-    resetKey: purpose,
-  });
+  const list = usePagedList(
+    useCallback((p, s) => api.listAttachments(p, s, purpose ? { purpose } : undefined), [purpose]),
+    {
+      enabled: ready,
+      resetKey: purpose,
+    },
+  );
   const { requestConfirm, confirmDialog } = useConfirmAction();
 
   const reloadQuota = useCallback(() => {

@@ -65,11 +65,7 @@ export function parseExpectedForm(expected?: Record<string, unknown> | null): {
  * 构造 expected 写回载荷。
  * 编辑时保留 `_source`（升格溯源），避免更新 exact/contains/rubric 时冲掉 lineage。
  */
-export function buildExpectedPayload(
-  mode: ExpectedMode,
-  value: string,
-  previous?: Record<string, unknown> | null,
-): Record<string, unknown> | null {
+export function buildExpectedPayload(mode: ExpectedMode, value: string, previous?: Record<string, unknown> | null): Record<string, unknown> | null {
   const v = value.trim();
   let base: Record<string, unknown> | null = null;
   if (mode !== "none" && v) {
@@ -86,8 +82,7 @@ export function buildExpectedPayload(
 export function formatExpectedPreview(expected?: Record<string, unknown> | null): string {
   const { mode, value } = parseExpectedForm(expected);
   if (mode === "none" || !value) return "—";
-  const label =
-    mode === "exact" ? "精确匹配" : mode === "contains" ? "包含" : mode === "rubric" ? "评分标准" : "期望";
+  const label = mode === "exact" ? "精确匹配" : mode === "contains" ? "包含" : mode === "rubric" ? "评分标准" : "期望";
   const short = value.length > 40 ? `${value.slice(0, 40)}…` : value;
   return `${label}: ${short}`;
 }

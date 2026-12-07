@@ -131,7 +131,9 @@ export function AgentApiKeyCard({ agentId, onDemoKeyChange, setError }: Props) {
                     <p className="truncate font-medium text-ink">{k.name}</p>
                     <p className="font-mono text-[11px] text-ink-muted">
                       mil_{k.key_prefix}…
-                      <span className={`ml-2 ${k.status === "active" ? "text-emerald-700" : "text-ink-faint"}`}>{k.status === "active" ? "有效" : "已吊销"}</span>
+                      <span className={`ml-2 ${k.status === "active" ? "text-emerald-700" : "text-ink-faint"}`}>
+                        {k.status === "active" ? "有效" : "已吊销"}
+                      </span>
                     </p>
                   </div>
                   {k.status === "active" && (

@@ -100,10 +100,7 @@ function pruneStore(store: Store): Store {
       .sort((a, c) => c.updatedAt - a.updatedAt)
       .slice(0, Math.min(MAX_SESSIONS_PER_AGENT, 20))
       .map(trimSessionMessages);
-    const active =
-      b.activeSessionId && sessions.some((s) => s.id === b.activeSessionId)
-        ? b.activeSessionId
-        : (sessions[0]?.id ?? null);
+    const active = b.activeSessionId && sessions.some((s) => s.id === b.activeSessionId) ? b.activeSessionId : (sessions[0]?.id ?? null);
     next[agentId] = { activeSessionId: active, sessions };
   }
   return next;
@@ -251,12 +248,7 @@ export function updateSession(agentId: string, sessionId: string, patch: Partial
  * 按 job_id 替换会话内全部消息的 artifacts（生图完成后须写回 localStorage，
  * 否则刷新/切会话会仍显示「排队中」）。
  */
-export function replaceJobArtifactsInSession(
-  agentId: string,
-  sessionId: string,
-  jobId: string,
-  nextForJob: ChatMessageArtifact[],
-): ChatMessage[] | null {
+export function replaceJobArtifactsInSession(agentId: string, sessionId: string, jobId: string, nextForJob: ChatMessageArtifact[]): ChatMessage[] | null {
   const session = getSession(agentId, sessionId);
   if (!session) return null;
   let changed = false;
@@ -265,10 +257,7 @@ export function replaceJobArtifactsInSession(
     changed = true;
     return {
       ...m,
-      artifacts: [
-        ...m.artifacts.filter((a) => a.job_id !== jobId),
-        ...nextForJob,
-      ],
+      artifacts: [...m.artifacts.filter((a) => a.job_id !== jobId), ...nextForJob],
     };
   });
   if (!changed) {

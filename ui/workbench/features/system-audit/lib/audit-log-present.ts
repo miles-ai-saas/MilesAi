@@ -76,9 +76,7 @@ export function buildAuditLogSummary(log: TenantAuditLog): string {
     case "kb.document.delete":
       return typeof detail.filename === "string" ? `删除文档「${detail.filename}」` : "删除知识库文档";
     case "flow.publish":
-      return typeof detail.version === "string" || typeof detail.version === "number"
-        ? `发布流程版本 v${detail.version}`
-        : "发布流程新版本";
+      return typeof detail.version === "string" || typeof detail.version === "number" ? `发布流程版本 v${detail.version}` : "发布流程新版本";
     case "compliance.scan":
       return "执行合规内容试跑";
     case "config.tenant_object_storage.update": {
@@ -89,7 +87,11 @@ export function buildAuditLogSummary(log: TenantAuditLog): string {
     }
     default: {
       const fields = buildAuditDetailFields(detail);
-      if (fields.length > 0) return fields.map((f) => `${f.label}：${f.value}`).slice(0, 2).join(" · ");
+      if (fields.length > 0)
+        return fields
+          .map((f) => `${f.label}：${f.value}`)
+          .slice(0, 2)
+          .join(" · ");
       if (resourceId) return `操作资源 ${shortenId(resourceId)}`;
       return "";
     }

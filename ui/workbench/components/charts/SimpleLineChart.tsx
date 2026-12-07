@@ -28,15 +28,7 @@ function niceMax(values: number[]): number {
   return (n <= 2 ? 2 : n <= 5 ? 5 : 10) * exp;
 }
 
-export function SimpleLineChart({
-  points,
-  color = "var(--brand)",
-  className = "",
-  height = 120,
-  compact = false,
-  fill = false,
-  xLabelsBelow = false,
-}: Props) {
+export function SimpleLineChart({ points, color = "var(--brand)", className = "", height = 120, compact = false, fill = false, xLabelsBelow = false }: Props) {
   const PAD = fill ? PAD_FILL : compact ? PAD_COMPACT : PAD_DEFAULT;
   const width = fill ? 640 : compact ? 240 : 280;
   const plotHeight = fill ? 200 : height;

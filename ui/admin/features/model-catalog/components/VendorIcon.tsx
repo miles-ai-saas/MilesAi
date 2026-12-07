@@ -10,17 +10,7 @@ const VENDOR_STYLE: Record<string, { bg: string; fg: string; letter: string }> =
   other: { bg: "#f1f1f3", fg: "#555", letter: "?" },
 };
 
-export function VendorIcon({
-  vendor,
-  icon,
-  size = "md",
-  className = "",
-}: {
-  vendor: string;
-  icon?: string | null;
-  size?: "sm" | "md";
-  className?: string;
-}) {
+export function VendorIcon({ vendor, icon, size = "md", className = "" }: { vendor: string; icon?: string | null; size?: "sm" | "md"; className?: string }) {
   const dim = size === "sm" ? "h-6 w-6 text-[10px]" : "h-8 w-8 text-xs";
   if (icon && /^https?:\/\//i.test(icon)) {
     return (

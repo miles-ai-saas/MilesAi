@@ -23,26 +23,11 @@ export function EvalPageView({ vm }: { vm: EvalPageVm }) {
         {vm.tab === "run_detail" ? <EvalRunDetailTab vm={vm} /> : null}
       </EvalPageLayout>
 
-      <EvalDatasetDialog
-        open={vm.datasetDialogOpen}
-        dataset={vm.editingDataset}
-        onClose={() => vm.setDatasetDialogOpen(false)}
-        onSaved={vm.reloadDatasets}
-      />
+      <EvalDatasetDialog open={vm.datasetDialogOpen} dataset={vm.editingDataset} onClose={() => vm.setDatasetDialogOpen(false)} onSaved={vm.reloadDatasets} />
 
-      <EvalCasesDialog
-        open={vm.casesDialogOpen}
-        dataset={vm.casesDataset}
-        onClose={() => vm.setCasesDialogOpen(false)}
-        onChanged={vm.reloadDatasets}
-      />
+      <EvalCasesDialog open={vm.casesDialogOpen} dataset={vm.casesDataset} onClose={() => vm.setCasesDialogOpen(false)} onChanged={vm.reloadDatasets} />
 
-      <EvalRunCreateDialog
-        open={vm.runCreateOpen}
-        datasets={vm.datasetsList.items}
-        onClose={() => vm.setRunCreateOpen(false)}
-        onCreate={vm.onCreateRun}
-      />
+      <EvalRunCreateDialog open={vm.runCreateOpen} datasets={vm.datasetsList.items} onClose={() => vm.setRunCreateOpen(false)} onCreate={vm.onCreateRun} />
 
       {vm.confirmDialog}
     </>

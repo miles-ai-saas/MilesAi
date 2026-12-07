@@ -27,8 +27,7 @@ function formatMediaBytes(n: number) {
   return `${(n / 1024 / 1024).toFixed(2)} MB`;
 }
 
-const MEDIA_PREVIEW_CLASS =
-  "max-h-full max-w-full h-full w-full cursor-pointer rounded-md object-contain ring-1 ring-line transition-opacity hover:opacity-85";
+const MEDIA_PREVIEW_CLASS = "max-h-full max-w-full h-full w-full cursor-pointer rounded-md object-contain ring-1 ring-line transition-opacity hover:opacity-85";
 
 export function MediaAssetCard({
   asset,

@@ -172,13 +172,7 @@ export function GenerativeJobsSection({ enabled, search, filter, msg, onMsg, onE
 
       {!vm.list.loading ? (
         <div className="col-span-full">
-          <ResourceListFooter
-            page={vm.list.page}
-            size={vm.list.size}
-            total={vm.list.total}
-            onPageChange={vm.list.setPage}
-            onSizeChange={vm.list.setSize}
-          />
+          <ResourceListFooter page={vm.list.page} size={vm.list.size} total={vm.list.total} onPageChange={vm.list.setPage} onSizeChange={vm.list.setSize} />
         </div>
       ) : null}
 

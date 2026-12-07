@@ -77,9 +77,7 @@ describe("buildStepsSummary", () => {
   });
 
   it("error 状态的 meta 步骤仍显示", () => {
-    const parsed = parseAgentSteps([
-      { type: "tool_agent", error: "no_tools" },
-    ]);
+    const parsed = parseAgentSteps([{ type: "tool_agent", error: "no_tools" }]);
     // tool_agent 在 SUMMARY_SKIP_TYPES 中，但有 error 状态所以仍显示
     expect(buildStepsSummary(parsed)).toContain("失败");
   });

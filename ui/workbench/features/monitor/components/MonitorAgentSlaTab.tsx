@@ -62,21 +62,11 @@ export function MonitorAgentSlaTab({ vm }: { vm: MonitorPageVm }) {
 
   return (
     <div className="col-span-full space-y-5">
-      <p className="text-xs text-ink-muted">
-        近 {trendDays} 天 · 数据来自对话调用流水（agt_agent_chat_calls），与智能体「调用记录」同口径。
-      </p>
+      <p className="text-xs text-ink-muted">近 {trendDays} 天 · 数据来自对话调用流水（agt_agent_chat_calls），与智能体「调用记录」同口径。</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatChip
-          label="调用次数"
-          value={String(o.call_count)}
-          hint={`成功 ${o.success_count} · 失败 ${o.failed_count} · 拦截 ${o.blocked_count}`}
-        />
+        <StatChip label="调用次数" value={String(o.call_count)} hint={`成功 ${o.success_count} · 失败 ${o.failed_count} · 拦截 ${o.blocked_count}`} />
         <StatChip label="成功率" value={fmtRate(o.success_rate)} hint="success / 全部调用" />
-        <StatChip
-          label="P95 延迟"
-          value={fmtMs(o.latency_p95_ms)}
-          hint={`P50 ${fmtMs(o.latency_p50_ms)} · 平均 ${fmtMs(o.latency_avg_ms)}`}
-        />
+        <StatChip label="P95 延迟" value={fmtMs(o.latency_p95_ms)} hint={`P50 ${fmtMs(o.latency_p50_ms)} · 平均 ${fmtMs(o.latency_avg_ms)}`} />
         <StatChip label="Token / 次" value={String(Math.round(o.tokens_per_call_avg))} hint={`合计 ${o.total_tokens}`} />
       </div>
 

@@ -45,7 +45,9 @@ export function useModelsList() {
 
   const vendors = useMemo(() => {
     const fromMeta = meta?.vendors ?? [];
-    return [...fromMeta].sort((a, b) => VENDOR_ORDER.indexOf(a.value as (typeof VENDOR_ORDER)[number]) - VENDOR_ORDER.indexOf(b.value as (typeof VENDOR_ORDER)[number]));
+    return [...fromMeta].sort(
+      (a, b) => VENDOR_ORDER.indexOf(a.value as (typeof VENDOR_ORDER)[number]) - VENDOR_ORDER.indexOf(b.value as (typeof VENDOR_ORDER)[number]),
+    );
   }, [meta]);
 
   return {

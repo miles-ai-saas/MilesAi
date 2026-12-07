@@ -79,12 +79,7 @@ type Params = {
   setSelectedTurnIndex: (index: number) => void;
 };
 
-export function useAgentsChatLayout({
-  tabFromUrl,
-  messages,
-  replaceQuery,
-  setSelectedTurnIndex,
-}: Params) {
+export function useAgentsChatLayout({ tabFromUrl, messages, replaceQuery, setSelectedTurnIndex }: Params) {
   const [workbenchTab, setWorkbenchTab] = useState<AgentWorkbenchTab>("config");
   const [panelOpen, setPanelOpen] = useState(false);
   const [leftCollapsed, setLeftCollapsed] = useState(false);

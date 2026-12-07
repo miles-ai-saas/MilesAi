@@ -69,64 +69,54 @@ export function AgentChatLeftSidebar({
   return (
     <div className="relative h-full shrink-0 transition-[width] duration-200 ease-out" style={{ width }}>
       <aside className="flex h-full w-full flex-col overflow-hidden border-r border-line bg-surface">
-      {collapsed ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <AgentChatAgentColumn {...agentColumnProps} compact />
-          <AgentChatSessionColumnCompact
-            selectedAgentId={selectedAgentId}
-            sessions={sessions}
-            activeSessionId={activeSessionId}
-            onNewSession={onNewSession}
-            onSelectSession={onSelectSession}
-          />
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1">
-          <div
-            className="flex min-h-0 shrink-0 flex-col border-r border-line-soft"
-            style={{
-              width: agentsColumnCompact && selectedAgentId ? CHAT_AGENT_COLUMN_COMPACT : CHAT_AGENT_COLUMN,
-            }}
-          >
-            <AgentChatAgentColumn {...agentColumnProps} compact={Boolean(agentsColumnCompact && selectedAgentId)} />
-          </div>
-          <div
-            className="flex min-h-0 min-w-0 flex-1 flex-col"
-            style={agentsColumnCompact && selectedAgentId ? undefined : { width: CHAT_SESSION_COLUMN, flex: "none" }}
-          >
-            <div className="shrink-0 border-b border-line-soft px-3 py-2.5">
-              <p className="text-xs font-medium text-ink">会话</p>
-              <p className="mt-0.5 truncate text-[10px] text-ink-faint">{selectedAgentId ? "当前智能体的对话记录" : "选择智能体后显示"}</p>
-            </div>
-            <AgentChatSessionPanel
-              agentSelected={Boolean(selectedAgentId)}
+        {collapsed ? (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <AgentChatAgentColumn {...agentColumnProps} compact />
+            <AgentChatSessionColumnCompact
+              selectedAgentId={selectedAgentId}
               sessions={sessions}
               activeSessionId={activeSessionId}
               onNewSession={onNewSession}
               onSelectSession={onSelectSession}
-              onRenameSession={onRenameSession}
-              onDeleteSession={onDeleteSession}
             />
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="flex min-h-0 flex-1">
+            <div
+              className="flex min-h-0 shrink-0 flex-col border-r border-line-soft"
+              style={{
+                width: agentsColumnCompact && selectedAgentId ? CHAT_AGENT_COLUMN_COMPACT : CHAT_AGENT_COLUMN,
+              }}
+            >
+              <AgentChatAgentColumn {...agentColumnProps} compact={Boolean(agentsColumnCompact && selectedAgentId)} />
+            </div>
+            <div
+              className="flex min-h-0 min-w-0 flex-1 flex-col"
+              style={agentsColumnCompact && selectedAgentId ? undefined : { width: CHAT_SESSION_COLUMN, flex: "none" }}
+            >
+              <div className="shrink-0 border-b border-line-soft px-3 py-2.5">
+                <p className="text-xs font-medium text-ink">会话</p>
+                <p className="mt-0.5 truncate text-[10px] text-ink-faint">{selectedAgentId ? "当前智能体的对话记录" : "选择智能体后显示"}</p>
+              </div>
+              <AgentChatSessionPanel
+                agentSelected={Boolean(selectedAgentId)}
+                sessions={sessions}
+                activeSessionId={activeSessionId}
+                onNewSession={onNewSession}
+                onSelectSession={onSelectSession}
+                onRenameSession={onRenameSession}
+                onDeleteSession={onDeleteSession}
+              />
+            </div>
+          </div>
+        )}
       </aside>
       <SidebarCollapseButton side="left" collapsed={collapsed} onToggle={onToggleCollapse} hidden={hideCollapseButton} />
     </div>
   );
 }
 
-function SidebarCollapseButton({
-  side,
-  collapsed,
-  onToggle,
-  hidden,
-}: {
-  side: "left" | "right";
-  collapsed: boolean;
-  onToggle: () => void;
-  hidden?: boolean;
-}) {
+function SidebarCollapseButton({ side, collapsed, onToggle, hidden }: { side: "left" | "right"; collapsed: boolean; onToggle: () => void; hidden?: boolean }) {
   if (hidden) return null;
   const label = collapsed ? "展开侧栏" : "收起侧栏";
   const chevron = side === "left" ? (collapsed ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6") : collapsed ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6";

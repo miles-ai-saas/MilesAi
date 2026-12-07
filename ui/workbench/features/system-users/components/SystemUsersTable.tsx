@@ -5,18 +5,8 @@ import type { SystemUsersPageVm } from "@/features/system-users/hooks/use-system
 import type { TenantUser } from "@/lib/types";
 
 export function SystemUsersTable({ vm }: { vm: SystemUsersPageVm }) {
-  const {
-    currentUser,
-    list,
-    selectedIds,
-    allSelectableSelected,
-    toggleSelectAll,
-    toggleSelect,
-    openEdit,
-    onResetPassword,
-    onRevokeSessions,
-    onDeactivate,
-  } = vm;
+  const { currentUser, list, selectedIds, allSelectableSelected, toggleSelectAll, toggleSelect, openEdit, onResetPassword, onRevokeSessions, onDeactivate } =
+    vm;
 
   if (list.loading) {
     return <p className="text-sm text-ink-muted">加载中…</p>;

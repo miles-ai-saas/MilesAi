@@ -6,14 +6,7 @@ import { useRequireAuth } from "@/lib/auth-store";
 import { hasPermission } from "@/lib/permissions";
 import type { TenantQuota, WorkbenchOverview } from "@/lib/types";
 
-function dashboardStatCards(stats: {
-  agents: number;
-  kbs: number;
-  flows: number;
-  prompts: number;
-  models: number;
-  tasks: number;
-}) {
+function dashboardStatCards(stats: { agents: number; kbs: number; flows: number; prompts: number; models: number; tasks: number }) {
   return [
     { label: "智能体", value: stats.agents, href: "/workbench/agents" },
     { label: "知识库", value: stats.kbs, href: "/workbench/kb" },

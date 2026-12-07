@@ -18,29 +18,32 @@ export function useMarketplaceAppDetail({ setMsg, reloadApps }: Params) {
   const [rateComment, setRateComment] = useState("");
   const [rateSaving, setRateSaving] = useState(false);
 
-  const loadDetail = useCallback(async (appId: string) => {
-    setDetailAppId(appId);
-    setDetailLoading(true);
-    setDetail(null);
-    setDetailRatings([]);
-    try {
-      const [d, ratings] = await Promise.all([api.getMarketplaceApp(appId), api.listMarketplaceAppRatings(appId, 1, 20)]);
-      setDetail(d);
-      setDetailRatings(ratings.items);
-      if (d.my_rating) {
-        setRateScore(d.my_rating.score);
-        setRateComment(d.my_rating.comment ?? "");
-      } else {
-        setRateScore(5);
-        setRateComment("");
+  const loadDetail = useCallback(
+    async (appId: string) => {
+      setDetailAppId(appId);
+      setDetailLoading(true);
+      setDetail(null);
+      setDetailRatings([]);
+      try {
+        const [d, ratings] = await Promise.all([api.getMarketplaceApp(appId), api.listMarketplaceAppRatings(appId, 1, 20)]);
+        setDetail(d);
+        setDetailRatings(ratings.items);
+        if (d.my_rating) {
+          setRateScore(d.my_rating.score);
+          setRateComment(d.my_rating.comment ?? "");
+        } else {
+          setRateScore(5);
+          setRateComment("");
+        }
+      } catch (e) {
+        setMsg(e instanceof Error ? e.message : "加载详情失败");
+        setDetailAppId(null);
+      } finally {
+        setDetailLoading(false);
       }
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "加载详情失败");
-      setDetailAppId(null);
-    } finally {
-      setDetailLoading(false);
-    }
-  }, [setMsg]);
+    },
+    [setMsg],
+  );
 
   const closeDetail = useCallback(() => {
     setDetailAppId(null);

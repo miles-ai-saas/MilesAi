@@ -17,7 +17,10 @@ export function useSystemRolesPage() {
   const [description, setDescription] = useState("");
   const [selectedPermIds, setSelectedPermIds] = useState<Set<string>>(new Set());
 
-  const list = usePagedList(useCallback((p, s) => api.listRoles(p, s), []), { enabled: ready });
+  const list = usePagedList(
+    useCallback((p, s) => api.listRoles(p, s), []),
+    { enabled: ready },
+  );
   const { requestConfirm, confirmDialog } = useConfirmAction();
 
   useEffect(() => {

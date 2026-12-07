@@ -4,20 +4,12 @@ import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } fr
 import type { ChatMessage, ChatMessageArtifact } from "@/features/agents/lib/chat-sessions";
 import { replaceJobArtifactsInSession } from "@/features/agents/lib/chat-sessions";
 import { useGenerativeJobPoll } from "@/hooks/use-generative-job-poll";
-import {
-  generativeJobToArtifacts,
-  extractPendingGenerativeJobs,
-  replaceArtifactsForJob,
-  patchArtifactsForJobProgress,
-} from "@/lib/generative-jobs";
+import { generativeJobToArtifacts, extractPendingGenerativeJobs, replaceArtifactsForJob, patchArtifactsForJobProgress } from "@/lib/generative-jobs";
 import type { ChatAgentResult, ChatArtifact, GenerativeJobOut } from "@/lib/types";
 
 export type GenerativePollJob = { jobId: string; kind: string };
 
-function applyToLastAssistant(
-  prev: ChatMessage[],
-  updater: (arts: ChatMessageArtifact[]) => ChatMessageArtifact[],
-): ChatMessage[] {
+function applyToLastAssistant(prev: ChatMessage[], updater: (arts: ChatMessageArtifact[]) => ChatMessageArtifact[]): ChatMessage[] {
   if (!prev.length) return prev;
   const lastIdx = prev.length - 1;
   if (prev[lastIdx].role !== "assistant") return prev;
@@ -241,7 +233,6 @@ export function useAgentsChatGenerativeStatus({ setMessages, wsClientRef, select
     return [...fromRes, ...placeholders];
   }, []);
 
-
   const cancelJobById = useCallback(
     (jobId: string) => {
       if (wsClientRef.current?.connected) {
@@ -250,9 +241,7 @@ export function useAgentsChatGenerativeStatus({ setMessages, wsClientRef, select
         void cancelGenerativeJob(jobId);
       }
       setMessages((prev) =>
-        applyToLastAssistant(prev, (arts) =>
-          patchArtifactsForJobProgress(arts, jobId, { status: "cancelled", progress_message: "已取消" }),
-        ),
+        applyToLastAssistant(prev, (arts) => patchArtifactsForJobProgress(arts, jobId, { status: "cancelled", progress_message: "已取消" })),
       );
       setWsActiveJobIds((prev) => prev.filter((id) => id !== jobId));
     },
@@ -264,9 +253,7 @@ export function useAgentsChatGenerativeStatus({ setMessages, wsClientRef, select
       for (const id of wsActiveJobIds) {
         wsClientRef.current.cancelGenerativeJob(id);
         setMessages((prev) =>
-          applyToLastAssistant(prev, (arts) =>
-            patchArtifactsForJobProgress(arts, id, { status: "cancelled", progress_message: "已取消" }),
-          ),
+          applyToLastAssistant(prev, (arts) => patchArtifactsForJobProgress(arts, id, { status: "cancelled", progress_message: "已取消" })),
         );
       }
       setWsGenerativeMsg("已请求取消…");

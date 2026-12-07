@@ -6,13 +6,7 @@
 import { api } from "@/lib/api";
 import { generativeJobToArtifacts } from "@/lib/generative-jobs";
 import { effectiveArtifactStatus } from "@/lib/generative-jobs";
-import {
-  getSession,
-  replaceJobArtifactsInSession,
-  updateSession,
-  type ChatMessage,
-  type ChatMessageArtifact,
-} from "@/features/agents/lib/chat-sessions";
+import { getSession, replaceJobArtifactsInSession, updateSession, type ChatMessage, type ChatMessageArtifact } from "@/features/agents/lib/chat-sessions";
 
 const PENDING_SUBMIT_RE = /生图任务已提交|生视频任务已提交|完成后将自动展示/;
 
@@ -32,18 +26,13 @@ function collectInFlightJobIds(messages: ChatMessage[]): string[] {
   return ids;
 }
 
-function patchMessagesForJob(
-  messages: ChatMessage[],
-  jobId: string,
-  nextArts: ChatMessageArtifact[],
-): ChatMessage[] {
+function patchMessagesForJob(messages: ChatMessage[], jobId: string, nextArts: ChatMessageArtifact[]): ChatMessage[] {
   let touched = false;
   const next = messages.map((m) => {
     if (!m.artifacts?.some((a) => a.job_id === jobId)) return m;
     touched = true;
     const succeeded = nextArts.some((a) => a.status === "success");
-    const content =
-      m.role === "assistant" && succeeded && PENDING_SUBMIT_RE.test(m.content) ? "生成完成" : m.content;
+    const content = m.role === "assistant" && succeeded && PENDING_SUBMIT_RE.test(m.content) ? "生成完成" : m.content;
     return {
       ...m,
       content,
@@ -54,11 +43,7 @@ function patchMessagesForJob(
 }
 
 /** 查询进行中 job 的真实状态并写回本地 + 返回校正后的 UI 消息。 */
-export async function reconcileInFlightGenerativeArtifacts(
-  agentId: string,
-  sessionId: string,
-  uiMessages: ChatMessage[],
-): Promise<ChatMessage[]> {
+export async function reconcileInFlightGenerativeArtifacts(agentId: string, sessionId: string, uiMessages: ChatMessage[]): Promise<ChatMessage[]> {
   const jobIds = collectInFlightJobIds(uiMessages);
   if (!jobIds.length) return uiMessages;
 

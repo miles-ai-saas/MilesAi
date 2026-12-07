@@ -4,13 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ResourceDialog } from "@/components/resource/ResourceDialog";
 import { api } from "@/lib/api";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
-import {
-  EXPECTED_MODE_OPTIONS,
-  buildExpectedPayload,
-  formatExpectedPreview,
-  parseExpectedForm,
-  type ExpectedMode,
-} from "@/features/eval/lib/eval-labels";
+import { EXPECTED_MODE_OPTIONS, buildExpectedPayload, formatExpectedPreview, parseExpectedForm, type ExpectedMode } from "@/features/eval/lib/eval-labels";
 import type { EvalCase, EvalDataset } from "@/lib/types";
 
 type Props = {
@@ -94,11 +88,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
     setBusy(true);
     setError("");
     try {
-      const expected = buildExpectedPayload(
-        form.expectedMode,
-        form.expectedValue,
-        form.previousExpected,
-      );
+      const expected = buildExpectedPayload(form.expectedMode, form.expectedValue, form.previousExpected);
       const payload = {
         query: form.query.trim(),
         name: form.name.trim() || undefined,
@@ -208,12 +198,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
             </div>
             <label className="block space-y-1">
               <span className="text-xs text-ink-muted">名称（可选）</span>
-              <input
-                className="input-field w-full"
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                maxLength={128}
-              />
+              <input className="input-field w-full" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} maxLength={128} />
             </label>
             <label className="block space-y-1">
               <span className="text-xs text-ink-muted">查询</span>
@@ -229,9 +214,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
               <select
                 className="input-field w-full"
                 value={form.expectedMode}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, expectedMode: e.target.value as ExpectedMode }))
-                }
+                onChange={(e) => setForm((f) => ({ ...f, expectedMode: e.target.value as ExpectedMode }))}
               >
                 {EXPECTED_MODE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -249,9 +232,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
                   onChange={(e) => setForm((f) => ({ ...f, expectedValue: e.target.value }))}
                   placeholder="例如：回答应包含退款时效，语气礼貌，不得编造政策"
                 />
-                <span className="text-[11px] text-ink-faint">
-                  运行请选「自动」或「LLM Judge」；纯「规则」模式不会调用 Judge。
-                </span>
+                <span className="text-[11px] text-ink-faint">运行请选「自动」或「LLM Judge」；纯「规则」模式不会调用 Judge。</span>
               </label>
             ) : (
               <label className="block space-y-1">
@@ -266,12 +247,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
               </label>
             )}
             <div className="flex justify-end">
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={busy || !form.query.trim()}
-                onClick={() => void saveCase()}
-              >
+              <button type="button" className="btn-primary" disabled={busy || !form.query.trim()} onClick={() => void saveCase()}>
                 {busy ? "保存中…" : editingId ? "更新用例" : "添加用例"}
               </button>
             </div>
@@ -280,9 +256,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
           <section className="space-y-2">
             <h3 className="text-sm font-medium text-ink">用例列表（{cases.length}）</h3>
             {loading ? <p className="text-sm text-ink-muted animate-pulse">加载中…</p> : null}
-            {!loading && cases.length === 0 ? (
-              <p className="text-sm text-ink-muted">暂无用例，请先添加。</p>
-            ) : null}
+            {!loading && cases.length === 0 ? <p className="text-sm text-ink-muted">暂无用例，请先添加。</p> : null}
             <ul className="divide-y divide-line rounded-lg border border-line">
               {cases.map((c) => (
                 <li key={c.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">

@@ -47,13 +47,7 @@ export function McpTransportBadge({ transport, mcpMeta }: { transport: Exclude<M
   );
 }
 
-function mcpFormCanSubmit(opts: {
-  name: string;
-  transport: Exclude<McpTransportTab, "">;
-  endpointUrl: string;
-  stdioCommand: string;
-  busy: boolean;
-}): boolean {
+function mcpFormCanSubmit(opts: { name: string; transport: Exclude<McpTransportTab, "">; endpointUrl: string; stdioCommand: string; busy: boolean }): boolean {
   if (opts.busy || !opts.name.trim()) return false;
   if (opts.transport === "stdio") return Boolean(opts.stdioCommand.trim());
   return Boolean(opts.endpointUrl.trim());
@@ -189,7 +183,12 @@ function McpServiceDialogForm({
             ) : null}
             <label className="block text-xs">
               <span className="mb-1 block text-ink-muted">启动命令 *</span>
-              <input className="input-field w-full font-mono text-sm" placeholder="npx" value={stdioCommand} onChange={(e) => onStdioCommandChange(e.target.value)} />
+              <input
+                className="input-field w-full font-mono text-sm"
+                placeholder="npx"
+                value={stdioCommand}
+                onChange={(e) => onStdioCommandChange(e.target.value)}
+              />
             </label>
             <label className="block text-xs">
               <span className="mb-1 block text-ink-muted">参数（每行一个）</span>

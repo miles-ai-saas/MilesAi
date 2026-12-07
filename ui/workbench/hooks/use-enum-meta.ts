@@ -21,10 +21,7 @@ export function useEnumMeta<T>(cacheKey: string, fetcher: () => Promise<T>, enab
   }, [store, cacheKey, enabled]);
 
   /** store 不存在时，用 useMemo 保持 getSnapshot 返回引用稳定，避免 useSyncExternalStore 无限循环 */
-  const fallbackSnapshot = useMemo(
-    () => ({ data: fallback, loading: false, settled: fallback !== null }),
-    [fallback],
-  );
+  const fallbackSnapshot = useMemo(() => ({ data: fallback, loading: false, settled: fallback !== null }), [fallback]);
 
   const cachedState = useSyncExternalStore(
     (onChange) => (store ? subscribeStore(store, cacheKey, onChange) : () => {}),

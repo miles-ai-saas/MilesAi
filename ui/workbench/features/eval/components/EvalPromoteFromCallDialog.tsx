@@ -14,14 +14,7 @@ type Props = {
   onPromoted?: (created: EvalCase) => void | Promise<void>;
 };
 
-export function EvalPromoteFromCallDialog({
-  open,
-  agentId,
-  callId,
-  defaultName,
-  onClose,
-  onPromoted,
-}: Props) {
+export function EvalPromoteFromCallDialog({ open, agentId, callId, defaultName, onClose, onPromoted }: Props) {
   const [datasets, setDatasets] = useState<EvalDataset[]>([]);
   const [datasetId, setDatasetId] = useState("");
   const [name, setName] = useState("");
@@ -80,12 +73,7 @@ export function EvalPromoteFromCallDialog({
           <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>
             取消
           </button>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={busy || !canSubmit || loading}
-            onClick={() => void submit()}
-          >
+          <button type="button" className="btn-primary" disabled={busy || !canSubmit || loading} onClick={() => void submit()}>
             {busy ? "升格中…" : "升格"}
           </button>
         </>
@@ -94,12 +82,7 @@ export function EvalPromoteFromCallDialog({
       <div className="space-y-4">
         <label className="block space-y-1.5">
           <span className="text-sm font-medium text-ink">目标数据集</span>
-          <select
-            className="input-field w-full"
-            value={datasetId}
-            disabled={loading}
-            onChange={(e) => setDatasetId(e.target.value)}
-          >
+          <select className="input-field w-full" value={datasetId} disabled={loading} onChange={(e) => setDatasetId(e.target.value)}>
             {loading ? <option value="">加载中…</option> : null}
             {!loading && datasets.length === 0 ? <option value="">暂无数据集，请先在评测页创建</option> : null}
             {datasets.map((d) => (
@@ -111,21 +94,10 @@ export function EvalPromoteFromCallDialog({
         </label>
         <label className="block space-y-1.5">
           <span className="text-sm font-medium text-ink">用例名称（可选）</span>
-          <input
-            className="input-field w-full"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="默认取用户问题前缀"
-            maxLength={128}
-          />
+          <input className="input-field w-full" value={name} onChange={(e) => setName(e.target.value)} placeholder="默认取用户问题前缀" maxLength={128} />
         </label>
         <label className="flex items-start gap-2 text-sm text-ink">
-          <input
-            type="checkbox"
-            className="mt-0.5"
-            checked={preferSessionText}
-            onChange={(e) => setPreferSessionText(e.target.checked)}
-          />
+          <input type="checkbox" className="mt-0.5" checked={preferSessionText} onChange={(e) => setPreferSessionText(e.target.checked)} />
           <span>
             优先使用会话全文
             <span className="mt-0.5 block text-xs text-ink-muted">关闭则仅用调用记录 preview。</span>

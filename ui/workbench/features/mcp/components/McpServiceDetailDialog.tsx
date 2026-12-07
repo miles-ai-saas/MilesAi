@@ -5,7 +5,14 @@
 import { McpDetailRow, McpDialogSection, McpTransportBadge } from "@/features/mcp/components/McpServiceDialog";
 import { ResourceDialog } from "@/components/resource/ResourceDialog";
 import { KbPageAlert } from "@/features/kb";
-import { formatMcpUpdatedAt, mcpCardDescription, mcpStatusLabel, mcpSyncStatusLabel, mcpTransportLabel, normalizeMcpTransport } from "@/features/mcp/lib/mcp-labels";
+import {
+  formatMcpUpdatedAt,
+  mcpCardDescription,
+  mcpStatusLabel,
+  mcpSyncStatusLabel,
+  mcpTransportLabel,
+  normalizeMcpTransport,
+} from "@/features/mcp/lib/mcp-labels";
 import type { McpMeta, McpService } from "@/lib/types";
 
 type Props = {

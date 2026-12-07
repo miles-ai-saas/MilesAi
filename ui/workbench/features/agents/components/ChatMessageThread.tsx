@@ -229,11 +229,7 @@ export function ChatMessageThread({
       {/* 顶部哨兵：触发加载更早消息 */}
       {hasMore !== false ? (
         <div ref={sentinelRef} className="flex items-center justify-center py-2">
-          {loadingMore ? (
-            <span className="text-xs text-ink-muted">加载更早的消息…</span>
-          ) : (
-            <span className="text-xs text-ink-faint">向上滚动加载更多</span>
-          )}
+          {loadingMore ? <span className="text-xs text-ink-muted">加载更早的消息…</span> : <span className="text-xs text-ink-faint">向上滚动加载更多</span>}
         </div>
       ) : messages.length > 0 ? (
         <div className="flex items-center justify-center py-2">
@@ -252,12 +248,7 @@ export function ChatMessageThread({
                   {msg.media && msg.media.length > 0 && (
                     <div className="mb-2 flex flex-wrap justify-end gap-2">
                       {msg.media.map((m) => (
-                        <ChatMediaImage
-                          key={m.attachment_id}
-                          attachmentId={m.attachment_id}
-                          previewUrl={m.preview_url}
-                          filename={m.filename}
-                        />
+                        <ChatMediaImage key={m.attachment_id} attachmentId={m.attachment_id} previewUrl={m.preview_url} filename={m.filename} />
                       ))}
                     </div>
                   )}

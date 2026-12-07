@@ -33,9 +33,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   // SSR/静态导出用 usePathname；客户端再以真实 URL 兜底，避免尾斜杠不一致
-  const [browserLogin, setBrowserLogin] = useState(
-    () => typeof window !== "undefined" && isLoginPath(window.location.pathname),
-  );
+  const [browserLogin, setBrowserLogin] = useState(() => typeof window !== "undefined" && isLoginPath(window.location.pathname));
   const onLoginPage = isLoginPath(pathname) || browserLogin;
 
   useEffect(() => {
@@ -86,11 +84,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <RouteProgress />
       <div className="flex min-h-screen bg-surface-muted">
         <div className="relative z-30 hidden shrink-0 overflow-visible lg:block">
-          <AdminSidebar
-            pathname={pathname}
-            collapsed={sidebarCollapsed}
-            onToggleCollapse={toggleSidebarCollapsed}
-          />
+          <AdminSidebar pathname={pathname} collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebarCollapsed} />
         </div>
 
         {mobileNavOpen && (

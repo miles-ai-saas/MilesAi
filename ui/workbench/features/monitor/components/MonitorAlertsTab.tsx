@@ -83,12 +83,7 @@ export function MonitorAlertsTab({ vm }: { vm: MonitorPageVm }) {
             <button type="button" onClick={() => void onSaveAlerts()} className="btn-primary">
               保存配置
             </button>
-            <button
-              type="button"
-              onClick={() => void onTestAlert()}
-              className="btn-ghost"
-              disabled={!alerts.webhook_url && !alerts.email_notify_to}
-            >
+            <button type="button" onClick={() => void onTestAlert()} className="btn-ghost" disabled={!alerts.webhook_url && !alerts.email_notify_to}>
               发送测试
             </button>
           </div>

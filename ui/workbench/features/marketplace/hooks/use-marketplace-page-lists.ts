@@ -34,10 +34,13 @@ export function useMarketplacePageLists({ ready, mainView, showReviewTab, search
     { enabled: ready && mainView === "plaza", resetKey: `${activeCategory}-${plazaSort}-${tagFilterKey}-plaza` },
   );
 
-  const installs = usePagedList(useCallback((p, s) => api.listAppInstalls(p, s), []), {
-    enabled: ready && mainView === "installs",
-    resetKey: "installs",
-  });
+  const installs = usePagedList(
+    useCallback((p, s) => api.listAppInstalls(p, s), []),
+    {
+      enabled: ready && mainView === "installs",
+      resetKey: "installs",
+    },
+  );
 
   const myApps = usePagedList(
     useCallback((p, s) => api.listMyMarketplaceApps(p, s, tagFilterIds.length ? tagFilterIds : undefined), [tagFilterKey]),
@@ -54,10 +57,7 @@ export function useMarketplacePageLists({ ready, mainView, showReviewTab, search
     api.listMarketplaceCategories().then(setCategories);
   }, [ready]);
 
-  const categoryTabs: ResourceTab[] = useMemo(
-    () => [{ key: "", label: "全部" }, ...categories.map((c) => ({ key: c.slug, label: c.name }))],
-    [categories],
-  );
+  const categoryTabs: ResourceTab[] = useMemo(() => [{ key: "", label: "全部" }, ...categories.map((c) => ({ key: c.slug, label: c.name }))], [categories]);
 
   const plazaFiltered = useMemo(() => filterBySearch(apps.items, search, marketplaceAppSearchText), [apps.items, search]);
   const installsFiltered = useMemo(() => filterBySearch(installs.items, search, (i) => i.app_name), [installs.items, search]);

@@ -13,12 +13,7 @@ export function ModelCatalogVendorFilterSection({ vm }: { vm: ModelCatalogPageVm
   return (
     <div className="admin-filter-bar">
       {MODEL_CATALOG_VENDOR_FILTERS.map((v) => (
-        <button
-          key={v || "all"}
-          type="button"
-          onClick={() => setVendor(v)}
-          className={`admin-chip ${vendor === v ? "admin-chip-active" : ""}`}
-        >
+        <button key={v || "all"} type="button" onClick={() => setVendor(v)} className={`admin-chip ${vendor === v ? "admin-chip-active" : ""}`}>
           {v ? (VENDOR_LABEL[v] ?? v) : "全部"}
         </button>
       ))}

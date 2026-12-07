@@ -32,8 +32,8 @@ export function ModelCatalogPageView({ vm }: { vm: ModelCatalogPageVm }) {
           <div className="card max-h-[90vh] w-full max-w-2xl overflow-auto p-5 shadow-lg">
             <h2 className="text-base font-semibold text-ink">批量导入 JSON</h2>
             <p className="mt-1 text-xs cell-muted">
-              格式：{"{"} &quot;items&quot;: [ &#123; name, vendor, model_name, model_code, … &#125; ], &quot;upsert&quot;: true {"}"}。按
-              model_code 新建或更新元数据（不覆盖已有 Key）。
+              格式：{"{"} &quot;items&quot;: [ &#123; name, vendor, model_name, model_code, … &#125; ], &quot;upsert&quot;: true {"}"}。按 model_code
+              新建或更新元数据（不覆盖已有 Key）。
             </p>
             <textarea
               className="input-field mt-3 min-h-[240px] w-full resize-y font-mono text-xs"

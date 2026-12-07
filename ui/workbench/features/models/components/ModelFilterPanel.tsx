@@ -64,12 +64,7 @@ export function ModelFilterPanel({ vm }: { vm: ModelsPageVm }) {
         </div>
       </div>
       <div className="mt-4">
-        <input
-          className="input-field w-full max-w-md"
-          placeholder="搜索模型名称或编码"
-          value={vm.search}
-          onChange={(e) => vm.setSearch(e.target.value)}
-        />
+        <input className="input-field w-full max-w-md" placeholder="搜索模型名称或编码" value={vm.search} onChange={(e) => vm.setSearch(e.target.value)} />
       </div>
     </section>
   );

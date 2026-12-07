@@ -13,7 +13,10 @@ export function useHooksList() {
   const meta = useHookMeta(ready);
   const [search, setSearch] = useState("");
 
-  const list = usePagedList(useCallback((p, s) => api.listHooks(p, s), []), { enabled: ready });
+  const list = usePagedList(
+    useCallback((p, s) => api.listHooks(p, s), []),
+    { enabled: ready },
+  );
 
   const filtered = useMemo(() => filterBySearch(list.items, search, (h) => `${h.name} ${h.hook_type}`), [list.items, search]);
 

@@ -5,43 +5,20 @@ import type { AgentFormStepActions } from "@/features/agents/hooks/use-agent-for
 import { agentFormStepWidth, type AgentFormStepContentProps } from "@/features/agents/components/AgentFormStepContent";
 import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
 
-type Props = Pick<
-  AgentFormStepContentProps,
-  "form" | "setForm" | "flows" | "skills" | "mcps" | "toolCatalog" | "onOpenFlowCanvas" | "designMode"
-> & {
+type Props = Pick<AgentFormStepContentProps, "form" | "setForm" | "flows" | "skills" | "mcps" | "toolCatalog" | "onOpenFlowCanvas" | "designMode"> & {
   actions: AgentFormStepActions;
 };
 
-function SectionCard({
-  title,
-  hint,
-  count,
-  accent,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  count?: number;
-  accent?: boolean;
-  children: ReactNode;
-}) {
+function SectionCard({ title, hint, count, accent, children }: { title: string; hint?: string; count?: number; accent?: boolean; children: ReactNode }) {
   return (
-    <section
-      className={
-        accent
-          ? "rounded-xl border border-brand/25 bg-brand-light/25 p-4"
-          : "rounded-xl border border-line-soft bg-surface p-4"
-      }
-    >
+    <section className={accent ? "rounded-xl border border-brand/25 bg-brand-light/25 p-4" : "rounded-xl border border-line-soft bg-surface p-4"}>
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 className="text-sm font-medium text-ink">{title}</h4>
           {hint ? <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{hint}</p> : null}
         </div>
         {typeof count === "number" ? (
-          <span className="shrink-0 rounded-md bg-surface-muted px-2 py-0.5 text-[11px] tabular-nums text-ink-muted">
-            已选 {count}
-          </span>
+          <span className="shrink-0 rounded-md bg-surface-muted px-2 py-0.5 text-[11px] tabular-nums text-ink-muted">已选 {count}</span>
         ) : null}
       </header>
       {children}
@@ -110,26 +87,13 @@ function ToggleRow({
   );
 }
 
-export function AgentFormStepCapabilitiesSection({
-  form,
-  setForm,
-  flows,
-  skills,
-  mcps,
-  toolCatalog,
-  onOpenFlowCanvas,
-  designMode,
-  actions,
-}: Props) {
+export function AgentFormStepCapabilitiesSection({ form, setForm, flows, skills, mcps, toolCatalog, onOpenFlowCanvas, designMode, actions }: Props) {
   const { imageGenModels, videoGenModels, toggleToolSlug } = actions;
 
   return (
     <div className={`mx-auto ${agentFormStepWidth(designMode)} space-y-4`}>
       <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard
-          title="编排流程"
-          hint="绑定已发布画布后，对话经 LangGraph 执行（并行 / 条件分支）。留空则走直连、RAG 或子智能体。"
-        >
+        <SectionCard title="编排流程" hint="绑定已发布画布后，对话经 LangGraph 执行（并行 / 条件分支）。留空则走直连、RAG 或子智能体。">
           <div className="flex gap-2">
             <select
               className="input-field min-w-0 flex-1"
@@ -149,9 +113,7 @@ export function AgentFormStepCapabilitiesSection({
               </button>
             ) : null}
           </div>
-          {form.published_flow_id && form.sub_agents.length === 0 ? (
-            <p className="mt-2 text-xs text-brand">已绑定流程：本轮对话将优先走画布执行。</p>
-          ) : null}
+          {form.published_flow_id && form.sub_agents.length === 0 ? <p className="mt-2 text-xs text-brand">已绑定流程：本轮对话将优先走画布执行。</p> : null}
         </SectionCard>
 
         <SectionCard

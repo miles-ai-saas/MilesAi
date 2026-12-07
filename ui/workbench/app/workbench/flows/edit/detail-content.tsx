@@ -3,13 +3,7 @@
 /** 流程画布编辑（链路 §6）：graph、属性面板、调试运行。 */
 
 import dynamic from "next/dynamic";
-import {
-  FlowEditHeader,
-  FlowMetaDialog,
-  FlowRunPanel,
-  FlowVersionHistoryDialog,
-  useFlowEditPage,
-} from "@/features/flows";
+import { FlowEditHeader, FlowMetaDialog, FlowRunPanel, FlowVersionHistoryDialog, useFlowEditPage } from "@/features/flows";
 
 const FlowCanvas = dynamic(() => import("@/features/flows/components/FlowCanvas").then((m) => m.FlowCanvas), { ssr: false });
 
