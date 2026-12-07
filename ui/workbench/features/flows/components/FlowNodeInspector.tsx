@@ -5,21 +5,17 @@
 import type { Node } from "@xyflow/react";
 import {
   ConditionBranchInspectorForm,
-  ImageGenerateInspectorForm,
   KnowledgeSearchInspectorForm,
   LLMCallInspectorForm,
   ParallelJoinInspectorForm,
-  PlatformToolInspectorForm,
   PromptTemplateInspectorForm,
-  RelevanceGradeInspectorForm,
   StaticResponseInspectorForm,
-  SubFlowInspectorForm,
   TextInputInspectorForm,
   TextOutputInspectorForm,
-  VideoGenerateInspectorForm,
-  makeLabelField,
-  type InspectorFormContext,
 } from "@/features/flows/components/FlowInspectorNodeForms";
+import { ImageGenerateInspectorForm, RelevanceGradeInspectorForm, VideoGenerateInspectorForm } from "@/features/flows/components/FlowInspectorGenerativeForms";
+import { makeLabelField, type InspectorFormContext } from "@/features/flows/components/FlowInspectorShared";
+import { PlatformToolInspectorForm, SubFlowInspectorForm } from "@/features/flows/components/FlowInspectorToolForms";
 import type { NodeType } from "@/features/flows/lib/flow-nodes";
 import type { KnowledgeBase, ModelConfig, PromptTemplate, ToolCatalogItem } from "@/lib/types";
 
@@ -33,15 +29,7 @@ interface FlowNodeInspectorProps {
   onChange: (nodeId: string, patch: Record<string, unknown>) => void;
 }
 
-function InspectorForm({
-  node,
-  kbs,
-  models,
-  prompts,
-  toolCatalog,
-  currentFlowId,
-  onChange,
-}: FlowNodeInspectorProps & { node: Node }) {
+function InspectorForm({ node, kbs, models, prompts, toolCatalog, currentFlowId, onChange }: FlowNodeInspectorProps & { node: Node }) {
   const type = node.type as NodeType;
   const data = node.data as Record<string, unknown>;
   const patch = (p: Record<string, unknown>) => onChange(node.id, p);
