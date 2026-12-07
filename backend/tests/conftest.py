@@ -12,6 +12,11 @@ from httpx import ASGITransport, AsyncClient
 # LiteLLM 在 import 时会尝试预加载 AWS Bedrock/SageMaker schema；未装 botocore 时会打 WARNING。
 os.environ.setdefault("LITELLM_LOG", "ERROR")
 
+# 测试进程固定强密钥：仓库根 .env 默认 DEBUG=false（模拟部署），若沿用 .env.example 的
+# 占位 SECRET_KEY，miles_core.config 的启动校验会直接拒绝，全量用例都会在 import 阶段失败。
+# 校验逻辑本身由 tests/miles_core/test_settings_secret_key.py 用构造参数单独覆盖。
+os.environ["SECRET_KEY"] = "pytest-only-secret-key-0123456789abcdef0123456789abcdef"
+
 from miles_core.deps import get_tenant_context
 from miles_core.infra.db import get_db
 from miles_core.tenant import TenantContext

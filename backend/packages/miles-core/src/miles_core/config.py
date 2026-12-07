@@ -4,6 +4,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/.env（本地开发）优先，其次项目根 .env（Docker Compose）
@@ -13,6 +14,20 @@ _ENV_FILES = (
     _PROJECT_ROOT / ".env",
     _BACKEND_DIR / ".env",
 )
+
+#: 生产环境若仍使用这些占位值，视同未配置密钥（``.env.example`` 的默认值必须一并拦住）。
+_WEAK_SECRET_KEYS = frozenset(
+    {
+        "change-me",
+        "changeme",
+        "change_me",
+        "secret",
+        "secret-key",
+        "change-me-in-production-use-openssl-rand-hex-32",
+    }
+)
+_MIN_SECRET_KEY_LENGTH = 32
+_PRODUCTION_ENVS = frozenset({"production", "prod"})
 
 
 # 从环境变量 / ``.env`` 加载的全局配置；经 ``get_settings`` 缓存为单例。
@@ -206,6 +221,26 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         """CORS 白名单：按逗号拆分并去除空白项。"""
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @model_validator(mode="after")
+    def _require_strong_secret_key(self) -> "Settings":
+        """生产环境拒绝弱 / 占位 ``SECRET_KEY``：宁可启动失败，也不带病上线。
+
+        JWT（含运营后台令牌）与敏感字段加密都从 ``secret_key`` 派生；漏配或沿用
+        ``.env.example`` 的占位值等于把签名密钥公开，攻击者可自行签发任意身份。
+        开发 / 测试（``debug=True`` 且非生产）保持宽松，避免本地与 CI 被迫配置。
+        """
+        env = (self.app_env or "").strip().lower()
+        if self.debug and env not in _PRODUCTION_ENVS:
+            return self
+        key = (self.secret_key or "").strip()
+        if key.lower() not in _WEAK_SECRET_KEYS and len(key) >= _MIN_SECRET_KEY_LENGTH:
+            return self
+        raise ValueError(
+            "SECRET_KEY 不安全：APP_ENV=production 或 DEBUG=false 时必须配置至少 "
+            f"{_MIN_SECRET_KEY_LENGTH} 字符的随机密钥（如 `openssl rand -hex 32`），"
+            "且不得沿用 .env.example 的占位值，否则 JWT 可被伪造。"
+        )
 
     @property
     def APP_DESCRIPTION(self) -> str:
