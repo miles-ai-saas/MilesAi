@@ -21,6 +21,7 @@ VENV := $(BACKEND)/.venv
 PY ?= $(shell if [ -x "$(VENV)/bin/python" ]; then echo "$(VENV)/bin/python"; else echo python3; fi)
 RUFF ?= $(shell if [ -x "$(VENV)/bin/ruff" ]; then echo "$(VENV)/bin/ruff"; else echo ruff; fi)
 IMPORTLINT ?= $(shell if [ -x "$(VENV)/bin/lint-imports" ]; then echo "$(VENV)/bin/lint-imports"; else echo lint-imports; fi)
+MYPY ?= $(shell if [ -x "$(VENV)/bin/mypy" ]; then echo "$(VENV)/bin/mypy"; else echo mypy; fi)
 
 COMPOSE ?= docker compose
 # 中间件与业务应用分属两套 Compose 文件（见 README「快速启动」）
@@ -44,7 +45,7 @@ endef
 	up up-dev down ps logs restart \
 	init-db migrate seed verify-db \
 	serve worker beat \
-	lint lint-backend lint-ui format format-check format-check-backend format-check-ui \
+	lint lint-backend lint-ui types-check-backend types-check-ui format format-check format-check-backend format-check-ui check-ui-lines \
 	test test-backend test-ui openapi-check openapi-write openapi-export check check-ui layers-check check-line-limit \
 	ui-dev ui-dev-admin ui-build ui-install \
 	build-api build-worker build-mcp-runner build-all \
@@ -150,11 +151,17 @@ format-check-backend: ## 校验后端格式（ruff format --check）
 layers-check: ## 校验包分层契约（import-linter）
 	cd $(BACKEND) && $(IMPORTLINT)
 
+types-check-backend: ## 后端类型门禁（mypy：参数个数/名称/重载/漏 await）
+	cd $(BACKEND) && $(MYPY) packages
+
 check-line-limit: ## 校验 packages/*/src 单文件不超过 500 行
 	cd $(BACKEND) && $(PY) tools/check_src_line_limit.py
 
 format-check-ui: ## 校验前端格式（prettier --check）
 	cd $(ROOT)/ui && npm run format:check
+
+check-ui-lines: ## 校验 ui 各端业务源文件不超过 500 行
+	cd $(ROOT)/ui && npm run check:lines
 
 format-check: format-check-backend format-check-ui ## 校验后端 + 前端格式
 
@@ -163,6 +170,10 @@ test-backend: ## 运行后端 pytest
 
 test-ui: ## 运行工作台前端单测（vitest）
 	cd $(ROOT)/ui/workbench && npm run test
+
+types-check-ui: ## 前端类型检查（tsc --noEmit，workbench + admin）
+	cd $(ROOT)/ui/workbench && npx tsc --noEmit
+	cd $(ROOT)/ui/admin && npx tsc --noEmit
 
 test: test-backend ## 运行后端测试（前端单测用 test-ui）
 
@@ -175,9 +186,9 @@ openapi-write: ## 重写 OpenAPI 快照（改路由/Schema 后执行并提交）
 openapi-export: ## 导出 OpenAPI 到 OUT=（默认 /tmp/milesai-openapi.json；离线交付）
 	cd $(BACKEND) && $(PY) -m miles_server.scripts.export_openapi --out "$(or $(OUT),/tmp/milesai-openapi.json)"
 
-check: lint-backend format-check-backend layers-check check-line-limit openapi-check test-backend ## 复刻 CI 后端 job 的质量门禁
+check: lint-backend format-check-backend layers-check types-check-backend check-line-limit openapi-check test-backend ## 复刻 CI 后端 job 的质量门禁
 
-check-ui: lint-ui format-check-ui ## 复刻 CI 前端 job 的质量门禁（需已安装依赖）
+check-ui: lint-ui types-check-ui format-check-ui test-ui check-ui-lines ## 复刻 CI 前端 job 的质量门禁（不含 build，build 仅在 CI 跑）
 
 ##@ 前端
 

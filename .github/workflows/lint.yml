@@ -25,6 +25,8 @@ jobs:
         run: uv run --all-packages --group dev ruff check .
       - name: Package layering guard（import-linter）
         run: uv run --all-packages --group dev lint-imports
+      - name: Type guard（mypy：参数个数/名称/重载/漏 await）
+        run: uv run --all-packages --group dev mypy packages
       - name: Source file line limit（≥500 禁止合入）
         run: uv run --all-packages --group dev python tools/check_src_line_limit.py
       - name: OpenAPI snapshot check
@@ -55,6 +57,14 @@ jobs:
         run: npm run lint
       - name: TypeScript
         run: npx tsc --noEmit
+      - name: Unit tests (vitest)
+        run: npm run test
+      - name: Build（静态导出，需构建期环境变量）
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+          NEXT_PUBLIC_ADMIN_API_URL: http://localhost:8001
+          NEXT_PUBLIC_AGENT_CHAT_WS: ws://localhost:8000
+        run: npm run build
 
   admin:
     runs-on: ubuntu-latest
@@ -79,3 +89,18 @@ jobs:
         run: npm run lint
       - name: TypeScript
         run: npx tsc --noEmit
+      - name: Build（静态导出，需构建期环境变量）
+        env:
+          NEXT_PUBLIC_ADMIN_API_URL: http://localhost:8001
+        run: npm run build
+
+  frontend-line-limit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      # 纯 Node 脚本，无第三方依赖，故不必 npm ci。
+      - name: Source file line limit（≥500 禁止合入）
+        run: node ui/scripts/check-src-line-limit.mjs

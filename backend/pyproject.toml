@@ -13,6 +13,7 @@ dev = [
     "pytest-asyncio>=0.24.0",
     "ruff==0.15.13",
     "import-linter>=2.0",
+    "mypy>=1.11",
     # 测试直接 import（真实取消作用域用例）；此前只靠 fastapi→starlette→anyio 的传递依赖，
     # 上游一改就会在别处莫名 ImportError，故显式声明。
     "anyio>=4",
@@ -107,3 +108,47 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 # 允许 ``from tests.…`` 跨用例复用测试辅助（如 a2a push ↔ server_card）。
 pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.12"
+# 工作区各包源码根，便于 mypy 解析跨包 import（不依赖是否已 pip install）。
+mypy_path = [
+    "packages/miles-common/src",
+    "packages/miles-core/src",
+    "packages/miles-exec/src",
+    "packages/miles-integrations/src",
+    "packages/miles-ai/src",
+    "packages/miles-portal/src",
+    "packages/miles-openapi/src",
+    "packages/miles-admin/src",
+    "packages/miles-server/src",
+    "packages/miles-worker/src",
+    "packages/miles-runner/src",
+]
+# 渐进式接入：只对被检查文件报错，依赖包仍参与签名解析但不产生噪音。
+follow_imports = "silent"
+ignore_missing_imports = true
+# 关键开关：即使函数本身缺注解，也要检查函数体内的调用（arity 错配多藏于此）。
+check_untyped_defs = true
+# pydantic 插件让 DTO 的默认值/别名被正确识别，避免把合法构造报成缺参。
+plugins = ["pydantic.mypy"]
+# 分阶段接入：当前只做「调用契约」门禁（参数个数/名称/重载/未知属性）。
+# attr-defined 主要来自 mixin 假设 self.db 的结构性缺口，arg-type/assignment 等
+# 属存量类型流问题，待后续批次逐个收口，此处显式关闭以免门禁失效。
+disable_error_code = [
+    "attr-defined",
+    "union-attr",
+    "arg-type",
+    "assignment",
+    "misc",
+    "var-annotated",
+    "return-value",
+    "operator",
+    "valid-type",
+    "dict-item",
+    "list-item",
+]
+warn_unused_ignores = false
+warn_redundant_casts = false
+show_error_codes = true
+pretty = true
