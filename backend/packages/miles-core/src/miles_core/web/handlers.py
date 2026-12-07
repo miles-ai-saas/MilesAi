@@ -81,6 +81,11 @@ def _public_message(exc: Exception) -> str:
     return "服务器内部错误"
 
 
+def public_error_message(exc: Exception) -> str:
+    """对外错误文案（供中间件等无 Request 上下文处复用，语义同 ``_public_message``）。"""
+    return _public_message(exc)
+
+
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     """Pydantic 校验失败：取首条错误格式化为 422 响应。"""
     detail = _format_validation_message(exc)

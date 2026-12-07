@@ -16,15 +16,23 @@ from miles_core.infra.db.async_session import (
     run_worker_db_coro,
 )
 from miles_core.infra.db.base import Base
+from miles_core.infra.db.request_session import (
+    bind_request_session,
+    current_request_session,
+    reset_request_session,
+)
 
 __all__ = [
     "AsyncSessionLocal",
     "Base",
     "SyncSessionLocal",
+    "bind_request_session",
+    "current_request_session",
     "dispose_loop_engines",
     "get_db",
     "get_engine",
     "get_sync_db",
+    "reset_request_session",
     "run_worker_db_coro",
     "sync_engine",
 ]

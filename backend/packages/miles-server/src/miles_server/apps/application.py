@@ -10,6 +10,7 @@ from miles_core.config import get_settings
 from miles_core.logging import setup_logging
 from miles_core.web.handlers import exception_handlers
 from miles_core.web.middlewares import register_http_middlewares
+from miles_core.web.middlewares.commit import CommitBeforeResponseMiddleware
 from miles_openapi.registration import register_open
 from miles_portal.registration import register_portal
 from miles_server.apps.migrate import run_migrations
@@ -68,6 +69,9 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Trace-Id"],
     )
+    # 写请求的事务提交点前移到「响应发出之前」：提交失败返回 500，而不是静默 200。
+    # 必须挂在 CORS 之后（更内层），才能继承其补的 CORS 头；又要在访问日志/trace 之内。
+    app.add_middleware(CommitBeforeResponseMiddleware)
     register_http_middlewares(app)
 
     register_open(app)

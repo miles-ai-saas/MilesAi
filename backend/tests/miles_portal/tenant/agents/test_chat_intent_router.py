@@ -23,7 +23,7 @@ def test_parse_chat_intent_from_json():
 
 
 def test_parse_chat_intent_fenced_and_invalid():
-    intent, _ = parse_chat_intent("```json\n{\"intent\":\"tools\"}\n```")
+    intent, _ = parse_chat_intent('```json\n{"intent":"tools"}\n```')
     assert intent == "tools"
     assert parse_chat_intent("not-json")[0] == "auto"
     assert parse_chat_intent('{"intent":"evil"}')[0] == "auto"

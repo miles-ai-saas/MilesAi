@@ -18,6 +18,7 @@ from weakref import WeakKeyDictionary
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from miles_core.config import Settings, get_settings
+from miles_core.infra.db.request_session import current_request_session
 
 settings = get_settings()
 
@@ -110,7 +111,21 @@ def run_worker_db_coro(coro: Coroutine[Any, Any, Any]) -> Any:
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    """请求级会话：正常结束自动 commit，异常 rollback。"""
+    """请求级会话：写请求由 ``CommitBeforeResponseMiddleware`` 持有并在响应前提交。
+
+    FastAPI ≥0.106 中 ``yield`` 之后的收尾代码在**响应发出之后**执行，若仍在此提交，
+    提交失败会变成「客户端拿到 200、库里没写入」。故有绑定时**只交出会话**、不提交；
+    无绑定（直接调用、非 HTTP 作用域、测试覆盖依赖）时回落到旧的本地会话语义。
+    """
+    bound = current_request_session()
+    if bound is not None:
+        try:
+            yield bound
+        except Exception:
+            # 与未绑定路径一致：handler 抛错即回滚，中间件随后因无事务而跳过提交
+            await bound.rollback()
+            raise
+        return
     async with AsyncSessionLocal() as session:
         try:
             yield session
