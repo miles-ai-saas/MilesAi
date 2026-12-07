@@ -1,9 +1,14 @@
 """核心 ORM 聚合导出（Alembic / FastAPI 启动时加载）。
 
-租户域表（``tenant/*/models``）不在此 re-export，避免循环引用；
-统一由 ``miles_server.registry.load_all_models`` 导入（顺序无关）。
+ORM 定义统一落在本包 ``miles_core.models.<域>``；租户域 ``miles_portal.tenant.*.models``
+只保留 re-export shim，不再持有表定义（由 ``tests/test_orm_placement.py`` 守住）。
 
-域目录：platform / kb / flow / model / media / meta / task / storage / agent / marketplace / risk。
+本 ``__init__`` 不是完整清单：``a2a`` / ``audit_log`` / ``compliance`` / ``hook`` / ``mcp``
+/ ``prompt`` / ``skill`` / ``tool`` 等域未在此聚合导出，统一由
+``miles_server.registry.load_all_models`` 导入（顺序无关，避免循环引用）。
+
+域目录：platform / kb / flow / model / media / meta / task / storage / agent / marketplace
+/ risk / a2a / audit_log / compliance / hook / mcp / prompt / skill / tool。
 """
 
 from miles_core.models.agent import (
