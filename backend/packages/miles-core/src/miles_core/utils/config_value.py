@@ -30,7 +30,7 @@ def system_config_int(raw: object, *, default: int, minimum: int = 1) -> int:
     if isinstance(raw, dict) and "value" in raw:
         raw = raw["value"]
     try:
-        return max(minimum, int(raw))
+        return max(minimum, int(raw))  # type: ignore[call-overload]  # raw 为配置原值（object），非法值由下方 except 兜底
     except (TypeError, ValueError):
         logger.warning("system_config 值无法解析为整数，已回落默认值 %s: %r", default, raw)
         return default

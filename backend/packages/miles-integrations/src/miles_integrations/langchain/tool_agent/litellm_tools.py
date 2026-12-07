@@ -27,7 +27,9 @@ def _tools_to_openai_schema(tools: list) -> list[dict]:
     """StructuredTool → LiteLLM/OpenAI ``tools`` 数组（name、description、parameters JSON Schema）。"""
     schemas: list[dict] = []
     for t in tools:
-        schema = {"type": "function", "function": {"name": t.name, "description": t.description or t.name}}
+        # 显式标注：字面量里 function 是嵌套 dict，不标注会被推断成 Collection[str]，
+        # 后续 ``schema["function"]["parameters"] = …`` 就成了对集合做下标赋值。
+        schema: dict[str, Any] = {"type": "function", "function": {"name": t.name, "description": t.description or t.name}}
         if t.args_schema:
             schema["function"]["parameters"] = t.args_schema.model_json_schema()
         else:

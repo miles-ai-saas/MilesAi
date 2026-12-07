@@ -58,7 +58,7 @@ def resolve_image_n(llm_n: object | None, *, fallback: int = 1) -> int:
             pass
     try:
         if llm_n is not None:
-            return min(max(int(llm_n), 1), 4)
+            return min(max(int(llm_n), 1), 4)  # type: ignore[call-overload]  # llm_n 由调用方透传，类型不可控
     except (TypeError, ValueError):
         # 静默可接受：LLM 传入值不可控；非法即回退 fallback。
         pass

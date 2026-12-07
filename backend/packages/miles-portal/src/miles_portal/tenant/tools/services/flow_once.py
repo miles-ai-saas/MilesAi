@@ -37,7 +37,7 @@ _depth: ContextVar[int] = ContextVar("run_flow_once_depth", default=0)
 def _resolve_timeout(raw: object) -> int:
     """解析并夹取超时；非法值回退默认，上限 ``MAX_TIMEOUT_SEC``。"""
     try:
-        value = int(raw)  # type: ignore[arg-type]
+        value = int(raw)  # type: ignore[call-overload]
     except (TypeError, ValueError):
         return DEFAULT_TIMEOUT_SEC
     return max(1, min(value, MAX_TIMEOUT_SEC))

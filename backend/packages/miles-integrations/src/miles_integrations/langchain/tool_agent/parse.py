@@ -134,6 +134,10 @@ def _parse_as_python_kwargs(params_text: str) -> dict[str, Any] | None:
         return None
     result: dict[str, Any] = {}
     for kw in call.keywords:
+        if kw.arg is None:
+            # ``f(**mapping)`` 的关键字名为 None，无法静态展开；跳过而不是把 None 写成键。
+            # 静默可接受：工具调用实参由 LLM 生成，``**`` 展开属非法形态，交给后续校验。
+            continue
         try:
             result[kw.arg] = ast.literal_eval(kw.value)
         except (ValueError, TypeError):

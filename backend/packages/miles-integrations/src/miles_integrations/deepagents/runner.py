@@ -223,7 +223,9 @@ async def run_deepagents_chat(
         messages = await _run_deepagents_astream(agent, query=body.query, config=config, on_delta=on_delta)
     else:
         result = await agent.ainvoke(
-            {"messages": [HumanMessage(content=body.query)]},
+            # deepagents 的状态是 ``{"messages": [...]}``，但 LangGraph 的 ``ainvoke`` 重载
+            # 按自己的 ``_InputAgentState`` 收窄入参；两者运行期兼容，故只对这条重载判定豁免。
+            {"messages": [HumanMessage(content=body.query)]},  # type: ignore[call-overload]
             config=config,
         )
         messages = result.get("messages") or []

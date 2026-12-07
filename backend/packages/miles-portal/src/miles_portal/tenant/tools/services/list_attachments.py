@@ -38,7 +38,7 @@ def _parse_uuid(raw: object, *, field: str) -> UUID:
 
 def _clamp_page(raw: object, *, default: int = 1) -> int:
     try:
-        value = int(raw)  # type: ignore[arg-type]
+        value = int(raw)  # type: ignore[call-overload]
     except (TypeError, ValueError):
         return default
     return max(1, value)
@@ -46,7 +46,7 @@ def _clamp_page(raw: object, *, default: int = 1) -> int:
 
 def _clamp_size(raw: object) -> int:
     try:
-        value = int(raw)  # type: ignore[arg-type]
+        value = int(raw)  # type: ignore[call-overload]
     except (TypeError, ValueError):
         return DEFAULT_PAGE_SIZE
     return max(1, min(value, MAX_PAGE_SIZE))

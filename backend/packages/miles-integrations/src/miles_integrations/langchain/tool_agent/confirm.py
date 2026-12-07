@@ -206,11 +206,11 @@ async def _recover_from_tool_simulation(
                     }
                 )
                 return None
-            exec_artifacts = artifacts_from_tool_output(output) if isinstance(output, dict) else []
-            exec_jobs: list[dict] = []
+            fallback_artifacts = artifacts_from_tool_output(output) if isinstance(output, dict) else []
+            fallback_jobs: list[dict] = []
             exec_message = str(output.get("message") if isinstance(output, dict) else output) or "已开始生成图片"
             if isinstance(output, dict) and output.get("status") == "pending":
-                exec_jobs.append(_pending_job_entry(output.get("generative_job_id", ""), output.get("kind", "image")))
+                fallback_jobs.append(_pending_job_entry(output.get("generative_job_id", ""), output.get("kind", "image")))
             steps.append(
                 {
                     "type": "tool_simulation_intent_fallback",
@@ -222,8 +222,8 @@ async def _recover_from_tool_simulation(
             return ChatResponse(
                 answer=exec_message,
                 steps=steps,
-                artifacts=exec_artifacts,
-                generative_jobs=exec_jobs,
+                artifacts=fallback_artifacts,
+                generative_jobs=fallback_jobs,
             )
 
     # 其他提取失败：回退到纠正提示重试

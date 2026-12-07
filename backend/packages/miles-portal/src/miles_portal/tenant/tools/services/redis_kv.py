@@ -53,7 +53,7 @@ def _parse_ttl(raw: object) -> int | None:
     if raw is None or raw == "":
         return None
     try:
-        ttl = int(raw)  # type: ignore[arg-type]
+        ttl = int(raw)  # type: ignore[call-overload]
     except (TypeError, ValueError) as exc:
         raise BadRequestError("ttl_sec 须为整数") from exc
     if ttl < MIN_TTL_SEC or ttl > MAX_TTL_SEC:

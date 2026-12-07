@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import httpx
 
 from miles_common.exceptions import AppError, BadRequestError
@@ -39,7 +41,7 @@ async def generate_dashscope_t2i(
     if reference_image_data_url:
         # wanx-v1 等：垫图 ref_image（URL 或 data URL）
         input_body["ref_image"] = reference_image_data_url
-    body = {
+    body: dict[str, Any] = {
         "model": wan_model,
         "input": input_body,
         "parameters": {

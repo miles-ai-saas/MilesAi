@@ -17,13 +17,6 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
 
-    from typing import TYPE_CHECKING
-
-    # 类型注解，用于 IDE 提示
-    if TYPE_CHECKING:
-        created_at: datetime
-        updated_at: datetime
-
 
 class AuditTimestampMixin:
     """仅 created_at / updated_at，供审计与 append-only 日志表（无软删）。"""
@@ -31,19 +24,8 @@ class AuditTimestampMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-    from typing import TYPE_CHECKING
-
-    if TYPE_CHECKING:
-        created_at: datetime
-        updated_at: datetime
-
 
 class UUIDPrimaryKeyMixin:
     """主键默认 UUIDv7（时间有序，见 miles_common.idgen）。"""
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=generate_uuid)
-    from typing import TYPE_CHECKING
-
-    # 类型注解，用于 IDE 提示
-    if TYPE_CHECKING:
-        id: UUID
