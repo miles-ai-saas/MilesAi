@@ -86,7 +86,7 @@ description: 通过技能你可以获取当前时间
 
 ### 3.1 表 `skl_skill_packages`
 
-模型：`backend/packages/miles-portal/src/miles_portal/tenant/skills/models.py`  
+模型：`backend/packages/miles-core/src/miles_core/models/skill/models.py`  
 迁移：表结构由 ORM 定义，唯一 Alembic 文件 `alembic/versions/001_initial_schema.py`（`create_all`）。
 
 | 字段 | 类型 | 说明 |

@@ -99,7 +99,7 @@ FlowService.run
 ## 6. 后端文件清单
 
 ```
-backend/packages/miles-portal/src/miles_portal/tenant/compliance/models.py
+backend/packages/miles-core/src/miles_core/models/compliance/models.py
 backend/packages/miles-portal/src/miles_portal/tenant/compliance/views/compliance.py
 backend/packages/miles-portal/src/miles_portal/tenant/compliance/services/compliance/
 backend/packages/miles-portal/src/miles_portal/tenant/compliance/services/word_resolve.py

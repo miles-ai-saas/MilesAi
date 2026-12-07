@@ -143,7 +143,7 @@ ui/workbench/app/workbench/hooks/page.tsx
 ## 7. 后端文件清单
 
 ```
-backend/packages/miles-portal/src/miles_portal/tenant/hooks/models.py
+backend/packages/miles-core/src/miles_core/models/hook/models.py
 backend/packages/miles-portal/src/miles_portal/tenant/hooks/views/hooks.py
 backend/packages/miles-portal/src/miles_portal/tenant/hooks/services/runner.py
 backend/packages/miles-portal/src/miles_portal/tenant/hooks/services/executor/

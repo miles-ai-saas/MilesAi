@@ -164,7 +164,7 @@ Task：`message/send` 产生生成任务时回 `Task`（`id` 即平台 job id，
 ## 6. 后端文件清单
 
 ```
-backend/packages/miles-portal/src/miles_portal/tenant/a2a/models.py
+backend/packages/miles-core/src/miles_core/models/a2a/models.py
 backend/packages/miles-portal/src/miles_portal/tenant/a2a/views/peers.py
 backend/packages/miles-portal/src/miles_portal/tenant/a2a/card_client.py
 backend/packages/miles-portal/src/miles_portal/tenant/a2a/server.py           # 对外 Card / JSON-RPC 纯逻辑

@@ -404,7 +404,7 @@ embedding / rerank 的 `invoke_mode` 与 `extra` 字段对照见 **[model-config
 
 | 模块 | 路径 |
 |------|------|
-| ORM | `backend/packages/miles-portal/src/miles_portal/tenant/hooks/models.py` |
+| ORM | `backend/packages/miles-core/src/miles_core/models/hook/models.py` |
 | CRUD | `backend/packages/miles-portal/src/miles_portal/tenant/hooks/services/hook.py` |
 | 执行 | `backend/packages/miles-portal/src/miles_portal/tenant/hooks/services/executor/`（`service.py` 门面 · `http.py`/`python.py` · `log.py`） |
 | 门面 | `backend/packages/miles-portal/src/miles_portal/tenant/hooks/services/runner.py` |

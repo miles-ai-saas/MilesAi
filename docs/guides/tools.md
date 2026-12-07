@@ -46,7 +46,7 @@ MilesAI **工具模块**管理租户可用的**平台内置工具**（含 **L2 �
 
 ## 2. 数据模型
 
-表：`tool_tools`（`backend/packages/miles-portal/src/miles_portal/tenant/tools/models.py`）
+表：`tool_tools`（`backend/packages/miles-core/src/miles_core/models/tool/models.py`）
 
 | 字段 | 说明 |
 |------|------|

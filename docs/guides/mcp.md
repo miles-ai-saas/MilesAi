@@ -20,7 +20,7 @@ Model Context Protocol（MCP）在 MilesAI 中用于**注册远程工具服务**
 
 ## 2. 数据模型
 
-表：`tool_mcp_services`（`backend/packages/miles-portal/src/miles_portal/tenant/mcp/models.py`）
+表：`tool_mcp_services`（`backend/packages/miles-core/src/miles_core/models/mcp/models.py`）
 
 | 字段 | 说明 |
 |------|------|
@@ -137,7 +137,7 @@ POST /mcp/{id}/sync | .../invoke
 | 模块 | 路径 | 说明 |
 |------|------|------|
 | 包说明 | `backend/packages/miles-portal/src/miles_portal/tenant/mcp/__init__.py` | 分层 |
-| 模型 | `backend/packages/miles-portal/src/miles_portal/tenant/mcp/models.py` | `tool_mcp_services` |
+| 模型 | `backend/packages/miles-core/src/miles_core/models/mcp/models.py` | `tool_mcp_services` |
 | JSON-RPC 客户端 | `backend/packages/miles-portal/src/miles_portal/tenant/mcp/client.py` | **降级链入口** `mcp_json_rpc` |
 | Legacy / Streamable SSE | `backend/packages/miles-portal/src/miles_portal/tenant/mcp/sse_transport.py` | 长连接与 Streamable POST |
 | JSON-RPC 解析 | `backend/packages/miles-exec/src/miles_exec/mcp/rpc.py` | `parse_jsonrpc_result` |

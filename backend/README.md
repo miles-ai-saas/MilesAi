@@ -132,7 +132,7 @@ tenant/tools/
 - Hook Event `schema_version`（`hooks/events.SCHEMA_VERSION`）与 `GET */meta` 的 `META_SCHEMA_VERSION` 为两套契约，见 [docs/guides/hooks.md](../docs/guides/hooks.md) §9.1。
 - embedding/rerank 的 `extra` 键对照见 [docs/guides/model-config-extra.md](../docs/guides/model-config-extra.md)。
 
-共享 ORM 放在 `miles_core/models/`；租户子域表在 `miles_portal/tenant/*/models.py`；运营表在 `miles_admin/models/`（按域拆分文件）。**表名与索引在各模型文件的 `__tablename__` / `__table_args__` 中定义**（无集中式 `tables.py`）。
+ORM 一律放 `miles_core/models/`（按域分目录）；运营表在 `miles_admin/models/`。`miles_portal/tenant/*/models.py` 只是 re-export shim，**不得再写表定义**（`tests/test_orm_placement.py` 守住）。**表名与索引在各模型文件的 `__tablename__` / `__table_args__` 中定义**（无集中式 `tables.py`）。
 
 **表名域前缀**：
 

@@ -210,7 +210,7 @@ ui/workbench/components/marketplace/marketplace-manifest.ts
 ## 6. 后端文件清单
 
 ```
-backend/packages/miles-portal/src/miles_portal/tenant/marketplace/models.py
+backend/packages/miles-core/src/miles_core/models/marketplace/models.py
 backend/packages/miles-portal/src/miles_portal/tenant/marketplace/views/marketplace.py
 backend/packages/miles-portal/src/miles_portal/tenant/marketplace/services/marketplace/
     catalog.py      # 浏览、列表、详情
