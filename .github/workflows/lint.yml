@@ -59,6 +59,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Unit tests (vitest)
         run: npm run test
+      - name: Prettier check（ui-shared：HTTP 客户端与登录态机制所在）
+        run: npm run format:check -- ../shared
       - name: Build（静态导出，需构建期环境变量）
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8000

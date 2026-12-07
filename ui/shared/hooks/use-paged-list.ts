@@ -15,10 +15,7 @@ function defaultGetErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export function usePagedList<T>(
-  fetcher: (page: number, size: number) => Promise<PageResult<T>>,
-  options?: UsePagedListOptions,
-) {
+export function usePagedList<T>(fetcher: (page: number, size: number) => Promise<PageResult<T>>, options?: UsePagedListOptions) {
   const enabled = options?.enabled ?? true;
   const resetKey = options?.resetKey ?? "";
   const getErrorMessage = options?.getErrorMessage ?? defaultGetErrorMessage;

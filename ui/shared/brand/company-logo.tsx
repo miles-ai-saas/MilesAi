@@ -7,10 +7,7 @@ export const COMPANY_TAGLINE = "#C9A88E";
 export type CompanyLogoVariant = "full" | "compact" | "mark";
 export type CompanyLogoSize = "sm" | "md" | "lg";
 
-const SIZE: Record<
-  CompanyLogoSize,
-  { width: number; height: number; title: number; tag: number; gap: number }
-> = {
+const SIZE: Record<CompanyLogoSize, { width: number; height: number; title: number; tag: number; gap: number }> = {
   sm: { width: 108, height: 34, title: 22, tag: 7, gap: 4 },
   md: { width: 148, height: 46, title: 30, tag: 8, gap: 5 },
   lg: { width: 220, height: 68, title: 44, tag: 10, gap: 6 },
@@ -22,17 +19,7 @@ type Props = SVGProps<SVGSVGElement> & {
   showTagline?: boolean;
 };
 
-function LogoText({
-  titleSize,
-  tagSize,
-  gap,
-  showTagline,
-}: {
-  titleSize: number;
-  tagSize: number;
-  gap: number;
-  showTagline: boolean;
-}) {
+function LogoText({ titleSize, tagSize, gap, showTagline }: { titleSize: number; tagSize: number; gap: number; showTagline: boolean }) {
   const titleY = titleSize * 0.88;
   const tagY = titleY + gap + tagSize;
   return (
@@ -45,8 +32,7 @@ function LogoText({
         style={{
           fontSize: titleSize,
           fontWeight: 700,
-          fontFamily:
-            '"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", sans-serif',
+          fontFamily: '"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", sans-serif',
           letterSpacing: "0.06em",
         }}
       >
@@ -61,8 +47,7 @@ function LogoText({
           style={{
             fontSize: tagSize,
             fontWeight: 500,
-            fontFamily:
-              '"Segoe UI", "Helvetica Neue", system-ui, -apple-system, sans-serif',
+            fontFamily: '"Segoe UI", "Helvetica Neue", system-ui, -apple-system, sans-serif',
             letterSpacing: "0.32em",
           }}
         >
@@ -74,29 +59,14 @@ function LogoText({
 }
 
 /** 公司 Logo：行千里 + NO STEP NO MILE */
-export function CompanyLogo({
-  variant = "full",
-  size = "md",
-  showTagline,
-  className,
-  ...props
-}: Props) {
+export function CompanyLogo({ variant = "full", size = "md", showTagline, className, ...props }: Props) {
   const dim = SIZE[size];
-  const tagline =
-    showTagline ?? (variant === "full" || (variant === "compact" && size !== "sm"));
+  const tagline = showTagline ?? (variant === "full" || (variant === "compact" && size !== "sm"));
 
   if (variant === "mark") {
     const box = size === "sm" ? 32 : size === "md" ? 36 : 40;
     return (
-      <svg
-        width={box}
-        height={box}
-        viewBox={`0 0 ${box} ${box}`}
-        role="img"
-        aria-label="行千里"
-        className={className}
-        {...props}
-      >
+      <svg width={box} height={box} viewBox={`0 0 ${box} ${box}`} role="img" aria-label="行千里" className={className} {...props}>
         <rect width={box} height={box} rx={8} fill="#FEF3EE" />
         <text
           x="50%"
@@ -119,21 +89,8 @@ export function CompanyLogo({
   const height = tagline ? dim.height : dim.title + 6;
 
   return (
-    <svg
-      width={dim.width}
-      height={height}
-      viewBox={`0 0 ${dim.width} ${height}`}
-      role="img"
-      aria-label="行千里"
-      className={className}
-      {...props}
-    >
-      <LogoText
-        titleSize={dim.title}
-        tagSize={dim.tag}
-        gap={dim.gap}
-        showTagline={tagline}
-      />
+    <svg width={dim.width} height={height} viewBox={`0 0 ${dim.width} ${height}`} role="img" aria-label="行千里" className={className} {...props}>
+      <LogoText titleSize={dim.title} tagSize={dim.tag} gap={dim.gap} showTagline={tagline} />
     </svg>
   );
 }

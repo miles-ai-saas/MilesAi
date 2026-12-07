@@ -6,10 +6,7 @@ import { ImageResponse } from "next/og";
 
 import { COMPANY_ORANGE } from "./company-logo";
 
-const FONT_PATH = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "fonts/noto-sans-sc-bold-subset.ttf",
-);
+const FONT_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), "fonts/noto-sans-sc-bold-subset.ttf");
 
 let fontCache: ArrayBuffer | null = null;
 
@@ -25,32 +22,30 @@ export async function generateAppIcon(size: number) {
   const fontData = await loadBoldFont();
 
   return new ImageResponse(
-    (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "#FEF3EE",
+        borderRadius: size * 0.2,
+      }}
+    >
       <div
         style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#FEF3EE",
-          borderRadius: size * 0.2,
+          fontSize: size * 0.3,
+          fontWeight: 700,
+          color: COMPANY_ORANGE,
+          fontFamily: "Noto Sans SC",
+          lineHeight: 1,
+          letterSpacing: "-0.04em",
         }}
       >
-        <div
-          style={{
-            fontSize: size * 0.3,
-            fontWeight: 700,
-            color: COMPANY_ORANGE,
-            fontFamily: "Noto Sans SC",
-            lineHeight: 1,
-            letterSpacing: "-0.04em",
-          }}
-        >
-          行千里
-        </div>
+        行千里
       </div>
-    ),
+    </div>,
     {
       width: size,
       height: size,

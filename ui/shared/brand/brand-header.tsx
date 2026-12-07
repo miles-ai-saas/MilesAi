@@ -7,9 +7,7 @@ type Props = {
 
 /** 侧栏 / 页头：仅展示「行千里」品牌文案。 */
 export function BrandHeader({ href, className = "" }: Props) {
-  const content = (
-    <CompanyLogo variant="compact" size="sm" showTagline={false} className={`block min-w-0 ${className}`} />
-  );
+  const content = <CompanyLogo variant="compact" size="sm" showTagline={false} className={`block min-w-0 ${className}`} />;
 
   if (href) {
     return (
