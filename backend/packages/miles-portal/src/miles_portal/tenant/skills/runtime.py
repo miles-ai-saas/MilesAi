@@ -20,10 +20,14 @@ async def resolve_bound_skill(
     db: AsyncSession,
     ctx: TenantContext,
     *,
-    skill_package_id: UUID | str | None,
+    skill_package_id: UUID | str | None = None,
     skill_slug: str | None = None,
 ) -> SkillPackage:
-    """解析绑定的技能包：优先按 ID，其次按 slug；不存在或已停用抛 ``NotFoundError``。"""
+    """解析绑定的技能包：优先按 ID，其次按 slug；不存在或已停用抛 ``NotFoundError``。
+
+    两个入参都可缺省：调用方按「显式 ID → 显式 slug → 绑定集合」逐级下降，
+    只在对应层级给出其中一个，故不能要求二者中某一个必填。
+    """
     if not skill_package_id and not skill_slug:
         raise BadRequestError("未指定技能包")
     row: SkillPackage | None = None
