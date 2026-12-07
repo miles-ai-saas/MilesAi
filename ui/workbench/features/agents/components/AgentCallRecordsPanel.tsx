@@ -12,7 +12,7 @@ import {
   shortenTraceId,
 } from "@/features/agents/lib/agent-call-record-labels";
 import type { AgentCallRecordsPanelVm } from "@/features/agents/hooks/use-agent-call-records-panel";
-import { EvalPromoteFromCallDialog } from "@/features/eval/components/EvalPromoteFromCallDialog";
+import { EvalPromoteFromCallDialog } from "@/features/eval";
 import type { AgentCallRecord, AgentCallRecordDetail } from "@/lib/types";
 
 function StatusBadge({ status }: { status: string }) {

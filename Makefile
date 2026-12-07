@@ -49,7 +49,7 @@ endef
 	up up-dev down ps logs restart \
 	init-db migrate seed verify-db \
 	serve worker beat \
-	lint lint-backend lint-ui types-check-backend types-check-ui format format-check format-check-backend format-check-ui check-ui-lines \
+	lint lint-backend lint-ui types-check-backend types-check-ui format format-check format-check-backend format-check-ui check-ui-lines check-ui-boundaries \
 	test test-backend test-ui openapi-check openapi-write openapi-export check check-ui layers-check check-line-limit \
 	ui-dev ui-dev-admin ui-build ui-install \
 	build-api build-worker build-mcp-runner build-all \
@@ -176,6 +176,9 @@ format-check-ui: ## 校验前端格式（prettier --check）
 check-ui-lines: ## 校验 ui 各端业务源文件不超过 500 行
 	cd $(ROOT)/ui && npm run check:lines
 
+check-ui-boundaries: ## 校验 features 之间只经 index.ts 交互（禁止跨域深 import）
+	cd $(ROOT)/ui && npm run check:boundaries
+
 format-check: format-check-backend format-check-ui ## 校验后端 + 前端格式
 
 test-backend: ## 运行后端 pytest
@@ -201,7 +204,7 @@ openapi-export: ## 导出 OpenAPI 到 OUT=（默认 /tmp/milesai-openapi.json；
 
 check: lint-backend format-check-backend layers-check types-check-backend check-line-limit openapi-check test-backend ## 复刻 CI 后端 job 的质量门禁
 
-check-ui: lint-ui types-check-ui format-check-ui test-ui check-ui-lines ## 复刻 CI 前端 job 的质量门禁（不含 build，build 仅在 CI 跑）
+check-ui: lint-ui types-check-ui format-check-ui test-ui check-ui-lines check-ui-boundaries ## 复刻 CI 前端 job 的质量门禁（不含 build，build 仅在 CI 跑）
 
 ##@ 前端
 
