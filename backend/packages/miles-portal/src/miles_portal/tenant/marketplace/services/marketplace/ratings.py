@@ -86,6 +86,6 @@ class MarketplaceRatingsMixin:
         )
         if not rating:
             raise NotFoundError("评分不存在")
-        mark_deleted(rating)
+        await mark_deleted(self.db, rating)
         await self.db.flush()
         await self.refresh_rating_stats(app_id)

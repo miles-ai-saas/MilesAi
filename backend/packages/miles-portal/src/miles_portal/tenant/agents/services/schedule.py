@@ -100,7 +100,7 @@ class AgentScheduleService(BaseService):
     async def delete_schedule(self, agent_id: UUID, schedule_id: UUID) -> None:
         """软删除定时任务。"""
         schedule = await self._get_schedule_or_raise(agent_id, schedule_id)
-        mark_deleted(schedule)
+        await mark_deleted(self.db, schedule)
         await self.db.flush()
 
     async def list_runs(self, agent_id: UUID, schedule_id: UUID, params: PageParams) -> PageResult[AgentScheduleRunOut]:

@@ -88,7 +88,7 @@ class EvalService(BaseService):
 
     async def delete_dataset(self, dataset_id: UUID) -> None:
         row = await self._get_dataset(dataset_id)
-        mark_deleted(row)
+        await mark_deleted(self.db, row)
         await self.db.flush()
 
     # --- case ---
