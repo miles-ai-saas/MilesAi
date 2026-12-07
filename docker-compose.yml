@@ -43,7 +43,9 @@ services:
     profiles:
       - dev
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      # 存活探针打 /healthz（不碰依赖）：数据库抖动时不应触发容器重启，
+      # 需要摘流量时由 /readyz 返回 503 交编排系统处理。
+      test: ["CMD", "curl", "-f", "http://localhost:8000/healthz"]
       interval: 15s
       timeout: 5s
       retries: 5

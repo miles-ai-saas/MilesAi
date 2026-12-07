@@ -9,6 +9,7 @@ from miles_admin.registration import register_admin
 from miles_core.config import get_settings
 from miles_core.logging import setup_logging
 from miles_core.web.handlers import exception_handlers
+from miles_core.web.health import register_health_routes
 from miles_core.web.middlewares import register_http_middlewares
 from miles_core.web.middlewares.commit import CommitBeforeResponseMiddleware
 from miles_openapi.registration import register_open
@@ -73,6 +74,9 @@ def create_app() -> FastAPI:
     # 必须挂在 CORS 之后（更内层），才能继承其补的 CORS 头；又要在访问日志/trace 之内。
     app.add_middleware(CommitBeforeResponseMiddleware)
     register_http_middlewares(app)
+
+    # 编排探针：/healthz（存活）与 /readyz（就绪）；不进 OpenAPI、不鉴权。
+    register_health_routes(app)
 
     register_open(app)
     register_portal(app)

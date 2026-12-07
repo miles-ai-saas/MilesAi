@@ -10,7 +10,7 @@ from miles_common.trace import get_trace_id
 from miles_core.models.risk import RateLimitScope, RiskSeverity
 from miles_core.risk.enforce import platform_risk_enforcer
 
-_SKIP_PREFIXES = ("/health", "/docs", "/redoc", "/openapi.json", "/favicon.ico")
+_SKIP_PREFIXES = ("/health", "/healthz", "/readyz", "/docs", "/redoc", "/openapi.json", "/favicon.ico")
 
 #: 超限对端可见文案。模块级单一来源：平台中间件的 IP 维度 429 与 A2A 端点的 Key 维度 429
 #: 用的是同一句话，两处各写一份必然会漂移。
