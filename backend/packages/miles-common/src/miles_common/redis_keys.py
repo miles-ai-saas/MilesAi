@@ -37,6 +37,11 @@ class RedisKeys:
         return f"token:blacklist:{jti}"
 
     @staticmethod
+    def auth_login_failure(key_hash: str) -> str:
+        """密码登录失败计数（按「用户名 + IP」摘要分桶，见 miles_core.auth.login_guard）。"""
+        return f"auth:login:fail:{key_hash}"
+
+    @staticmethod
     def api_cache(namespace: str, key_hash: str) -> str:
         """预留：API 响应缓存。"""
         return f"cache:api:{namespace}:{key_hash}"

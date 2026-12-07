@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     agent_api_debug_token_ttl_hours: int = 24
 
+    # 密码登录防爆破（见 miles_core.auth.login_guard）：窗口期内失败达到上限即 429。
+    login_failure_window_seconds: int = 900
+    login_max_failures: int = 5
+
     postgres_host: str = "localhost"
     postgres_port: int = 5432
     postgres_user: str = "postgres"

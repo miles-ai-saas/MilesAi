@@ -22,8 +22,10 @@ router = APIRouter(prefix="/auth", tags=["admin-auth"])
 
 
 @router.post("/login", response_model=ApiResponse[AdminTokenResponse])
-async def admin_login(body: AdminLoginRequest, db: AsyncSession = Depends(get_db)):
-    return ok(await AdminAuthService(db).login(body))
+async def admin_login(body: AdminLoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    forwarded = request.headers.get("x-forwarded-for")
+    ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else None)
+    return ok(await AdminAuthService(db).login(body, ip=ip))
 
 
 @router.post("/logout", response_model=ApiResponse[None])

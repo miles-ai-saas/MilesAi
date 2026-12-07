@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from miles_common.exceptions import BadRequestError, UnauthorizedError
-from miles_core.auth import session_store
+from miles_core.auth import login_guard, session_store
 from miles_core.models.platform.role import Role
 from miles_core.models.platform.user import User
 from miles_core.security import decode_token, issue_tokens_for_user, verify_password
@@ -32,14 +32,21 @@ class AuthService(BaseService):
         user_agent: str | None = None,
         ip: str | None = None,
     ) -> TokenResponse:
-        """校验用户名密码并签发双令牌；写登录审计、登记 Redis 会话。"""
+        """校验用户名密码并签发双令牌；写登录审计、登记 Redis 会话。
+
+        失败按「用户名 + 来源 IP」计数，达到阈值后**先于查库**拒绝，避免撞库把
+        无效尝试放大成数据库压力；仅密码错误计数，账号被禁用 / 删除不计数。
+        """
+        await login_guard.assert_login_allowed(body.username, ip)
         user = await self.users.get_by_username(body.username)
         if not user or not verify_password(body.password, user.hashed_password):
+            await login_guard.record_login_failure(body.username, ip)
             raise UnauthorizedError("用户名或密码错误")
         if getattr(user, "deleted_at", None) is not None:
             raise UnauthorizedError("用户已删除")
         if not user.is_active:
             raise UnauthorizedError("用户已禁用")
+        await login_guard.clear_login_failures(body.username, ip)
         access, refresh = issue_tokens_for_user(user)
         await session_store.register_session(user.id, access, user_agent=user_agent, ip=ip)
         await write_auth_login_audit(

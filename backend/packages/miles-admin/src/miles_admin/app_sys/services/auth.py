@@ -14,6 +14,7 @@ from miles_admin.app_sys.security import create_admin_access_token
 from miles_admin.app_sys.session_store import revoke_admin_session
 from miles_common.exceptions import BadRequestError, UnauthorizedError
 from miles_common.redis_keys import RedisKeys
+from miles_core.auth import login_guard
 from miles_core.config import get_settings
 from miles_core.infra.redis import get_redis
 from miles_core.security import hash_password, verify_password
@@ -26,13 +27,20 @@ class AdminAuthService:
         self.db = db
         self.repo = PlatformAdminRepository(db)
 
-    async def login(self, body: AdminLoginRequest) -> AdminTokenResponse:
-        """签发 admin_access 并写入 Redis jti。"""
+    async def login(self, body: AdminLoginRequest, *, ip: str | None = None) -> AdminTokenResponse:
+        """签发 admin_access 并写入 Redis jti。
+
+        失败按「用户名 + 来源 IP」计数，达到阈值先于查库拒绝；仅密码错误计数，
+        管理员被禁用不计数。
+        """
+        await login_guard.assert_login_allowed(body.username, ip)
         admin = await self.repo.get_by_username(body.username)
         if not admin or not verify_password(body.password, admin.hashed_password):
+            await login_guard.record_login_failure(body.username, ip)
             raise UnauthorizedError("用户名或密码错误")
         if not admin.is_active:
             raise UnauthorizedError("管理员已禁用")
+        await login_guard.clear_login_failures(body.username, ip)
         token = create_admin_access_token(admin)
         payload = jose_jwt.decode(
             token,
