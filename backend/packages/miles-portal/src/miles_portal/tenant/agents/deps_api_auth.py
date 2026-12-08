@@ -17,6 +17,7 @@ from miles_core.infra.db import get_db
 from miles_core.models.platform.role import Role
 from miles_core.models.platform.user import User
 from miles_core.security import safe_decode_token
+from miles_core.soft_delete import not_deleted
 from miles_core.tenant import TenantContext
 from miles_portal.tenant.agents.repositories.api_key import AgentApiKeyRepository
 from miles_portal.tenant.agents.services.api_key_crypto import hash_agent_api_key
@@ -38,7 +39,9 @@ async def _ctx_from_api_key(
     if row.agent_id != agent_id:
         raise ForbiddenError("API Key 与目标智能体不匹配")
     result = await db.execute(
-        select(User).where(User.id == row.created_by, User.is_active.is_(True)).options(selectinload(User.roles).selectinload(Role.permissions))
+        select(User)
+        .where(User.id == row.created_by, User.is_active.is_(True), not_deleted(User))
+        .options(selectinload(User.roles).selectinload(Role.permissions))
     )
     user = result.scalar_one_or_none()
     if not user:

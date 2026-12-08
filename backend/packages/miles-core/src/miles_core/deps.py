@@ -16,6 +16,7 @@ from miles_core.infra.db import get_db
 from miles_core.models.platform.role import Role
 from miles_core.models.platform.user import User
 from miles_core.security import safe_decode_token
+from miles_core.soft_delete import not_deleted
 from miles_core.tenant import TenantContext
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -46,10 +47,12 @@ async def get_current_user(
     jti = payload.get("jti")
     if jti and await session_store.is_token_blacklisted(str(jti)):
         raise UnauthorizedError("令牌已失效，请重新登录")
-    result = await db.execute(select(User).where(User.id == user_id, User.is_active.is_(True)).options(selectinload(User.roles).selectinload(Role.permissions)))
+    result = await db.execute(
+        select(User).where(User.id == user_id, User.is_active.is_(True), not_deleted(User)).options(selectinload(User.roles).selectinload(Role.permissions))
+    )
     user = result.scalar_one_or_none()
     if not user:
-        raise UnauthorizedError("用户不存在或已禁用")
+        raise UnauthorizedError("用户不存在、已删除或已禁用")
     access_jti = str(jti) if jti else None
     request.state.access_jti = access_jti
     if access_jti:
