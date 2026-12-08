@@ -20919,6 +20919,7 @@
         "type": "string"
       },
       "TaskSummary": {
+        "description": "按状态统计的异步任务数量。",
         "properties": {
           "cancelled": {
             "default": 0,

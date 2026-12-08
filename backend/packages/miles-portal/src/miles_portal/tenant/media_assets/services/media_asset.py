@@ -27,12 +27,12 @@ from miles_core.models.media.attachment import Attachment
 from miles_core.models.media.media_asset import MediaAsset
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
+from miles_core.storage_quota import apply_storage_delta, assert_can_upload_bytes
 from miles_core.tenant import TenantContext, assert_tenant_access
 from miles_integrations.generative.constants import PURPOSE_FLOW_GENERATED
 from miles_portal.tenant.attachments.repositories.attachment import AttachmentRepository
 from miles_portal.tenant.attachments.schemas.attachment import AttachmentOut
 from miles_portal.tenant.kb.repositories.kb import DocumentRepository, KnowledgeBaseRepository
-from miles_portal.tenant.kb.services.quota import apply_storage_delta, assert_can_upload_bytes
 from miles_portal.tenant.media_assets.repositories.media_asset import MediaAssetRepository
 from miles_portal.tenant.media_assets.schemas.media_asset import (
     MediaAssetOut,

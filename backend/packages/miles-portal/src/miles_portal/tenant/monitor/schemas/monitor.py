@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from miles_portal.tenant.tasks.schemas.task import TaskSummary
+from miles_common.schemas.task import TaskSummary
 
 
 # 资源与合规概览计数。

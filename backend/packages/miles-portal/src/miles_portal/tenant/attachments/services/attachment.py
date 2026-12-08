@@ -22,12 +22,12 @@ from miles_core.logging import get_logger
 from miles_core.models.media.attachment import Attachment
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
+from miles_core.storage_quota import apply_storage_delta, assert_can_upload_bytes
 from miles_core.tenant import TenantContext, assert_tenant_access
 from miles_portal.tenant.attachments.meta import attachments_meta_dict
 from miles_portal.tenant.attachments.repositories.attachment import AttachmentRepository
 from miles_portal.tenant.attachments.schemas.attachment import AttachmentOut, AttachmentUploadMeta
 from miles_portal.tenant.attachments.schemas.meta import AttachmentMetaOut
-from miles_portal.tenant.kb.services.quota import apply_storage_delta, assert_can_upload_bytes
 
 logger = get_logger(__name__)
 settings = get_settings()

@@ -8,17 +8,18 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Date, cast, func, select
 
+from miles_common.schemas.task import TaskSummary
 from miles_core.models.agent import Agent
+from miles_core.models.compliance.models import InterceptLog
 from miles_core.models.flow import Flow
 from miles_core.models.kb import Document, DocumentStatus, KnowledgeBase
+from miles_core.models.marketplace.models import AppInstall
 from miles_core.models.model.usage_log import ModelUsageLog
 from miles_core.models.task.task_record import CeleryTaskRecord
 from miles_core.service import BaseService
 from miles_core.soft_delete import append_not_deleted
 from miles_core.tenant import tenant_filters
 from miles_core.utils.health_checks import collect_health_status
-from miles_portal.tenant.compliance.models import InterceptLog
-from miles_portal.tenant.marketplace.models import AppInstall
 from miles_portal.tenant.monitor.meta import monitor_meta_dict
 from miles_portal.tenant.monitor.schemas.meta import MonitorMetaOut
 from miles_portal.tenant.monitor.schemas.monitor import (
@@ -29,7 +30,6 @@ from miles_portal.tenant.monitor.schemas.monitor import (
     MonitorTrends,
     TaskTrendPoint,
 )
-from miles_portal.tenant.tasks.schemas.task import TaskSummary
 
 
 class MonitorReportMixin(BaseService):

@@ -25,14 +25,7 @@ class TaskRecordOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-# 按状态聚合的任务计数汇总。
-class TaskSummary(BaseModel):
-    pending: int = Field(default=0, description="待处理任务数")
-    running: int = Field(default=0, description="运行中任务数")
-    success: int = Field(default=0, description="成功任务数")
-    failed: int = Field(default=0, description="失败任务数")
-    cancelled: int = Field(default=0, description="已取消任务数")
-    total: int = Field(default=0, description="任务总数")
+# 按状态聚合的任务计数汇总：已下沉中立域（monitor 报表也嵌它），此处 re-export 保持稳定。
 
 
 # 批量取消任务的入参（单次上限 50）。

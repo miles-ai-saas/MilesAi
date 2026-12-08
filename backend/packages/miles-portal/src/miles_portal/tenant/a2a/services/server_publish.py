@@ -13,10 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import NotFoundError
 from miles_core.models.agent import Agent, AgentStatus, AgentType
+from miles_core.models.skill.models import SkillPackage
 from miles_core.soft_delete import not_deleted
 from miles_integrations.langchain.toolkit.catalog import bound_skill_ids
 from miles_portal.tenant.a2a.server import A2A_PUBLISH_FLAG, build_agent_card, is_publish_enabled
-from miles_portal.tenant.skills.models import SkillPackage
 
 
 def is_agent_published(agent: Agent) -> bool:

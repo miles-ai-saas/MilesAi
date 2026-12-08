@@ -24,10 +24,10 @@ from miles_core.models.model import ModelConfig
 from miles_core.models.model.catalog import ModelCapabilityType
 from miles_core.models.platform.tenant import Tenant
 from miles_core.soft_delete import mark_deleted, not_deleted
+from miles_core.storage_quota import apply_storage_delta
 from miles_integrations.embeddings.model_meta import embedding_dimension_from_model
 from miles_portal.deletion.cascade import before_delete_kb
 from miles_portal.tenant.kb.services.ingest import run_ingest
-from miles_portal.tenant.kb.services.quota import apply_storage_delta
 
 KB_NAME = "广告知识库"
 KB_DESCRIPTION = "广告法合规、文案写作与违规案例示例资料，供 RAG 检索演示。"

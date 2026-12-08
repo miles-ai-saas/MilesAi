@@ -119,8 +119,14 @@ L0 → L1 → L2 → L3 → L4
 | 域目录必须是真包（缺 `__init__.py` 会让 import-linter 静默失覆盖） | 同上 |
 | 有 `views/` 就必须被 `tenant/router.py` 装配（否则端点是死代码） | 同上 |
 | 每个域至少一处镜像测试 | 同上 |
-| 域间 81 条边与 7 节点环冻结，新增边须显式评审 | `test_tenant_domain_coupling.py` |
+| 域间 72 条边与 7 节点环冻结，新增边须显式评审 | `test_tenant_domain_coupling.py` |
 | `views` 不得直连 `repositories`（L0 只经 L1） | 同上 |
+
+基线从 81 收窄到 72：消掉的 9 条全是**假耦合**（改动前无一条对应真实调用）——5 条是 ORM
+经租户域 re-export 壳绕行、1 条只为拿 `slugify`（本就在 `miles_common.slug`）、1 条只为
+复用 `TaskSummary` 这个纯 DTO（已下沉 `miles_common.schemas.task`）、2 条是为了「算租户
+存储用量」而被误放在 `kb` 的口径（已下沉 `miles_core.storage_quota`）。四类都只删 import
+不改行为，剩下的 72 条才真正表示「A 调了 B 的行为」。
 
 若将来真出现第二个消费面（需要「哪些域可以被消费者调用」的判据），再按
 `domain/` + 面级视图发布的方式拆分；届时先补上面三条守卫的反向断言，再分批搬迁，

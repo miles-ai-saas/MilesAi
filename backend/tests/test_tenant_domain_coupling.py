@@ -7,7 +7,7 @@
 而 ``tenant/`` 有 24 个域、约 450 个源文件，域间边若不设基线就会随每个新需求悄悄增长：
 先是 1 条「就调一下这个 service」，半年后就是几十条、彼此成环、谁都改不动。
 
-实测（2026-12）：81 条边、229 处引用，强连通分量为
+实测（2026-12）：72 条边、216 处引用，强连通分量为
 ``{a2a, agents, auth, flows, generative, system, tools}``。绝大多数是**固有**的：
 
 - ``agents → {tools, flows, kb, hooks, compliance, prompts, …}``：Agent 编排本就要调各域
@@ -21,6 +21,21 @@
 **冻结**：新增任何一条域间边都会失败，迫使改动者显式评估「这是不是又一条该下沉到
 ``miles_core.models`` / ``miles_common`` 或经服务复用的边」。收窄同样要改基线，
 所以列表本身有可审计性。
+
+基线从 81 收窄到 72（2026-12）：消掉的 9 条全部是**假耦合**，改动前没有一条对应真实调用
+
+- 5 条是 ORM 经租户域 re-export 壳绕行（``a2a → skills``、``agents → mcp``、
+  ``monitor → {compliance, marketplace}``、``workbench → prompts``）：ORM 定义早已在
+  ``miles_core.models``，直接引中立层即可，import 边随即消失；
+- 1 条是 ``tags → categories``：只为拿 ``slugify``，而它本就是 ``miles_common.slug``
+  的转手导出；
+- 1 条是 ``monitor → tasks``：只为复用 ``TaskSummary`` 这个纯 DTO，已下沉
+  ``miles_common.schemas.task``（与 ``schemas/tag.py`` 同一约定）；
+- 2 条是 ``{attachments, generative} → kb``：为了「算租户存储用量」，而那个模块统计的是
+  知识库文档 **加** 附件、扣的是 ``Tenant.max_storage_mb``，与知识库无关 —— 已下沉
+  ``miles_core.storage_quota``，``kb.services.quota`` 只留知识库条数上限与配额页拼装。
+
+这四类都是「删 import、指对位置」，不改任何行为；剩下的 72 条才真正表示「A 调了 B 的行为」。
 
 与 ``tests/test_domain_layer_boundary.py`` 的分工：那边管「域放在哪」，
 这边管「域之间能怎么连」。
@@ -49,7 +64,6 @@ _FROZEN_EDGES = frozenset(
         ("a2a", "audit_log"),
         ("a2a", "generative"),
         ("a2a", "models"),
-        ("a2a", "skills"),
         ("agents", "a2a"),
         ("agents", "attachments"),
         ("agents", "categories"),
@@ -58,14 +72,12 @@ _FROZEN_EDGES = frozenset(
         ("agents", "generative"),
         ("agents", "hooks"),
         ("agents", "kb"),
-        ("agents", "mcp"),
         ("agents", "models"),
         ("agents", "prompts"),
         ("agents", "skills"),
         ("agents", "system"),
         ("agents", "tags"),
         ("agents", "tools"),
-        ("attachments", "kb"),
         ("auth", "audit_log"),
         ("auth", "system"),
         ("compliance", "attachments"),
@@ -86,7 +98,6 @@ _FROZEN_EDGES = frozenset(
         ("generative", "agents"),
         ("generative", "attachments"),
         ("generative", "compliance"),
-        ("generative", "kb"),
         ("generative", "media_assets"),
         ("generative", "models"),
         ("generative", "tasks"),
@@ -99,9 +110,6 @@ _FROZEN_EDGES = frozenset(
         ("media_assets", "attachments"),
         ("media_assets", "kb"),
         ("media_assets", "tasks"),
-        ("monitor", "compliance"),
-        ("monitor", "marketplace"),
-        ("monitor", "tasks"),
         ("prompts", "categories"),
         ("prompts", "tags"),
         ("skills", "categories"),
@@ -111,7 +119,6 @@ _FROZEN_EDGES = frozenset(
         ("system", "auth"),
         ("system", "generative"),
         ("system", "kb"),
-        ("tags", "categories"),
         ("tools", "agents"),
         ("tools", "attachments"),
         ("tools", "categories"),
@@ -124,7 +131,6 @@ _FROZEN_EDGES = frozenset(
         ("tools", "models"),
         ("tools", "skills"),
         ("tools", "tags"),
-        ("workbench", "prompts"),
     }
 )
 
@@ -253,3 +259,18 @@ def test_views_do_not_import_repositories() -> None:
             if pattern.search(line):
                 offenders.append(f"  {path.relative_to(_TENANT.parents[4])}:{lineno}")
     assert not offenders, "以下 views 直接依赖 repositories，应改为经 services 调用：\n" + "\n".join(sorted(set(offenders)))
+
+
+def test_docs_quote_the_real_baseline() -> None:
+    """``docs/architecture/layering.md`` 里写的边数必须与基线一致。
+
+    为什么值得一条测试：那份文档用「81 条边 / 7 节点环」解释为什么不做目录搬迁，
+    读者据此判断风险。基线收窄后文档若还写着旧数字，结论看起来仍然成立，但依据已经
+    是错的 —— 后来的人会拿它当「耦合没变过」的证据。数字漂移在文字里不会报错。
+    """
+    doc = (PACKAGES.parents[1] / "docs" / "architecture" / "layering.md").read_text(encoding="utf-8")
+    expected = f"{len(_FROZEN_EDGES)} 条边"
+    assert expected in doc, f"docs/architecture/layering.md 未写明当前基线「{expected}」（基线与文档已脱钩）"
+
+    cycle_size = str(sum(len(component) for component in _FROZEN_CYCLES))
+    assert f"{cycle_size} 节点环" in doc, f"layering.md 未写明环规模「{cycle_size} 节点环」"
