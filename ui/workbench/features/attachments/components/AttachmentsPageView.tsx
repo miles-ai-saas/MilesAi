@@ -6,6 +6,7 @@ import { ResourceListLayout } from "@/components/resource/ResourceListLayout";
 import type { AttachmentsPageVm } from "@/features/attachments/hooks/use-attachments-page";
 import { attachmentPurposeLabel } from "@/features/attachments/lib/attachment-labels";
 import { KB_UPLOAD_ACCEPT } from "@/lib/upload-accept";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 function formatAttachmentBytes(n: number) {
   if (n < 1024) return `${n} B`;
@@ -38,7 +39,7 @@ export function AttachmentsTable({ vm }: { vm: AttachmentsPageVm }) {
               <td className="px-4 py-2 text-ink-muted">{attachmentPurposeLabel(a.purpose, attachmentMeta)}</td>
               <td className="px-4 py-2 text-ink-muted">{formatAttachmentBytes(a.file_size)}</td>
               <td className="px-4 py-2 text-xs text-ink-faint">{a.mime_type}</td>
-              <td className="px-4 py-2 text-xs text-ink-faint">{new Date(a.created_at).toLocaleString()}</td>
+              <td className="px-4 py-2 text-xs text-ink-faint">{formatDateTime(a.created_at)}</td>
               <td className="px-4 py-2 text-right">
                 <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => onDelete(a)}>
                   删除

@@ -16,6 +16,7 @@ import {
 import { api } from "@/lib/api";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { ModelCatalogMeta, ModelConfig } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 type Props = {
   open: boolean;
@@ -138,7 +139,7 @@ export function ModelDetailDialog({ open, modelId, meta, reloadKey = 0, onClose,
             {extra.embedding_dimension != null ? <DetailField label="向量维度" value={String(extra.embedding_dimension)} /> : null}
             {extra.invoke_mode ? <DetailField label="调用模式" value={String(extra.invoke_mode)} mono /> : null}
             {extra.litellm_model ? <DetailField label="LiteLLM 模型" value={String(extra.litellm_model)} mono /> : null}
-            <DetailField label="创建时间" value={new Date(model.created_at).toLocaleString("zh-CN")} />
+            <DetailField label="创建时间" value={formatDateTime(model.created_at)} />
           </dl>
         </div>
       ) : null}

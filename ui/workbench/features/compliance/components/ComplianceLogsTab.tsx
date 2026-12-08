@@ -4,6 +4,7 @@ import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
 import { ResourceListLayout } from "@/components/resource/ResourceListLayout";
 import type { CompliancePageVm } from "@/features/compliance/hooks/use-compliance-page";
 import type { InterceptLog } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function ComplianceLogsTab({ vm }: { vm: CompliancePageVm }) {
   const { layoutShell, logs, search, setSearch, filteredLogs, actionLabel } = vm;
@@ -34,7 +35,7 @@ export function ComplianceLogsTab({ vm }: { vm: CompliancePageVm }) {
                 <span className={`badge ${l.action === "block" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{actionLabel(l.action)}</span>
                 {l.matched_word && <span className="text-sm text-brand">命中「{l.matched_word}」</span>}
               </div>
-              <time className="shrink-0 font-mono text-xs text-ink-faint">{new Date(l.created_at).toLocaleString("zh-CN")}</time>
+              <time className="shrink-0 font-mono text-xs text-ink-faint">{formatDateTime(l.created_at)}</time>
             </div>
             {l.content_snippet && (
               <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-sm leading-relaxed text-ink-muted line-clamp-3">{l.content_snippet}</p>

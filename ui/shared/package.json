@@ -9,6 +9,7 @@
     "./brand/fonts/noto-sans-sc-bold-subset.ttf": "./brand/fonts/noto-sans-sc-bold-subset.ttf",
     "./hooks/use-paged-list": "./hooks/use-paged-list.ts",
     "./lib/pagination": "./lib/pagination.ts",
+    "./lib/datetime": "./lib/datetime.ts",
     "./lib/api-types": "./lib/api-types.ts",
     "./lib/api-error": "./lib/api-error.ts",
     "./lib/http-client": "./lib/http-client.ts",

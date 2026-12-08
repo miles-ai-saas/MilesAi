@@ -34,7 +34,8 @@ class ComplianceScanBindingsMixin:
             .scalars()
             .all()
         )
-        out_libs = [await self.library_out(lib) for lib in libs]
+        counts = await self._word_counts([lib.id for lib in libs])
+        out_libs = [self._to_out(lib, counts.get(lib.id, 0)) for lib in libs]
         return ComplianceScanBindingsOut(library_ids=list(bound_ids), libraries=out_libs)
 
     async def set_scan_bindings(self, body: ComplianceScanBindingsUpdate) -> ComplianceScanBindingsOut:

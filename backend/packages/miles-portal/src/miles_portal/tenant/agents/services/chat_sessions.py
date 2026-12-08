@@ -96,16 +96,31 @@ class AgentChatSessionService(BaseService):
         )
         return int(current or -1) + 1
 
-    async def _session_out(self, row: AgentChatSession) -> ChatSessionOut:
-        count = await self.db.scalar(select(func.count()).select_from(AgentChatMessage).where(AgentChatMessage.session_id == row.id))
+    async def _message_counts(self, session_ids: list[str]) -> dict[str, int]:
+        """批量取各会话的消息数（一次 ``GROUP BY``，别退化成每会话一次 count）。
+
+        ``agt_chat_messages.session_id`` 与 ``agt_chat_sessions.id`` 同为 ``varchar``，
+        故入参是字符串（与前端 ``conversation_id`` 一致），不经 UUID 转换。
+        """
+        if not session_ids:
+            return {}
+        stmt = select(AgentChatMessage.session_id, func.count()).where(AgentChatMessage.session_id.in_(session_ids)).group_by(AgentChatMessage.session_id)
+        return {sid: int(n) for sid, n in (await self.db.execute(stmt)).all()}
+
+    def _to_out(self, row: AgentChatSession, message_count: int) -> ChatSessionOut:
         return ChatSessionOut(
             id=row.id,
             agent_id=row.agent_id,
             title=row.title,
-            message_count=int(count or 0),
+            message_count=message_count,
             created_at=row.created_at,
             updated_at=row.updated_at,
         )
+
+    async def _session_out(self, row: AgentChatSession) -> ChatSessionOut:
+        """单条组装；列表路径请用 ``_message_counts`` 批量取，避免 N+1。"""
+        counts = await self._message_counts([row.id])
+        return self._to_out(row, counts.get(row.id, 0))
 
     async def list_sessions(self, agent_id: UUID, params: PageParams) -> PageResult[ChatSessionOut]:
         """分页列出智能体的会话，按更新时间倒序。"""
@@ -114,7 +129,8 @@ class AgentChatSessionService(BaseService):
         total = await self.db.scalar(select(func.count()).select_from(AgentChatSession).where(*filters))
         stmt = select(AgentChatSession).where(*filters).order_by(AgentChatSession.updated_at.desc()).offset((params.page - 1) * params.size).limit(params.size)
         rows = list((await self.db.scalars(stmt)).all())
-        items = [await self._session_out(row) for row in rows]
+        counts = await self._message_counts([row.id for row in rows])
+        items = [self._to_out(row, counts.get(row.id, 0)) for row in rows]
         return PageResult(items=items, total=int(total or 0), page=params.page, size=params.size)
 
     async def create_session(self, agent_id: UUID, body: ChatSessionCreate) -> ChatSessionOut:

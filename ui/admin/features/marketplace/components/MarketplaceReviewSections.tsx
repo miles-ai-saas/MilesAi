@@ -2,6 +2,7 @@
 
 import { ListFooter } from "@/components/list/ListFooter";
 import type { MarketplaceReviewPageVm } from "@/features/marketplace/hooks/use-marketplace-review-page";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function MarketplaceReviewListSection({ vm }: { vm: MarketplaceReviewPageVm }) {
   const { list, busyId, onView, onApprove, setRejectTarget } = vm;
@@ -27,7 +28,7 @@ export function MarketplaceReviewListSection({ vm }: { vm: MarketplaceReviewPage
                   <p className="mt-1 text-sm text-ink-muted line-clamp-2">{app.description || "无描述"}</p>
                   <p className="mt-1 admin-data-meta">
                     {app.category_name ? `${app.category_name} · ` : ""}
-                    提交于 {app.submitted_at ? new Date(app.submitted_at).toLocaleString("zh-CN") : "—"}
+                    提交于 {formatDateTime(app.submitted_at)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">

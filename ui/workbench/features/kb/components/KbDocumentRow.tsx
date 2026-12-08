@@ -11,6 +11,7 @@ import {
 import { formatFileSize } from "@/lib/format-bytes";
 import type { EnumOption } from "@/lib/enum-meta";
 import type { Document } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 const DOC_STATUS_TONE_CLASS: Record<DocumentStatusTone, string> = {
   success: "bg-emerald-50 text-emerald-800 ring-emerald-200",
@@ -82,7 +83,7 @@ export function KbDocumentRow({
           <DocumentStatusBadge status={doc.status} pulse={isDocumentProcessing(doc.status)} statusOptions={statusOptions} />
         </div>
         <p className="mt-0.5 text-xs text-ink-faint">
-          {formatFileSize(doc.file_size)} · {new Date(doc.created_at).toLocaleString()}
+          {formatFileSize(doc.file_size)} · {formatDateTime(doc.created_at)}
           {doc.status === "ready" && doc.chunk_count != null && doc.chunk_count > 0 && <> · {doc.chunk_count} 个分片</>}
         </p>
         {(hasFail || isDocumentFailed(doc.status)) && (

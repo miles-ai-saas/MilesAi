@@ -8,6 +8,7 @@ import { ResourceDialog } from "@/components/resource/ResourceDialog";
 import { api } from "@/lib/api";
 import { taskStatusBadgeClass, taskStatusLabel } from "@/features/tasks/lib/task-labels";
 import type { TaskMeta, TaskRecord } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 type Props = {
   open: boolean;
@@ -141,8 +142,8 @@ export function TaskDetailDialog({ open, taskId, taskMeta, onClose, onChanged }:
             <DetailField label="资源 ID">
               <span className="font-mono text-xs">{task.resource_id || "—"}</span>
             </DetailField>
-            <DetailField label="创建时间">{new Date(task.created_at).toLocaleString("zh-CN")}</DetailField>
-            <DetailField label="更新时间">{new Date(task.updated_at).toLocaleString("zh-CN")}</DetailField>
+            <DetailField label="创建时间">{formatDateTime(task.created_at)}</DetailField>
+            <DetailField label="更新时间">{formatDateTime(task.updated_at)}</DetailField>
           </dl>
 
           {task.fail_reason && (

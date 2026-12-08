@@ -50,7 +50,7 @@ endef
 	init-db migrate seed verify-db \
 	serve worker beat \
 	lint lint-backend lint-ui types-check-backend types-check-ui format format-check format-check-backend format-check-ui check-ui-lines check-ui-boundaries check-ui-shells \
-	test test-backend test-ui openapi-check openapi-write openapi-export check check-ui layers-check check-line-limit \
+	test test-backend test-cov test-ui test-ui-cov openapi-check openapi-write openapi-export check check-ui layers-check check-line-limit \
 	ui-dev ui-dev-admin ui-build ui-install \
 	build-api build-worker build-mcp-runner build-all \
 	push-api push-worker push-mcp-runner push-all \
@@ -187,14 +187,22 @@ format-check: format-check-backend format-check-ui ## 校验后端 + 前端格�
 test-backend: ## 运行后端 pytest
 	cd $(BACKEND) && $(PY) -m pytest -q
 
-test-ui: ## 运行工作台前端单测（vitest）
+test-cov: ## 后端测试 + 覆盖率报告（终端摘要 + htmlcov/，不设阈值）
+	cd $(BACKEND) && $(PY) -m pytest -q --cov --cov-report=term-missing:skip-covered --cov-report=html:htmlcov
+
+test-ui: ## 运行前端单测（workbench + admin，vitest）
 	cd $(ROOT)/ui/workbench && npm run test
+	cd $(ROOT)/ui/admin && npm run test
+
+test-ui-cov: ## 前端单测 + 覆盖率报告（终端摘要 + coverage/，不设阈值）
+	cd $(ROOT)/ui/workbench && npm run test:cov
+	cd $(ROOT)/ui/admin && npm run test:cov
 
 types-check-ui: ## 前端类型检查（tsc --noEmit，workbench + admin）
 	cd $(ROOT)/ui/workbench && npx tsc --noEmit
 	cd $(ROOT)/ui/admin && npx tsc --noEmit
 
-test: test-backend ## 运行后端测试（前端单测用 test-ui）
+test: test-backend ## 运行后端测试（前端单测用 test-ui，覆盖率用 test-cov）
 
 openapi-check: ## 校验 OpenAPI 快照无漂移
 	cd $(BACKEND) && $(PY) -m miles_server.scripts.export_openapi --check

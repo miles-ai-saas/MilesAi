@@ -8,6 +8,7 @@ import { PageMessage } from "@/components/ui/PageMessage";
 import { StatChip } from "@/components/ui/StatChip";
 import type { MarketplacePageVm } from "@/features/marketplace/hooks/use-marketplace-page";
 import { buildAgentsChatHref } from "@/features/agents";
+import { formatDate } from "@milesai/ui-shared/lib/datetime";
 
 function agentChatHref(agentId: string): string {
   return buildAgentsChatHref({ agent: agentId });
@@ -46,7 +47,7 @@ export function MarketplaceInstallsView({ vm }: { vm: MarketplacePageVm }) {
           <ResourceItemCard
             key={ins.id}
             title={ins.app_name}
-            description={`v${ins.installed_version ?? "?"} · 安装于 ${new Date(ins.created_at).toLocaleDateString("zh-CN")}${ins.app_version ? ` · 市场 v${ins.app_version}` : ""}`}
+            description={`v${ins.installed_version ?? "?"} · 安装于 ${formatDate(ins.created_at)}${ins.app_version ? ` · 市场 v${ins.app_version}` : ""}`}
             badge={canUpgrade ? "可升级" : "已安装"}
             actions={
               <span className="flex flex-wrap items-center gap-3 text-xs">

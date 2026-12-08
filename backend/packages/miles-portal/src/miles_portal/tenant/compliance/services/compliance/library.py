@@ -41,11 +41,30 @@ class WordLibraryMixin:
             or 0
         )
 
-    async def library_out(self, lib: WordLibrary) -> WordLibraryOut:
-        """组装带 ``word_count`` 的 ``WordLibraryOut``。"""
-        count = await self.count_words_in_library(lib.id)
+    async def _word_counts(self, library_ids: list[UUID]) -> dict[UUID, int]:
+        """批量取各词库的有效词条数（一次 ``GROUP BY``，别退化成每词库一次 count）。"""
+        if not library_ids:
+            return {}
+        stmt = (
+            select(LibraryWordBinding.library_id, func.count())
+            .join(SensitiveWordEntry, SensitiveWordEntry.id == LibraryWordBinding.entry_id)
+            .where(
+                LibraryWordBinding.library_id.in_(library_ids),
+                not_deleted(LibraryWordBinding),
+                not_deleted(SensitiveWordEntry),
+            )
+            .group_by(LibraryWordBinding.library_id)
+        )
+        return {lid: int(n) for lid, n in (await self.db.execute(stmt)).all()}
+
+    def _to_out(self, lib: WordLibrary, word_count: int) -> WordLibraryOut:
         data = WordLibraryOut.model_validate(lib)
-        return data.model_copy(update={"word_count": count})
+        return data.model_copy(update={"word_count": word_count})
+
+    async def library_out(self, lib: WordLibrary) -> WordLibraryOut:
+        """单条组装；列表路径请用 ``_word_counts`` 批量取，避免 N+1。"""
+        counts = await self._word_counts([lib.id])
+        return self._to_out(lib, counts.get(lib.id, 0))
 
     async def list_libraries_query(self, *, active_only: bool) -> list[WordLibrary]:
         """查询词库列表（可选仅启用）。"""
@@ -67,8 +86,9 @@ class WordLibraryMixin:
             .limit(params.size)
         )
         items = (await self.db.execute(stmt)).scalars().all()
+        counts = await self._word_counts([i.id for i in items])
         return PageResult(
-            items=[await self.library_out(i) for i in items],
+            items=[self._to_out(i, counts.get(i.id, 0)) for i in items],
             total=total or 0,
             page=params.page,
             size=params.size,

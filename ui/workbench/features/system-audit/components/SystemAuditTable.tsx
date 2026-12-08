@@ -3,9 +3,10 @@
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
 import type { SystemAuditPageVm } from "@/features/system-audit/hooks/use-system-audit-page";
 import { buildAuditLogSummary, resolveAuditOperatorLabel } from "@/features/system-audit/lib/audit-log-present";
-import { formatAuditTime, shortenId } from "@/features/system-audit/lib/system-audit-shared";
+import { shortenId } from "@/features/system-audit/lib/system-audit-shared";
 import { auditActionLabel, auditResourceTypeLabel } from "@/features/system-audit/lib/audit-labels";
 import type { TenantAuditLog } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function SystemAuditTable({ vm }: { vm: SystemAuditPageVm }) {
   const { auditMeta, list, hasActiveFilters } = vm;
@@ -41,7 +42,7 @@ export function SystemAuditTable({ vm }: { vm: SystemAuditPageVm }) {
                 const summary = buildAuditLogSummary(log);
                 return (
                   <tr key={log.id}>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{formatAuditTime(log.created_at)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{formatDateTime(log.created_at)}</td>
                     <td className="px-4 py-3 text-ink" title={operator.title}>
                       {operator.label}
                     </td>

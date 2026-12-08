@@ -5,11 +5,11 @@ import {
   extractFlowRunArtifacts,
   FlowRunPanelCollapsedBar,
   FlowRunPanelErrors,
-  FlowRunPanelInputs,
   FlowRunPanelResults,
   type FlowCompileErrorDetail,
   type FlowRunArtifact,
 } from "@/features/flows/components/FlowRunPanelSections";
+import { FlowRunPanelInputs } from "@/features/flows/components/FlowRunPanelInputs";
 import { useFlowRunPanelMedia } from "@/features/flows/hooks/use-flow-run-panel-media";
 import type { KnowledgeBase } from "@/lib/types";
 

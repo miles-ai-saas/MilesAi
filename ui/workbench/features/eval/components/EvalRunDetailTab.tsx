@@ -6,6 +6,7 @@ import { EvalPromoteFromCallDialog } from "@/features/eval/components/EvalPromot
 import type { EvalPageVm } from "@/features/eval/hooks/use-eval-page";
 import { evalRunStatusLabel, evalScoringModeLabel, formatRunSummary, isEvalRunActive } from "@/features/eval/lib/eval-labels";
 import type { AgentCallRecordDetail } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
   const { selectedRunId, runDetail, runItems, runItemsTotal, runItemsPage, setRunItemsPage, runDetailLoading, runDetailError, startRun } = vm;
@@ -77,12 +78,12 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
           </div>
           <div>
             <dt className="inline text-ink-muted">创建：</dt>
-            <dd className="inline">{new Date(runDetail.created_at).toLocaleString()}</dd>
+            <dd className="inline">{formatDateTime(runDetail.created_at)}</dd>
           </div>
           {runDetail.finished_at ? (
             <div>
               <dt className="inline text-ink-muted">结束：</dt>
-              <dd className="inline">{new Date(runDetail.finished_at).toLocaleString()}</dd>
+              <dd className="inline">{formatDateTime(runDetail.finished_at)}</dd>
             </div>
           ) : null}
         </dl>

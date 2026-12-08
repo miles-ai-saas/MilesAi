@@ -2,6 +2,7 @@
 
 import { ChatArtifactMedia } from "@/features/agents";
 import type { KnowledgeBase, MediaAsset } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 const MEDIA_KIND_LABELS: Record<string, string> = {
   image: "图片",
@@ -75,7 +76,7 @@ export function MediaAssetCard({
           </p>
         )}
         <p className="text-[11px] text-ink-faint">
-          {new Date(asset.created_at).toLocaleString()}
+          {formatDateTime(asset.created_at)}
           {asset.kb_document_id ? " · 已入库" : ""}
         </p>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">

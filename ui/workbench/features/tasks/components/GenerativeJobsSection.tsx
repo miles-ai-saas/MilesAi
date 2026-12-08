@@ -16,6 +16,7 @@ import {
 } from "@/lib/generative-job-labels";
 import type { GenerativeJobsMeta } from "@/lib/generative-job-labels";
 import type { GenerativeJobOut } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export type { GenerativeJobsListApi };
 
@@ -69,7 +70,7 @@ function GenerativeJobRow({
             {job.progress_message && (job.status === "pending" || job.status === "running") ? (
               <p className="mt-1 text-xs text-amber-800">{job.progress_message}</p>
             ) : null}
-            <time className="mt-2 block text-xs text-ink-faint">{new Date(job.created_at).toLocaleString("zh-CN")}</time>
+            <time className="mt-2 block text-xs text-ink-faint">{formatDateTime(job.created_at)}</time>
             {job.error_message ? <p className="mt-2 rounded-lg bg-red-50/80 px-3 py-2 text-xs text-red-700 line-clamp-2">{job.error_message}</p> : null}
           </div>
         </div>

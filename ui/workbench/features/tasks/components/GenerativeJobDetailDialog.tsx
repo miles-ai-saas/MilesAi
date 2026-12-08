@@ -4,6 +4,7 @@
 
 import Link from "next/link";
 import { ChatArtifactMedia } from "@/features/agents";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 import { ResourceDialog } from "@/components/resource/ResourceDialog";
 import type { GenerativeJobDetailDialogVm } from "@/features/tasks/hooks/use-generative-job-detail-dialog";
 import { useGenerativeJobDetailDialog } from "@/features/tasks/hooks/use-generative-job-detail-dialog";
@@ -78,7 +79,7 @@ function GenerativeJobDetailBody({ vm, jobMeta }: { vm: GenerativeJobDetailDialo
           </div>
         </div>
       ) : null}
-      <DetailField label="创建时间">{new Date(job.created_at).toLocaleString("zh-CN")}</DetailField>
+      <DetailField label="创建时间">{formatDateTime(job.created_at)}</DetailField>
       {job.celery_task_id ? (
         <DetailField label="Celery ID">
           <span className="font-mono text-xs">{job.celery_task_id}</span>

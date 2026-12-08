@@ -4,6 +4,7 @@ import Link from "next/link";
 import { canCancelTask, canRetryTask } from "@/features/tasks/components/TaskDetailDialog";
 import { taskStatusBadgeClass, taskStatusLabel } from "@/features/tasks/lib/task-labels";
 import type { TaskMeta, TaskRecord } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 function TaskStatusBadge({ status, taskMeta }: { status: string; taskMeta: TaskMeta | null }) {
   return (
@@ -65,7 +66,7 @@ export function TaskRow({
                 查看生成任务 →
               </Link>
             ) : null}
-            <time className="mt-2 block text-xs text-ink-faint">创建于 {new Date(task.created_at).toLocaleString("zh-CN")}</time>
+            <time className="mt-2 block text-xs text-ink-faint">创建于 {formatDateTime(task.created_at)}</time>
             {task.fail_reason && <p className="mt-3 rounded-lg bg-red-50/80 px-3 py-2 text-xs text-red-700 line-clamp-2">{task.fail_reason}</p>}
           </div>
         </div>

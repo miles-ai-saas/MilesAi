@@ -5,6 +5,7 @@ import { ResourceItemCard } from "@/components/resource/ResourceItemCard";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
 import type { EvalPageVm } from "@/features/eval/hooks/use-eval-page";
 import { evalRunStatusLabel, evalScoringModeLabel, formatRunSummary } from "@/features/eval/lib/eval-labels";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function EvalRunsTab({ vm }: { vm: EvalPageVm }) {
   const { runsList, filteredRuns, openRunDetail, startRun, setRunCreateOpen } = vm;
@@ -28,7 +29,7 @@ export function EvalRunsTab({ vm }: { vm: EvalPageVm }) {
                 <div>模式：{evalScoringModeLabel(r.scoring_mode)}</div>
                 <div className="truncate">Agent：{r.agent_id}</div>
                 <div className="truncate">Dataset：{r.dataset_id}</div>
-                <div>{new Date(r.created_at).toLocaleString()}</div>
+                <div>{formatDateTime(r.created_at)}</div>
               </div>
             }
             onClick={() => openRunDetail(r.id)}

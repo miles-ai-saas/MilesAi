@@ -3,6 +3,7 @@
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
 import { searchSourceLabel } from "@/features/kb/lib/kb-labels";
 import type { KbDetailPageVm } from "@/features/kb/hooks/use-kb-detail-page";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function KbDetailLogsTab({ vm }: { vm: KbDetailPageVm }) {
   return (
@@ -19,7 +20,7 @@ export function KbDetailLogsTab({ vm }: { vm: KbDetailPageVm }) {
             {vm.logs.items.map((log) => (
               <li key={log.id} className="py-3 first:pt-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ink-faint">
-                  <time dateTime={log.created_at}>{new Date(log.created_at).toLocaleString()}</time>
+                  <time dateTime={log.created_at}>{formatDateTime(log.created_at)}</time>
                   <span className="rounded-md bg-surface-muted px-1.5 py-0.5">{log.retrieval_mode}</span>
                   <span>{searchSourceLabel(log.source, vm.kbMeta?.search_sources)}</span>
                   <span>

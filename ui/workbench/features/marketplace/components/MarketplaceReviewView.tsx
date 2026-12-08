@@ -8,6 +8,7 @@ import { MarketplaceAppCardActions } from "@/features/marketplace/components/Mar
 import { PageMessage } from "@/components/ui/PageMessage";
 import { StatChip } from "@/components/ui/StatChip";
 import type { MarketplacePageVm } from "@/features/marketplace/hooks/use-marketplace-page";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function MarketplaceReviewView({ vm }: { vm: MarketplacePageVm }) {
   return (
@@ -55,7 +56,7 @@ export function MarketplaceReviewView({ vm }: { vm: MarketplacePageVm }) {
               <div className="mt-2">
                 <TagChips tags={app.tags} />
               </div>
-              <p className="mt-2 text-xs text-ink-faint">提交于 {app.submitted_at ? new Date(app.submitted_at).toLocaleString("zh-CN") : "—"}</p>
+              <p className="mt-2 text-xs text-ink-faint">提交于 {formatDateTime(app.submitted_at)}</p>
             </div>
             <div className="flex shrink-0 sm:min-w-[12rem]">
               <MarketplaceAppCardActions

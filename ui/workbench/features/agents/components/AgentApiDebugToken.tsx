@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { copyText } from "@/features/agents/lib/agent-trace";
 import type { AgentDebugToken } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 function CopyButton({ label, copied, onClick, className = "" }: { label: string; copied: boolean; onClick: () => void; className?: string }) {
   return (
@@ -73,7 +74,7 @@ export function AgentApiDebugToken({ agentId, setError }: Props) {
                 <CopyButton label="复制" copied={copied === "dbg"} onClick={() => void copy("dbg", token.access_token)} className="!px-2 !py-1 text-[11px]" />
               </div>
             </div>
-            <p className="text-ink-muted">过期：{new Date(token.expires_at).toLocaleString()}</p>
+            <p className="text-ink-muted">过期：{formatDateTime(token.expires_at)}</p>
             <p className="text-ink-faint">{token.warning}</p>
           </div>
         )}

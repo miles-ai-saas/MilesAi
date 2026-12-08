@@ -26,12 +26,6 @@ const DETAIL_KEY_LABELS: Record<string, string> = {
   period_end: "周期结束",
 };
 
-export function formatAuditTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("zh-CN");
-}
-
 export function shortenId(id: string, head = 8): string {
   if (id.length <= head + 1) return id;
   return `${id.slice(0, head)}…`;

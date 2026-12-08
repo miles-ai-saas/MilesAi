@@ -11,6 +11,8 @@ members = ["packages/*"]
 dev = [
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
+    # 覆盖率度量（仅出报告，暂不设阈值）。
+    "pytest-cov>=5",
     "ruff==0.15.13",
     "import-linter>=2.0",
     "mypy>=1.11",
@@ -108,6 +110,23 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 # 允许 ``from tests.…`` 跨用例复用测试辅助（如 a2a push ↔ server_card）。
 pythonpath = ["."]
+# 覆盖率不挂在默认 addopts 上（会把每次 make check 拖慢一倍），
+# 由 `make test-cov` 显式开启；也暂不设 fail-under：现有大量服务测试用 mock，
+# 覆盖率数字只作定位盲区的线索，不能当质量闸门。
+
+[tool.coverage.run]
+source = ["miles_common", "miles_core", "miles_exec", "miles_integrations", "miles_ai", "miles_portal", "miles_admin", "miles_openapi", "miles_server", "miles_worker", "miles_runner"]
+omit = ["*/alembic/*"]
+
+[tool.coverage.report]
+# 隐藏空行/注释等无法覆盖的行，只看真正可执行代码的缺口。
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "pragma: no cover",
+    "@overload",
+]
+precision = 1
 
 [tool.mypy]
 python_version = "3.12"

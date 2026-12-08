@@ -2,17 +2,12 @@
 
 import { ListFooter } from "@/components/list/ListFooter";
 import type { AuditPageVm } from "@/features/audit/hooks/use-audit-page";
-import {
-  auditResourceTypeLabel,
-  buildAdminAuditLogSummary,
-  formatAuditTime,
-  resolveAdminAuditOperatorLabel,
-  shortenId,
-} from "@/features/audit/lib/audit-log-present";
+import { auditResourceTypeLabel, buildAdminAuditLogSummary, resolveAdminAuditOperatorLabel, shortenId } from "@/features/audit/lib/audit-log-present";
 import { auditActionLabel } from "@/features/audit/lib/audit-labels";
 import { AUDIT_DATE_PRESETS } from "@/features/audit/lib/audit-page-shared";
 import type { AuditDatePreset } from "@/features/audit/lib/audit-labels";
 import type { AuditLog } from "@/lib/api";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function AuditFiltersSection({ vm }: { vm: AuditPageVm }) {
   const {
@@ -120,7 +115,7 @@ export function AuditLogListSection({ vm }: { vm: AuditPageVm }) {
                     const summary = buildAdminAuditLogSummary(log);
                     return (
                       <tr key={log.id}>
-                        <td className="col-compact cell-muted font-mono text-xs">{formatAuditTime(log.created_at)}</td>
+                        <td className="col-compact cell-muted font-mono text-xs">{formatDateTime(log.created_at)}</td>
                         <td className="cell-primary" title={operator.title}>
                           {operator.label}
                         </td>

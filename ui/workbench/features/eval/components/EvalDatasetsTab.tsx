@@ -5,6 +5,7 @@ import { CardActions } from "@/components/resource/CardActions";
 import { ResourceItemCard } from "@/components/resource/ResourceItemCard";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
 import type { EvalPageVm } from "@/features/eval/hooks/use-eval-page";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 export function EvalDatasetsTab({ vm }: { vm: EvalPageVm }) {
   const { datasetsList, filteredDatasets, openCreateDataset, openEditDataset, openCases, onDeleteDataset } = vm;
@@ -20,7 +21,7 @@ export function EvalDatasetsTab({ vm }: { vm: EvalPageVm }) {
             description={d.description || "暂无描述"}
             meta={
               <span>
-                {d.case_count} 个用例 · {new Date(d.created_at).toLocaleString()}
+                {d.case_count} 个用例 · {formatDateTime(d.created_at)}
               </span>
             }
             actions={

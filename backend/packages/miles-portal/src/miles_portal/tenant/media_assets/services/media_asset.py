@@ -13,7 +13,7 @@ import asyncio
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_ai.rag.parse.upload_policy import is_kb_upload_allowed, kb_upload_allowed_hint
@@ -152,7 +152,8 @@ class MediaAssetService(BaseService):
             filters=filters,
             order_by=MediaAsset.created_at.desc(),
         )
-        items = [await self._to_out(row) for row in page.items]
+        attachments = await self._attachments_by_id(self._attachment_ids(page.items))
+        items = [self._to_out_with(row, attachments) for row in page.items]
         return PageResult(items=items, total=page.total, page=page.page, size=page.size)
 
     async def get(self, asset_id: UUID) -> MediaAssetOut:
@@ -246,17 +247,35 @@ class MediaAssetService(BaseService):
         await self.db.refresh(row)
         return await self._to_out(row)
 
-    async def _to_out(self, row: MediaAsset) -> MediaAssetOut:
-        """ORM → API，附带 attachment / cover 嵌套对象。"""
-        att = await self.att_repo.get_by_id(row.attachment_id)
-        attachment_out = AttachmentOut.model_validate(att) if att and not is_marked_deleted(att) else None
-        cover_out = None
-        if row.cover_attachment_id:
-            cover_att = await self.att_repo.get_by_id(row.cover_attachment_id)
-            if cover_att and not is_marked_deleted(cover_att):
-                cover_out = AttachmentOut.model_validate(cover_att)
+    async def _attachments_by_id(self, attachment_ids: set[UUID]) -> dict[UUID, Attachment]:
+        """按 ID 批量取附件（一次 ``IN`` 查询，别退化成每条一次 ``get_by_id``）。"""
+        if not attachment_ids:
+            return {}
+        rows = (await self.db.execute(select(Attachment).where(Attachment.id.in_(attachment_ids)))).scalars().all()
+        return {r.id: r for r in rows if not is_marked_deleted(r)}
+
+    def _to_out_with(self, row: MediaAsset, attachments: dict[UUID, Attachment]) -> MediaAssetOut:
+        """用已批量取到的附件映射组装出参（缺项即视为无附件）。"""
+        att = attachments.get(row.attachment_id)
+        cover_att = attachments.get(row.cover_attachment_id) if row.cover_attachment_id else None
         data = MediaAssetOut.model_validate(row)
-        return data.model_copy(update={"attachment": attachment_out, "cover_attachment": cover_out})
+        return data.model_copy(
+            update={
+                "attachment": AttachmentOut.model_validate(att) if att else None,
+                "cover_attachment": AttachmentOut.model_validate(cover_att) if cover_att else None,
+            }
+        )
+
+    async def _to_out(self, row: MediaAsset) -> MediaAssetOut:
+        """单条组装；列表路径请用 ``_attachments_by_id`` 批量取，避免 N+1。"""
+        return self._to_out_with(row, await self._attachments_by_id(self._attachment_ids([row])))
+
+    @staticmethod
+    def _attachment_ids(rows: list[MediaAsset]) -> set[UUID]:
+        """收集一批媒体资产引用到的附件 ID（含封面）。"""
+        ids = {r.attachment_id for r in rows}
+        ids.update(r.cover_attachment_id for r in rows if r.cover_attachment_id)
+        return ids
 
     def _build_video_promote_document(
         self,

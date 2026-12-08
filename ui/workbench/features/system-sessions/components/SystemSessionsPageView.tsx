@@ -3,15 +3,9 @@
 import { PageHeader } from "@/components/layout/PageHeader";
 import type { SystemSessionsPageVm } from "@/features/system-sessions/hooks/use-system-sessions-page";
 import type { UserSession } from "@/lib/types";
+import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 
 const SYSTEM_SESSIONS_PAGE_DESC = "查看当前账号在各设备上的活跃登录，可强制下线可疑会话。";
-
-function formatSessionTime(iso?: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("zh-CN");
-}
 
 function SessionListItem({ session, onRevoke }: { session: UserSession; onRevoke: () => void }) {
   return (
@@ -23,8 +17,8 @@ function SessionListItem({ session, onRevoke }: { session: UserSession; onRevoke
             <span className="text-sm font-medium text-ink">{session.user_agent?.slice(0, 80) || "未知设备"}</span>
           </div>
           <p className="mt-1 text-xs text-ink-muted">
-            IP {session.ip || "—"} · 登录 {formatSessionTime(session.created_at)}
-            {session.last_seen_at ? ` · 活跃 ${formatSessionTime(session.last_seen_at)}` : ""}
+            IP {session.ip || "—"} · 登录 {formatDateTime(session.created_at)}
+            {session.last_seen_at ? ` · 活跃 ${formatDateTime(session.last_seen_at)}` : ""}
           </p>
         </div>
         {!session.is_current ? (

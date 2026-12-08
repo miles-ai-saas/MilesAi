@@ -9,6 +9,8 @@ __pycache__/
 .ruff_cache/
 htmlcov/
 .coverage
+# 前端覆盖率产物（vitest --coverage）
+ui/*/coverage/
 dist/
 build/
 *.egg-info/
