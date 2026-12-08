@@ -239,10 +239,27 @@ async def test_record_failure_marks_blocked_for_compliance(recorder) -> None:
 
     row = recorder.db.add.call_args.args[0]
     assert row.status == "blocked"
-    # AppError.code 是 HTTP 状态码（"400"），非类名；只有无 code 的异常才回退类名
-    assert row.error_code == "400"
+    # 存异常类名而非 API 信封的 HTTP 码（后者对 AppError 子类恒等于 status_code，信息更少）
+    assert row.error_code == "BadRequestError"
     assert row.error_message == "命中敏感词：赌博"
     assert row.steps_summary is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("exc", "expected"),
+    [
+        (BadRequestError("x"), "BadRequestError"),
+        (ForbiddenError("x"), "ForbiddenError"),
+        (NotFoundError("x"), "NotFoundError"),
+        (RuntimeError("x"), "RuntimeError"),
+        (TimeoutError("x"), "TimeoutError"),
+    ],
+)
+async def test_error_code_is_exception_class_name(recorder, exc: Exception, expected: str) -> None:
+    await recorder.rec.record_failure(exc, route="rag")
+
+    assert recorder.db.add.call_args.args[0].error_code == expected
 
 
 @pytest.mark.asyncio
@@ -257,7 +274,8 @@ async def test_record_failure_marks_failed_and_truncates_error(recorder) -> None
 
 
 @pytest.mark.asyncio
-async def test_record_failure_uses_exception_code_and_response_steps(recorder) -> None:
+async def test_record_failure_keeps_class_name_even_with_api_code(recorder) -> None:
+    """即便异常带了 API 信封用的 ``code``，本列也只存类名，避免两套口径混存。"""
     exc = NotFoundError("nope")
     exc.code = "E_NOT_FOUND"  # type: ignore[attr-defined]
     response = ChatResponse(answer="部分答案", steps=[{"type": "tool"}])
@@ -265,7 +283,7 @@ async def test_record_failure_uses_exception_code_and_response_steps(recorder) -
     await recorder.rec.record_failure(exc, route="rag", response=response)
 
     row = recorder.db.add.call_args.args[0]
-    assert row.error_code == "E_NOT_FOUND"
+    assert row.error_code == "NotFoundError"
     assert row.answer_preview == "部分答案"
     assert row.step_count == 1
     assert mod.persist_chat_turn.await_args.kwargs["response"] is response

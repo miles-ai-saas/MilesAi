@@ -228,7 +228,10 @@ class ChatCallRecorder:
             completion_tokens=completion_tokens,
             step_count=len(steps),
             tool_call_count=count_tool_calls(steps),
-            error_code=str(getattr(exc, "code", None) or type(exc).__name__),
+            # 不取 exc.code：那是 API 错误信封里的 HTTP 码（int，AppError 子类恒等于
+            # status_code，非 AppError 没有），与本列字符串错误码不是一套口径。
+            # 统一存类名，便于按类型聚合与排查（同 miles-exec 的 SCRIPT_ERROR 等字符串码）。
+            error_code=type(exc).__name__,
             error_message=preview_text(getattr(exc, "message", str(exc)), max_len=500),
             meta={"media_count": self.media_count},
             steps_summary=build_steps_summary(steps) if steps else None,
