@@ -106,29 +106,25 @@ async def _would_create_cycle(
     adj: dict[UUID, list[UUID]] = {}
     for p, c in edges:
         adj.setdefault(p, []).append(c)
-    for cid in child_ids:
-        adj.setdefault(parent_id, []).append(cid)
 
-    visited: set[UUID] = set()
-    stack: set[UUID] = set()
-
-    def dfs(node: UUID) -> bool:
-        if node in stack:
-            return True
-        if node in visited:
-            return False
-        visited.add(node)
-        stack.add(node)
-        for nxt in adj.get(node, []):
-            if dfs(nxt):
+    def reaches(start: UUID, target: UUID) -> bool:
+        """沿既有边判断 start 能否到达 target（迭代 DFS，避免大图递归过深）。"""
+        stack = [start]
+        seen: set[UUID] = set()
+        while stack:
+            node = stack.pop()
+            if node == target:
                 return True
-        stack.remove(node)
+            if node in seen:
+                continue
+            seen.add(node)
+            stack.extend(adj.get(node, ()))
         return False
 
-    for start in adj:
-        if dfs(start):
-            return True
-    return False
+    # 只判断「新边是否闭环」：新增边都是 parent→child，故环必过 parent，
+    # 等价于某个 child 沿既有边能回到 parent。不要全图找环——租户里若已存在
+    # 与本次无关的历史环，会误判成「本次绑定循环依赖」而拒绝正常操作。
+    return any(reaches(cid, parent_id) for cid in child_ids)
 
 
 def validate_agent_type_constraints(

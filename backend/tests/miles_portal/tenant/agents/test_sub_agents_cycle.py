@@ -68,3 +68,42 @@ async def test_cycle_query_is_scoped_to_the_tenant():
     sql = str(db.statements[0].compile())
     assert "agt_agents.tenant_id" in sql
     assert "IN" in sql.upper()
+
+
+async def test_unrelated_existing_cycle_does_not_block_disjoint_binding():
+    """回归：租户内已有的、与本次新增无关的环，不能把正常绑定判成循环依赖。"""
+    a, b, parent, child = uuid4(), uuid4(), uuid4(), uuid4()
+    db = _CapturingDb([(a, b), (b, a)])
+    assert await _would_create_cycle(db, parent, [child], tenant_id=uuid4()) is False
+
+
+async def test_cycle_downstream_of_parent_does_not_block_new_child():
+    """parent→x→y→x 是既有环且不经过 parent；新增 parent→child 本身并未闭环。"""
+    parent, x, y, child = uuid4(), uuid4(), uuid4(), uuid4()
+    db = _CapturingDb([(parent, x), (x, y), (y, x)])
+    assert await _would_create_cycle(db, parent, [child], tenant_id=uuid4()) is False
+
+
+async def test_direct_child_to_parent_edge_is_a_cycle():
+    parent, child = uuid4(), uuid4()
+    db = _CapturingDb([(child, parent)])
+    assert await _would_create_cycle(db, parent, [child], tenant_id=uuid4()) is True
+
+
+async def test_cycle_through_longer_chain_is_detected():
+    parent, c1, c2, c3 = uuid4(), uuid4(), uuid4(), uuid4()
+    db = _CapturingDb([(c1, c2), (c2, c3), (c3, parent)])
+    assert await _would_create_cycle(db, parent, [c1], tenant_id=uuid4()) is True
+
+
+async def test_any_of_multiple_children_forming_cycle_is_detected():
+    parent, ok_child, bad_child = uuid4(), uuid4(), uuid4()
+    db = _CapturingDb([(bad_child, parent)])
+    assert await _would_create_cycle(db, parent, [ok_child, bad_child], tenant_id=uuid4()) is True
+
+
+async def test_diamond_shaped_edges_are_not_treated_as_cycle():
+    """两条路径汇到同一节点（菱形）不是环，且要能安全跳过重复访问。"""
+    parent, c1, c2, c3, c4 = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    db = _CapturingDb([(c1, c2), (c1, c3), (c2, c4), (c3, c4)])
+    assert await _would_create_cycle(db, parent, [c1], tenant_id=uuid4()) is False
