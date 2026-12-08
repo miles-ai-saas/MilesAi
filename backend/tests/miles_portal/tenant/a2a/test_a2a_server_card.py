@@ -1302,15 +1302,11 @@ async def test_read_task_artifact_returns_bytes_for_own_task(monkeypatch):  # no
     async def fake_get(_db, _ctx, _job_id):  # noqa: ANN001
         return job
 
-    class _FakeAttachments:
-        def __init__(self, _db, _ctx) -> None:
-            pass
-
-        async def read_attachment_bytes(self, _attachment_id):  # noqa: ANN001
-            return b"PNGDATA", "image/png", "a.png"
+    async def fake_read(_db, _ctx, _attachment_id):  # noqa: ANN001
+        return b"PNGDATA", "image/png", "a.png"
 
     monkeypatch.setattr(server_svc, "get_generative_job_for_tenant", fake_get)
-    monkeypatch.setattr(server_svc, "AttachmentService", _FakeAttachments)
+    monkeypatch.setattr(server_svc, "read_attachment_bytes", fake_read)
 
     data, mime, filename = await server_svc.read_task_artifact(_Db(agent=_agent()), SimpleNamespace(), AGENT_ID, job.id, attachment_id)
     assert (data, mime, filename) == (b"PNGDATA", "image/png", "a.png")
@@ -1373,16 +1369,12 @@ def _artifact_getter(job):  # noqa: ANN001, ANN202
 
 
 def _failing_attachments(exc: Exception):  # noqa: ANN202
-    """把 ``AttachmentService`` 换成「读字节即抛」的替身。"""
+    """把 ``read_attachment_bytes`` 换成「读字节即抛」的替身。"""
 
-    class _FakeAttachments:
-        def __init__(self, _db, _ctx) -> None:
-            pass
+    async def _read(_db, _ctx, _attachment_id):  # noqa: ANN001, ANN202
+        raise exc
 
-        async def read_attachment_bytes(self, _attachment_id):  # noqa: ANN001
-            raise exc
-
-    return _FakeAttachments
+    return _read
 
 
 @pytest.mark.asyncio
@@ -1395,7 +1387,7 @@ async def test_read_task_artifact_audits_not_ready_attachment_exactly_once(monke
     attachment_id = uuid4()
     job = _artifact_job(agent_id=AGENT_ID, attachments=(str(attachment_id),))
     monkeypatch.setattr(server_svc, "get_generative_job_for_tenant", _artifact_getter(job))
-    monkeypatch.setattr(server_svc, "AttachmentService", _failing_attachments(BadRequestError("附件文件未就绪")))
+    monkeypatch.setattr(server_svc, "read_attachment_bytes", _failing_attachments(BadRequestError("附件文件未就绪")))
 
     with pytest.raises(BadRequestError):
         await server_svc.read_task_artifact(_Db(agent=_agent()), SimpleNamespace(), AGENT_ID, job.id, attachment_id)
@@ -1413,13 +1405,13 @@ async def test_read_task_artifact_audits_not_ready_attachment_exactly_once(monke
 async def test_read_task_artifact_normalizes_foreign_attachment_to_not_found(monkeypatch, a2a_audit_recorder):  # noqa: ANN001
     """跨租户附件对外 404 而非 403：403 会向对端确认「该附件存在于别的租户」。
 
-    `AttachmentService` 不改语义（跨租户仍抛 `ForbiddenError`，它对内部调用方是对的）——
+    附件读原语不改语义（跨租户仍抛 `ForbiddenError`，它对内部调用方是对的）——
     「不确认存在性」是 A2A 对外面自己的职责。
     """
     attachment_id = uuid4()
     job = _artifact_job(agent_id=AGENT_ID, attachments=(str(attachment_id),))
     monkeypatch.setattr(server_svc, "get_generative_job_for_tenant", _artifact_getter(job))
-    monkeypatch.setattr(server_svc, "AttachmentService", _failing_attachments(ForbiddenError("无权访问该租户资源")))
+    monkeypatch.setattr(server_svc, "read_attachment_bytes", _failing_attachments(ForbiddenError("无权访问该租户资源")))
 
     with pytest.raises(NotFoundError) as exc:
         await server_svc.read_task_artifact(_Db(agent=_agent()), SimpleNamespace(), AGENT_ID, job.id, attachment_id)
@@ -1441,7 +1433,7 @@ async def test_read_task_artifact_audits_storage_failure_and_reraises(monkeypatc
     attachment_id = uuid4()
     job = _artifact_job(agent_id=AGENT_ID, attachments=(str(attachment_id),))
     monkeypatch.setattr(server_svc, "get_generative_job_for_tenant", _artifact_getter(job))
-    monkeypatch.setattr(server_svc, "AttachmentService", _failing_attachments(RuntimeError("oss 不可用")))
+    monkeypatch.setattr(server_svc, "read_attachment_bytes", _failing_attachments(RuntimeError("oss 不可用")))
 
     with pytest.raises(RuntimeError):
         await server_svc.read_task_artifact(_Db(agent=_agent()), SimpleNamespace(), AGENT_ID, job.id, attachment_id)
@@ -1961,15 +1953,11 @@ async def test_task_artifact_read_audits_download(a2a_audit_recorder, monkeypatc
     async def fake_get(_db, _ctx, _job_id):  # noqa: ANN001
         return job
 
-    class _FakeAttachments:
-        def __init__(self, _db, _ctx) -> None:
-            pass
-
-        async def read_attachment_bytes(self, _attachment_id):  # noqa: ANN001
-            return b"DATA", "image/png", "a.png"
+    async def fake_read(_db, _ctx, _attachment_id):  # noqa: ANN001
+        return b"DATA", "image/png", "a.png"
 
     monkeypatch.setattr(server_svc, "get_generative_job_for_tenant", fake_get)
-    monkeypatch.setattr(server_svc, "AttachmentService", _FakeAttachments)
+    monkeypatch.setattr(server_svc, "read_attachment_bytes", fake_read)
 
     data, _mime, _name = await server_svc.read_task_artifact(_Db(agent=_agent()), SimpleNamespace(), AGENT_ID, job.id, attachment_id)
 

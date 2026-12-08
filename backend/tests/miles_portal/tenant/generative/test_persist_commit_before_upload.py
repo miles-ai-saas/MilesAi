@@ -38,7 +38,7 @@ def test_persist_commits_before_object_storage_upload():
     async def _run() -> None:
         with (
             patch.object(persist_mod, "assert_can_upload_bytes", AsyncMock()),
-            patch.object(persist_mod, "AttachmentRepository", return_value=repo),
+            patch.object(persist_mod, "BaseRepository", return_value=repo),
             patch.object(persist_mod, "resolve_object_storage_async", AsyncMock(return_value=storage)),
             patch.object(persist_mod, "build_attachment_object_key", return_value="t/a/f.png"),
             patch.object(persist_mod, "apply_storage_delta", AsyncMock()) as apply_delta,

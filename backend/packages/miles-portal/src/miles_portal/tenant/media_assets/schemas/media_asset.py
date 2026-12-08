@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from miles_portal.tenant.attachments.schemas.attachment import AttachmentOut
+from miles_common.schemas.attachment import AttachmentOut
 
 
 # 媒体资产输出，可选携带关联附件与视频封面附件详情。

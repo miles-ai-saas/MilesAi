@@ -19,19 +19,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_ai.rag.parse.upload_policy import is_kb_upload_allowed, kb_upload_allowed_hint
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_common.schemas.attachment import AttachmentOut
 from miles_core.config import get_settings
 from miles_core.infra.storage import build_object_key
 from miles_core.infra.storage.resolve import resolve_object_storage_async
 from miles_core.models.kb import DocumentStatus
 from miles_core.models.media.attachment import Attachment
 from miles_core.models.media.media_asset import MediaAsset
+from miles_core.repository import BaseRepository
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
 from miles_core.storage_quota import apply_storage_delta, assert_can_upload_bytes
 from miles_core.tenant import TenantContext, assert_tenant_access
 from miles_integrations.generative.constants import PURPOSE_FLOW_GENERATED
-from miles_portal.tenant.attachments.repositories.attachment import AttachmentRepository
-from miles_portal.tenant.attachments.schemas.attachment import AttachmentOut
 from miles_portal.tenant.kb.repositories.kb import DocumentRepository, KnowledgeBaseRepository
 from miles_portal.tenant.media_assets.repositories.media_asset import MediaAssetRepository
 from miles_portal.tenant.media_assets.schemas.media_asset import (
@@ -75,7 +75,7 @@ async def register_media_asset(
     cover_attachment_id: UUID | None = None,
 ) -> MediaAsset:
     """生成物落库后登记资产（同一 attachment 仅一条，已存在则跳过）。"""
-    att_repo = AttachmentRepository(db)
+    att_repo = BaseRepository(db, Attachment)
     att = await att_repo.get_by_id(attachment_id)
     if not att or is_marked_deleted(att):
         raise NotFoundError("附件不存在")
@@ -122,7 +122,7 @@ class MediaAssetService(BaseService):
     def __init__(self, db: AsyncSession, ctx: TenantContext) -> None:
         super().__init__(db, ctx)
         self.repo = MediaAssetRepository(db)
-        self.att_repo = AttachmentRepository(db)
+        self.att_repo = BaseRepository(db, Attachment)
 
     async def list_assets(
         self,

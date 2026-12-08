@@ -21,13 +21,13 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from miles_core.attachments import get_attachment_or_raise, read_image_bytes
 from miles_core.logging import get_logger
 from miles_core.models.model import ModelConfig
 from miles_core.models.model.catalog import ModelCapabilityType, ModelPublishStatus
 from miles_core.soft_delete import not_deleted
 from miles_core.tenant import TenantContext
 from miles_integrations.langchain.chat_models import ainvoke_chat
-from miles_portal.tenant.attachments.services.attachment import AttachmentService
 from miles_portal.tenant.models.services.model_resolve import resolve_model_for_invoke
 from miles_portal.tenant.models.services.usage import ChatUsageSink
 
@@ -78,13 +78,13 @@ async def check_media_safety(
     返回: ``safe`` / ``category`` / ``reason``。
     非图片、无模型、调用/解析失败均 fail-open（``safe=True``），由 ``category`` 区分原因。
     """
-    att = await AttachmentService(db, ctx).get(attachment_id)
+    att = await get_attachment_or_raise(db, ctx, attachment_id)
     mime = (att.mime_type or "").lower()
     if not mime.startswith("image/"):
         return {"safe": True, "category": "none", "reason": "非图片附件", "attachment_id": str(attachment_id)}
 
     try:
-        data, mime = await AttachmentService(db, ctx).read_image_bytes(attachment_id)
+        data, mime = await read_image_bytes(db, ctx, attachment_id)
     except Exception as exc:
         logger.warning("视觉审核读图失败 attachment_id=%s: %s", attachment_id, exc, exc_info=True)
         return {

@@ -14,6 +14,7 @@ from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import Headers
 
+from miles_common.schemas.attachment import AttachmentUploadMeta
 from miles_common.schemas.chat_io import ChatMediaIn
 from miles_core.tenant import TenantContext
 from miles_portal.tenant.a2a.inbound_parts import (
@@ -21,7 +22,6 @@ from miles_portal.tenant.a2a.inbound_parts import (
     is_inbound_image,
     parse_inbound_parts,
 )
-from miles_portal.tenant.attachments.schemas.attachment import AttachmentUploadMeta
 from miles_portal.tenant.attachments.services.attachment import AttachmentService
 
 PURPOSE_A2A_INBOUND = "a2a_inbound"

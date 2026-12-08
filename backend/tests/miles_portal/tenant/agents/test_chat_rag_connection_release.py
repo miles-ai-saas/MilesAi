@@ -9,11 +9,11 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
+from miles_core.media_reader import FlowMediaReader
 from miles_portal.tenant.agents.schemas.agent import ChatRequest
 from miles_portal.tenant.agents.services.agent import chat_direct as chat_direct_mod
 from miles_portal.tenant.agents.services.agent import chat_rag as chat_rag_mod
 from miles_portal.tenant.agents.services.agent.chat_rag import AgentChatRagMixin
-from miles_portal.tenant.attachments.services.media_reader import FlowMediaReader
 
 
 class _TxnDb:

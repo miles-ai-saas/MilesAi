@@ -11,6 +11,7 @@ from miles_ai.flow_runtime.types import RunContext
 from miles_ai.rag.generate import build_rag_prompt, format_hits_context, generate_rag_answer, retrieve_hits
 from miles_ai.rag.graph.runner import run_rag_workflow, should_use_langgraph_rag
 from miles_core.infra.db import AsyncSessionLocal
+from miles_core.media_reader import build_flow_media_reader
 from miles_core.models.agent import Agent
 from miles_core.models.model import ModelConfig
 from miles_integrations.langchain.chat_models import OnDelta
@@ -22,7 +23,6 @@ from miles_portal.tenant.agents.services.chat_memory import (
     load_chat_history_messages,
 )
 from miles_portal.tenant.agents.services.user_memory import UserMemoryService
-from miles_portal.tenant.attachments.services.media_reader import build_flow_media_reader
 from miles_portal.tenant.compliance.constants import SCAN_MODULE_AGENT_CHAT
 from miles_portal.tenant.flows.repositories.flow import FlowRepository
 from miles_portal.tenant.flows.services.run_context import make_flow_model_resolver

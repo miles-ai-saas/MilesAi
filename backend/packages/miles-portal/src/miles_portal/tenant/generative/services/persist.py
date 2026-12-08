@@ -15,10 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_core.config import get_settings
 from miles_core.infra.storage import build_attachment_object_key
 from miles_core.infra.storage.resolve import resolve_object_storage_async
+from miles_core.models.media.attachment import Attachment
+from miles_core.repository import BaseRepository
 from miles_core.storage_quota import apply_storage_delta, assert_can_upload_bytes
 from miles_core.tenant import TenantContext
 from miles_integrations.generative.constants import PURPOSE_CHAT_GENERATED
-from miles_portal.tenant.attachments.repositories.attachment import AttachmentRepository
 
 settings = get_settings()
 
@@ -36,7 +37,7 @@ async def persist_generated_bytes(
 ) -> UUID:
     """上传字节并创建附件记录，返回 attachment_id。"""
     await assert_can_upload_bytes(db, ctx.tenant_id, len(data))
-    repo = AttachmentRepository(db)
+    repo = BaseRepository(db, Attachment)
     storage = await resolve_object_storage_async(ctx.tenant_id, db)
     att = await repo.create(
         tenant_id=ctx.tenant_id,

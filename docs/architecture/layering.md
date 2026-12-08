@@ -119,10 +119,10 @@ L0 → L1 → L2 → L3 → L4
 | 域目录必须是真包（缺 `__init__.py` 会让 import-linter 静默失覆盖） | 同上 |
 | 有 `views/` 就必须被 `tenant/router.py` 装配（否则端点是死代码） | 同上 |
 | 每个域至少一处镜像测试 | 同上 |
-| 域间 56 条边与 7 节点环冻结，新增边须显式评审 | `test_tenant_domain_coupling.py` |
+| 域间 50 条边与 7 节点环冻结，新增边须显式评审 | `test_tenant_domain_coupling.py` |
 | `views` 不得直连 `repositories`（L0 只经 L1） | 同上 |
 
-基线从 81 收窄到 56，分两轮，全部是**假耦合或横切关注点**（改动前无一条对应 B 域的业务规则）。
+基线从 81 收窄到 50，分三轮，全部是**假耦合或横切关注点**（改动前无一条对应 B 域的业务规则）。
 
 第一轮 81 → 72，9 条纯删 import：5 条是 ORM 经租户域 re-export 壳绕行、1 条只为拿
 `slugify`（本就在 `miles_common.slug`）、1 条只为复用 `TaskSummary` 这个纯 DTO（已下沉
@@ -141,9 +141,26 @@ L0 → L1 → L2 → L3 → L4
   全是关联表操作（替换/清空绑定、批量取标签、按标签过滤）→ `miles_core.tag_bindings`；
   标签域只留标签库 CRUD。
 
-这 16 条改完调用形态变了但行为不变（写入仍不 commit、由调用方会话收尾）。剩下的 56 条
-才真正表示「A 调了 B 的业务行为」，其中 7 节点环需要插件化注册或共享服务编排才能拆，
-属独立设计决策。
+这 16 条改完调用形态变了但行为不变（写入仍不 commit、由调用方会话收尾）。
+
+第三轮 56 → 50，6 条是**读原语被误当作域业务**（入边最多的附件域首当其冲）：
+
+- `{agents, flows} → attachments`（2 条）：`build_flow_media_reader` 只做「开短会话 +
+  读字节」，契约 `AttachmentBytes` 本就在 `miles_core.models.media.reader` →
+  `miles_core.media_reader`；
+- `{compliance, generative, tools, media_assets} → attachments`（4 条）：分别是读图、
+  读字节、列附件、取附件 DTO 与仓储。前三个是对象存储读原语 → `miles_core.attachments`；
+  `AttachmentOut` / `AttachmentUploadMeta` 是纯 DTO → `miles_common.schemas.attachment`；
+  `AttachmentRepository` 本来就是空壳（只有 `BaseRepository` 通用方法），直接用
+  `BaseRepository(db, Attachment)` 即可。
+- 顺带把 `is_image_file` 从 `miles_ai.rag.parse.media` 下沉 `miles_common.media_kind`：
+  core 读图片字节要用它，而按分层契约 core 不能依赖 ai。
+
+`a2a → attachments` 这条**保留**：入站消息里的文件必须由附件域创建（配额校验 + OSS 写 +
+存储计量），是正当的服务复用而非假耦合。
+
+剩下的 50 条才真正表示「A 调了 B 的业务行为」，其中 7 节点环需要插件化注册或共享服务
+编排才能拆，属独立设计决策。
 
 若将来真出现第二个消费面（需要「哪些域可以被消费者调用」的判据），再按
 `domain/` + 面级视图发布的方式拆分；届时先补上面三条守卫的反向断言，再分批搬迁，

@@ -71,16 +71,8 @@ async def test_list_scoped_attachments_delegates(monkeypatch):
         size=10,
     )
 
-    svc = SimpleNamespace(list_attachments=AsyncMock(return_value=page))
-
-    class _FakeService:
-        def __init__(self, db, ctx):
-            self.db = db
-            self.ctx = ctx
-
-        list_attachments = svc.list_attachments
-
-    monkeypatch.setattr(mod, "AttachmentService", _FakeService)
+    fake_list = AsyncMock(return_value=page)
+    monkeypatch.setattr(mod, "list_attachments_page", fake_list)
 
     out = await mod.list_scoped_attachments(
         SimpleNamespace(),
@@ -96,8 +88,8 @@ async def test_list_scoped_attachments_delegates(monkeypatch):
         "resource_id": str(agent_id),
         "purpose": "chat",
     }
-    call_args = svc.list_attachments.await_args
-    params = call_args.args[0]
+    call_args = fake_list.await_args
+    params = call_args.args[2]
     assert params.size == 20  # 夹取上限
     assert call_args.kwargs["purpose"] == "chat"
     assert call_args.kwargs["resource_type"] == "agent"

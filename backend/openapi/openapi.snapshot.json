@@ -10058,6 +10058,7 @@
         "type": "object"
       },
       "AttachmentOut": {
+        "description": "附件对外输出；不含对象存储 key，读取需走内容接口鉴权。",
         "properties": {
           "created_at": {
             "description": "上传时间",

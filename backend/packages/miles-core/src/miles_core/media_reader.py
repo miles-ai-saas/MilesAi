@@ -1,14 +1,18 @@
-"""媒体附件读取器（L1，实现 L3 中性 MediaReader 契约）。
+"""媒体附件读取器（实现中性 ``MediaReader`` 契约）。
+
+为什么在 ``miles_core``：它只做两件事 —— 必要时开一个短会话、调用字节读取原语。
+契约 ``AttachmentBytes`` 本就在 ``miles_core.models.media.reader``，实现也跟着放同层，
+``agents``（RAG / 直连对话）与 ``flows``（调试运行）装配时就不再需要指向附件域。
 
 两种实现互补：
 
 - ``FlowMediaReader``：持有 tenant_id/user_id，每次读取开短会话并构造带
-  ``attachment:read`` 权限的 TenantContext；装配点为 chat_rag.flow_run_context
+  ``attachment:read`` 权限的 ``TenantContext``；装配点为 chat_rag.flow_run_context
   与 flows flow debug-run。
 - ``SessionMediaReader``：复用调用方 ``db``/``ctx``，适用于已持有租户会话的
   请求/图节点场景（RAG、图节点等）；tool_agent 循环改用 ``FlowMediaReader``。
 
-两者均委托 ``AttachmentService`` 完成租户鉴权 + 对象存储读取。
+两者均委托 ``miles_core.attachments`` 完成租户鉴权 + 对象存储读取。
 """
 
 from __future__ import annotations
@@ -17,10 +21,11 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from miles_core.attachments import read_attachment_bytes as _read_attachment_bytes
+from miles_core.attachments import read_image_bytes as _read_image_bytes
 from miles_core.infra.db import AsyncSessionLocal
 from miles_core.models.media.reader import AttachmentBytes
 from miles_core.tenant import TenantContext
-from miles_portal.tenant.attachments.services.attachment import AttachmentService
 
 
 class FlowMediaReader:
@@ -40,15 +45,15 @@ class FlowMediaReader:
         )
 
     async def read_image_bytes(self, attachment_id: UUID) -> AttachmentBytes:
-        """自开短会话读取图片字节；脏数据由 ``AttachmentService`` 兜底占位图。"""
+        """自开短会话读取图片字节；脏数据由读取原语兜底占位图。"""
         async with AsyncSessionLocal() as db:
-            data, mime = await AttachmentService(db, self._ctx()).read_image_bytes(attachment_id)
+            data, mime = await _read_image_bytes(db, self._ctx(), attachment_id)
         return AttachmentBytes(data=data, mime=mime)
 
     async def read_attachment_bytes(self, attachment_id: UUID) -> AttachmentBytes:
         """自开短会话读取任意附件字节（不做图片类型校验）。"""
         async with AsyncSessionLocal() as db:
-            data, mime, filename = await AttachmentService(db, self._ctx()).read_attachment_bytes(attachment_id)
+            data, mime, filename = await _read_attachment_bytes(db, self._ctx(), attachment_id)
         return AttachmentBytes(data=data, mime=mime, filename=filename)
 
 
@@ -77,12 +82,12 @@ class SessionMediaReader:
 
     async def read_image_bytes(self, attachment_id: UUID) -> AttachmentBytes:
         """复用调用方会话读取图片字节。"""
-        data, mime = await AttachmentService(self._db, self._ctx).read_image_bytes(attachment_id)
+        data, mime = await _read_image_bytes(self._db, self._ctx, attachment_id)
         return AttachmentBytes(data=data, mime=mime)
 
     async def read_attachment_bytes(self, attachment_id: UUID) -> AttachmentBytes:
         """复用调用方会话读取任意附件字节（不做图片类型校验）。"""
-        data, mime, filename = await AttachmentService(self._db, self._ctx).read_attachment_bytes(attachment_id)
+        data, mime, filename = await _read_attachment_bytes(self._db, self._ctx, attachment_id)
         return AttachmentBytes(data=data, mime=mime, filename=filename)
 
 

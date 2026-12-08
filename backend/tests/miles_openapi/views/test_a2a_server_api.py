@@ -702,12 +702,8 @@ async def test_artifact_endpoint_failure_maps_status_and_audits(  # noqa: ANN001
     async def _owned(_db, _ctx, _job_id):  # noqa: ANN001
         return job
 
-    class _FailingAttachments:
-        def __init__(self, _db, _ctx) -> None:
-            pass
-
-        async def read_attachment_bytes(self, _attachment_id):  # noqa: ANN001
-            raise exc
+    async def _failing_read(_db, _ctx, _attachment_id):  # noqa: ANN001, ANN202
+        raise exc
 
     recorded: list[dict] = []
 
@@ -716,7 +712,7 @@ async def test_artifact_endpoint_failure_maps_status_and_audits(  # noqa: ANN001
 
     # 本路由只用这三个 I/O 出口（取任务 / 读字节 / 审计），其余全真，让请求经 ASGI 走完一次分发
     monkeypatch.setattr(a2a_svc, "get_generative_job_for_tenant", _owned)
-    monkeypatch.setattr(a2a_svc, "AttachmentService", _FailingAttachments)
+    monkeypatch.setattr(a2a_svc, "read_attachment_bytes", _failing_read)
     monkeypatch.setattr(a2a_svc, "write_a2a_audit", _write)
 
     resp = await api_client.get(ARTIFACT_PATH.format(AGENT_ID, task_id, attachment_id))

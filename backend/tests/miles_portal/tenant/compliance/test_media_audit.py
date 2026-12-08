@@ -30,13 +30,19 @@ async def test_check_media_safety_skips_non_image():
     aid = uuid4()
     att = SimpleNamespace(mime_type="audio/mpeg", filename="a.mp3")
 
-    with patch("miles_portal.tenant.compliance.services.compliance.media_audit.AttachmentService") as AttSvc:
-        AttSvc.return_value.get = AsyncMock(return_value=att)
+    with (
+        patch(
+            "miles_portal.tenant.compliance.services.compliance.media_audit.get_attachment_or_raise",
+            new_callable=AsyncMock,
+            return_value=att,
+        ),
+        patch("miles_portal.tenant.compliance.services.compliance.media_audit.read_image_bytes") as read_image,
+    ):
         out = await check_media_safety(aid, MagicMock(), SimpleNamespace(tenant_id=uuid4()))
 
     assert out["safe"] is True
     assert "非图片" in out["reason"]
-    AttSvc.return_value.read_image_bytes.assert_not_called()
+    read_image.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -46,7 +52,16 @@ async def test_check_media_safety_unsafe_from_model():
     ctx = SimpleNamespace(tenant_id=uuid4())
 
     with (
-        patch("miles_portal.tenant.compliance.services.compliance.media_audit.AttachmentService") as AttSvc,
+        patch(
+            "miles_portal.tenant.compliance.services.compliance.media_audit.get_attachment_or_raise",
+            new_callable=AsyncMock,
+            return_value=att,
+        ),
+        patch(
+            "miles_portal.tenant.compliance.services.compliance.media_audit.read_image_bytes",
+            new_callable=AsyncMock,
+            return_value=(b"\x89PNG", "image/png"),
+        ),
         patch(
             "miles_portal.tenant.compliance.services.compliance.media_audit._pick_moderation_model",
             new_callable=AsyncMock,
@@ -67,8 +82,6 @@ async def test_check_media_safety_unsafe_from_model():
             return_value=None,
         ),
     ):
-        AttSvc.return_value.get = AsyncMock(return_value=att)
-        AttSvc.return_value.read_image_bytes = AsyncMock(return_value=(b"\x89PNG", "image/png"))
         out = await check_media_safety(aid, MagicMock(), ctx)
 
     assert out["safe"] is False

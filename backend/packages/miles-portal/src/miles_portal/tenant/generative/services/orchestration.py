@@ -1,7 +1,7 @@
 """生成类租户编排（L1）：合规扫描 → 配额 → 参考图 → 厂商派发 → 持久化 → 媒体资产登记。
 
 L3 ``integrations/generative`` 只保留纯厂商派发（``generate_{image,video,tts}_bytes``）；
-租户副作用（``ComplianceService`` / ``AttachmentService`` / 附件仓储 / 媒体资产登记）全在本模块；
+租户副作用（``ComplianceService`` / 附件读写 / 附件仓储 / 媒体资产登记）全在本模块；
 日配额仅由本模块调用（本模块是**调用点/编排点**），纯额度实现仍在同域
 ``tenant.generative.services.quota``（``assert_generative_quota``）。画布同步分支经
 ``RunContext.generate_{image,video}_sync``（即本模块 ``generate_{image,video}_for_model``）注入执行。
@@ -21,6 +21,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError
+from miles_core.attachments import read_image_bytes
 from miles_core.models.compliance.constants import SCAN_MODULE_GENERATIVE
 from miles_core.models.model import ModelConfig
 from miles_core.tenant import TenantContext
@@ -36,7 +37,6 @@ from miles_integrations.generative.tts.service import generate_tts_bytes
 from miles_integrations.generative.types import ImageGenerateResult, VideoGenerateResult
 from miles_integrations.generative.video.cover import extract_video_cover_jpeg
 from miles_integrations.generative.video.service import generate_video_bytes
-from miles_portal.tenant.attachments.services.attachment import AttachmentService
 from miles_portal.tenant.compliance.services.compliance import ComplianceService
 from miles_portal.tenant.generative.services.persist import persist_generated_bytes
 from miles_portal.tenant.generative.services.quota import assert_generative_quota
@@ -61,7 +61,7 @@ async def reference_image_data_url(
     attachment_id: UUID,
 ) -> str:
     """读取租户图片附件并编码为 data URL，供万相/豆包图生图、图生视频使用。"""
-    data, mime = await AttachmentService(db, ctx).read_image_bytes(attachment_id)
+    data, mime = await read_image_bytes(db, ctx, attachment_id)
     encoded = base64.standard_b64encode(data).decode("ascii")
     return f"data:{mime};base64,{encoded}"
 

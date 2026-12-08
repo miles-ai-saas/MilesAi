@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import AppError, BadRequestError, NotFoundError
 from miles_common.schemas.chat_io import CONVERSATION_ID_MAX_LENGTH, ChatMediaIn, ChatResponse
+from miles_core.attachments import read_attachment_bytes
 from miles_core.infra.db import AsyncSessionLocal
 from miles_core.logging import get_logger
 from miles_core.soft_delete import is_marked_deleted
@@ -74,7 +75,6 @@ from miles_portal.tenant.a2a.services.server_tasks import (
     parse_task_id,
     read_task_artifact,
 )
-from miles_portal.tenant.attachments.services.attachment import AttachmentService
 from miles_portal.tenant.generative.services.job import GenerativeJobService
 from miles_portal.tenant.generative.services.job_execution import get_generative_job_for_tenant
 
@@ -83,7 +83,6 @@ logger = get_logger(__name__)
 # 供子模块经 ``server`` 属性解析（单测 monkeypatch 目标）。
 __all__ = [
     "AsyncSessionLocal",
-    "AttachmentService",
     "GenerativeJobService",
     "_audit_artifact_failure",
     "_audit_stream_preflight",
@@ -102,6 +101,7 @@ __all__ = [
     "load_published_agent",
     "open_a2a_stream",
     "parse_task_id",
+    "read_attachment_bytes",
     "read_task_artifact",
     "resolve_default_published_agent_id",
     "run_published_agent_chat",

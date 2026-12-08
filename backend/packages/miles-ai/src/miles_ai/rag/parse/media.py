@@ -7,15 +7,9 @@
 避免上传白名单与判定逻辑各写一份导致漂移。
 """
 
-IMAGE_MIMES = frozenset(
-    {
-        "image/jpeg",
-        "image/jpg",
-        "image/png",
-        "image/webp",
-    }
-)
-IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".webp"})
+# 图片判定与常量已下沉 ``miles_common.media_kind``：``miles_core`` 读取图片字节时也要用，
+# 而按分层契约 core 不能依赖 ai。此处 re-export，上传白名单与解析路由仍共用同一份。
+from miles_common.media_kind import IMAGE_EXTENSIONS, IMAGE_MIMES, file_extension, is_image_file  # noqa: F401
 
 AUDIO_MIMES = frozenset(
     {
@@ -41,19 +35,6 @@ VIDEO_MIMES = frozenset(
 # 导致入库按音频、检索期按视频解析）。纯音频 webm 由 parse_video 内的音轨
 # 转写兜住；显式 ``audio/webm`` mime 仍走音频（见 loaders 的 audio/* 守卫）。
 VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".m4v", ".webm", ".mkv"})
-
-
-def file_extension(filename: str) -> str:
-    """小写扩展名（含点）。"""
-    if "." not in filename:
-        return ""
-    return filename[filename.rfind(".") :].lower()
-
-
-def is_image_file(filename: str, mime_type: str) -> bool:
-    """是否按图片解析（OCR 或占位文本）。"""
-    ext = file_extension(filename)
-    return mime_type in IMAGE_MIMES or ext in IMAGE_EXTENSIONS
 
 
 def is_audio_file(filename: str, mime_type: str) -> bool:

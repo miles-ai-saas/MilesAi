@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from miles_core.media_reader import build_flow_media_reader
 from miles_core.models.agent import Agent
 from miles_integrations.chat.multimodal import build_user_message, resolve_media_refs
 from miles_integrations.generative.image.prompt_guard import user_requests_image_collage
@@ -16,7 +17,6 @@ from miles_portal.tenant.agents.services.agent.chat_hints import (
 )
 from miles_portal.tenant.agents.services.chat_memory import load_chat_history_messages
 from miles_portal.tenant.agents.services.user_memory import UserMemoryService
-from miles_portal.tenant.attachments.services.media_reader import build_flow_media_reader
 from miles_portal.tenant.compliance.constants import SCAN_MODULE_AGENT_CHAT
 from miles_portal.tenant.hooks.models import HookScope, HookTrigger
 from miles_portal.tenant.hooks.services.runner import HookRunner

@@ -1,6 +1,6 @@
 """A2A Server：``tasks/get`` / ``tasks/cancel`` 与产物下载。
 
-经 ``server`` 门面 re-export；``get_generative_job_for_tenant`` / ``AttachmentService``
+经 ``server`` 门面 re-export；``get_generative_job_for_tenant`` 等
 等经 ``server`` 模块属性解析，保持单测 monkeypatch 路径稳定。
 """
 
@@ -94,14 +94,14 @@ async def read_task_artifact(
         job = await svc.load_owned_agent_task(db, ctx, agent_id, task_id)
         if str(attachment_id) not in artifact_ids_from_job_result(job.result):
             raise NotFoundError("附件不是该任务的产物")
-        data, mime, filename = await svc.AttachmentService(db, ctx).read_attachment_bytes(attachment_id)
+        data, mime, filename = await svc.read_attachment_bytes(db, ctx, attachment_id)
     except NotFoundError:
         # 含 load_owned_agent_task 的各种「不存在」与「非本任务产物」
         await svc._audit_artifact_failure(ctx, agent_id, task_id, started, TASK_NOT_FOUND)
         raise
     except ForbiddenError as exc:
         # 跨租户附件：与「非本任务产物」同口径回 404，不向对端确认存在性。归一放在 A2A
-        # 对外面而非 AttachmentService —— 后者对内部调用方（工作台附件列表等）是对的。
+        # 对外面而非附件读原语 —— 后者对内部调用方（工作台附件列表等）是对的。
         await svc._audit_artifact_failure(ctx, agent_id, task_id, started, TASK_NOT_FOUND, origin=exc)
         raise NotFoundError("附件不存在") from None
     except AppError as exc:

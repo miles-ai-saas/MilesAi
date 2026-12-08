@@ -18,8 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError
 from miles_common.schema import PageParams
+from miles_core.attachments import list_attachments_page
 from miles_core.tenant import TenantContext
-from miles_portal.tenant.attachments.services.attachment import AttachmentService
 
 MAX_PAGE_SIZE = 20
 DEFAULT_PAGE_SIZE = 10
@@ -99,7 +99,9 @@ async def list_scoped_attachments(
     page = _clamp_page(params.get("page"))
     size = _clamp_size(params.get("size"))
 
-    result = await AttachmentService(db, ctx).list_attachments(
+    result = await list_attachments_page(
+        db,
+        ctx,
         PageParams(page=page, size=size),
         purpose=purpose,
         resource_type=resource_type,

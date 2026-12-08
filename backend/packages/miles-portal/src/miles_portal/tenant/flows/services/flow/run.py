@@ -37,7 +37,7 @@ class FlowRunMixin:
 
         ``body.kb_ids`` 用于测试带 KnowledgeSearch 节点的画布。
         """
-        from miles_portal.tenant.attachments.services.media_reader import build_flow_media_reader
+        from miles_core.media_reader import build_flow_media_reader
         from miles_portal.tenant.compliance.services.scan_words_loader import build_scan_words_loader
         from miles_portal.tenant.flows.services.subflow_loader import build_subflow_graph_loader
         from miles_portal.tenant.generative.services.orchestration import (
