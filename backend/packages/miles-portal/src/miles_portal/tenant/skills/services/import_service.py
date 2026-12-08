@@ -142,7 +142,7 @@ class SkillImportService:
                 overwrite_existing=overwrite_existing,
             )
         finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+            await asyncio.to_thread(shutil.rmtree, tmp, True)
 
     async def import_git(
         self,
@@ -189,7 +189,7 @@ class SkillImportService:
                 overwrite_existing=overwrite_existing,
             )
         finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+            await asyncio.to_thread(shutil.rmtree, tmp, True)
 
     async def _import_dirs(
         self,
@@ -223,7 +223,7 @@ class SkillImportService:
                     continue
 
                 dest = skill_package_dir(self.ctx.tenant_id, slug)
-                copy_skill_tree(src, dest)
+                await asyncio.to_thread(copy_skill_tree, src, dest)
 
                 row: SkillPackage
                 if existing:

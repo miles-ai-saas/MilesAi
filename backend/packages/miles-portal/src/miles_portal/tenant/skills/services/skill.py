@@ -186,7 +186,7 @@ class SkillService(BaseService):
         """软删 + 删除 tenant/slug 目录（不可恢复磁盘内容）。"""
         row = await self._get_or_raise(skill_id)
         await clear_entity_tags(self.db, self.ctx, TagEntityType.SKILL, row.id)
-        remove_skill_dir(self.ctx.tenant_id, row.slug)
+        await asyncio.to_thread(remove_skill_dir, self.ctx.tenant_id, row.slug)
         await mark_deleted(self.db, row)
 
     async def export_zip(self, skill_id: UUID) -> tuple[str, bytes]:

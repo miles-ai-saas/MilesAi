@@ -183,4 +183,4 @@ async def run_python_script(
             exit_code=proc.returncode if proc else None,
         )
     finally:
-        _cleanup_tmpdir(tmpdir)
+        await asyncio.to_thread(_cleanup_tmpdir, tmpdir)

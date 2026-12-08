@@ -38,6 +38,9 @@ _BLOCKING_MODULES: dict[str, str] = {
 }
 
 #: stdlib 阻塞原语（点号全名）。
+#: ``shutil`` 的目录级操作按树遍历整棵目录（租户技能包、临时解压目录可能上千文件，
+#: 网络盘更慢），在 ``async def`` 里直调与同步对象存储同性质；单文件 ``copy2`` /
+#: ``copy`` 刻意不收 —— 与「小文件写入套 to_thread 得不偿失」的取舍保持一致。
 _BLOCKING_STDLIB: frozenset[str] = frozenset(
     {
         "subprocess.run",
@@ -47,6 +50,11 @@ _BLOCKING_STDLIB: frozenset[str] = frozenset(
         "subprocess.check_output",
         "os.system",
         "os.popen",
+        "shutil.rmtree",
+        "shutil.copytree",
+        "shutil.move",
+        "shutil.make_archive",
+        "shutil.unpack_archive",
         "time.sleep",
     }
 )
