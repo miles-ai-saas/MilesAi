@@ -10,9 +10,9 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from miles_core.models.a2a.models import A2aPeerBinding, AgentA2aPeerRef
 from miles_core.models.agent import Agent
 from miles_integrations.langchain.chat_models import ainvoke_chat
-from miles_portal.tenant.a2a.models import A2aPeerBinding, AgentA2aPeerRef
 from miles_portal.tenant.models.services.model_resolve import resolve_model_for_invoke
 from miles_portal.tenant.models.services.usage import ChatUsageSink
 
@@ -23,17 +23,6 @@ def intent_router_enabled(agent: Agent) -> bool:
     if not isinstance(cfg, dict):
         return False
     return bool(cfg.get("enabled"))
-
-
-def intent_router_config(agent: Agent) -> dict[str, Any]:
-    """返回规范化后的意图路由配置块。"""
-    raw = (agent.config or {}).get("a2a_intent_router")
-    if not isinstance(raw, dict):
-        return {"enabled": False}
-    return {
-        "enabled": bool(raw.get("enabled")),
-        "model_config_id": str(raw["model_config_id"]) if raw.get("model_config_id") else None,
-    }
 
 
 async def route_a2a_peers_by_intent(

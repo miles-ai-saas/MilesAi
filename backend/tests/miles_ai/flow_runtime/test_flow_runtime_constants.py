@@ -8,7 +8,7 @@ from miles_ai.flow_runtime.constants import (
 from miles_ai.flow_runtime.nodes.registry import NODE_REGISTRY
 from miles_ai.rag.graph import constants as lg_constants
 from miles_ai.rag.graph.constants import GRADE_BRANCH_HANDLES
-from miles_portal.tenant.compliance.constants import COMPLIANCE_SCAN_MODULES
+from miles_core.models.compliance.constants import COMPLIANCE_SCAN_MODULES
 
 
 def test_node_registry_matches_canvas_node_types():

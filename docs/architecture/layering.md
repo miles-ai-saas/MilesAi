@@ -89,7 +89,7 @@ L0 → L1 → L2 → L3 → L4
 
 | 形态 | 合规目标 | 现网 |
 |------|----------|------|
-| 读共享 ORM | ORM 定义一律在 `miles_core.models.<域>`（`miles_portal/tenant/*/models.py` 只是 re-export shim），admin 经共享模型读取 | `mkt_*` → `miles_core.models.marketplace` |
+| 读共享 ORM | ORM 定义一律在 `miles_core.models.<域>`，admin 与 tenant 都直接 import 该路径（租户域不再留 `models.py` 转发壳） | `mkt_*` → `miles_core.models.marketplace.models` |
 | 复用纯函数 | 下沉 `common/` | `slugify` → `miles_common.slug`、`validate_api_key` → `miles_common.api_key` |
 | 复用 Repository | 允许复用管理**同域数据**的租户 Repository（运营即该数据管理面） | `tenant.system.repositories.tenant.TenantRepository` |
 

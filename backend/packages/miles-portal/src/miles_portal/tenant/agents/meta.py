@@ -13,7 +13,7 @@ from miles_common.schemas.enum_meta import (
     literal_options,
 )
 from miles_core.models.agent import AgentStatus, AgentType
-from miles_portal.tenant.agents.constants import (
+from miles_core.models.agent.constants import (
     SUB_AGENT_ROLE_DISPLAY,
     SUB_AGENT_ROLE_HINTS,
     AgentPlanner,

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from miles_common.schemas.chat_io import ChatArtifact, ChatRequest, ChatResponse
 from miles_core.models.agent import Agent
-from miles_core.models.agent.chat_io import ChatArtifact, ChatRequest, ChatResponse
 from miles_core.models.media.reader import MediaReader
 from miles_core.models.model import ModelConfig
 from miles_integrations.chat.multimodal import build_user_message, messages_contain_image, resolve_media_refs

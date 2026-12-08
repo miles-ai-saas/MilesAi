@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 from miles_common.idgen import generate_uuid
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
+from miles_core.models.hook.models import HookScope, HookTrigger
 
 SCHEMA_VERSION = "1"
 

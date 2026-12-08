@@ -3,12 +3,12 @@
 from sqlalchemy import select
 
 from miles_common.exceptions import BadRequestError
-from miles_core.soft_delete import mark_deleted, not_deleted
-from miles_portal.tenant.compliance.models import (
+from miles_core.models.compliance.models import (
     COMPLIANCE_SCOPE_TENANT,
     ComplianceLibraryBinding,
     WordLibrary,
 )
+from miles_core.soft_delete import mark_deleted, not_deleted
 from miles_portal.tenant.compliance.schemas.compliance import (
     ComplianceScanBindingsOut,
     ComplianceScanBindingsUpdate,

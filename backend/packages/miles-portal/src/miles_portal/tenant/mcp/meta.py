@@ -8,8 +8,8 @@
 """
 
 from miles_common.schemas.enum_meta import META_SCHEMA_VERSION, enum_options, literal_options
+from miles_core.models.mcp.models import McpStatus
 from miles_exec.mcp.constants import McpTransport
-from miles_portal.tenant.mcp.models import McpStatus
 
 MCP_STATUS_LABELS: dict[str, tuple[str, str | None]] = {
     McpStatus.ACTIVE.value: ("正常", "最近一次同步成功且有工具列表"),

@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
+from miles_core.models.hook.models import HookScope, HookTrigger
 from miles_portal.tenant.hooks.services import app_scope as app_scope_mod
 from miles_portal.tenant.hooks.services.result import HookRunResult
 from miles_portal.tenant.hooks.services.runner import HookRunner

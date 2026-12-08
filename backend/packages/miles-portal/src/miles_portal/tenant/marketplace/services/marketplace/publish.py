@@ -6,21 +6,21 @@ from uuid import UUID
 from sqlalchemy import select
 
 from miles_common.exceptions import BadRequestError, NotFoundError
-from miles_core.models.agent import Agent
-from miles_core.models.flow import Flow
-from miles_core.models.kb import KnowledgeBase
-from miles_core.models.meta.tag import TagEntityType
-from miles_core.tag_bindings import (
-    replace_entity_tags,
-)
-from miles_portal.marketplace.review_config import get_marketplace_review_mode
-from miles_portal.tenant.marketplace.models import AppCategory, MarketplaceApp, MarketplaceAppStatus
-from miles_portal.tenant.marketplace.schemas.marketplace import (
+from miles_common.schemas.marketplace import (
     MarketplaceAppCreate,
     MarketplaceAppCreateFromResources,
     MarketplaceAppOut,
     MarketplaceAppUpdate,
 )
+from miles_core.models.agent import Agent
+from miles_core.models.flow import Flow
+from miles_core.models.kb import KnowledgeBase
+from miles_core.models.marketplace.models import AppCategory, MarketplaceApp, MarketplaceAppStatus
+from miles_core.models.meta.tag import TagEntityType
+from miles_core.tag_bindings import (
+    replace_entity_tags,
+)
+from miles_portal.marketplace.review_config import get_marketplace_review_mode
 from miles_portal.tenant.marketplace.util import load_flow_template_graph
 
 

@@ -115,11 +115,11 @@ describe("getApiErrorMessage", () => {
   it("网络不可达时引用实际使用的环境变量名", () => {
     const err = { isAxiosError: true, message: "Network Error", response: undefined };
     expect(getApiErrorMessage(err, { apiEnvVar: "NEXT_PUBLIC_ADMIN_API_URL" })).toContain("NEXT_PUBLIC_ADMIN_API_URL");
-    expect(getApiErrorMessage(err, "保存失败")).toContain("API 地址配置正确");
+    expect(getApiErrorMessage(err, { fallback: "保存失败" })).toContain("API 地址配置正确");
   });
 
-  it("兼容旧的字符串兜底签名", () => {
-    expect(getApiErrorMessage({}, "保存失败")).toBe("保存失败");
-    expect(getApiErrorMessage(new Error(""), "保存失败")).toBe("保存失败");
+  it("字符串兜底已由 options 取代", () => {
+    expect(getApiErrorMessage({}, { fallback: "保存失败" })).toBe("保存失败");
+    expect(getApiErrorMessage(new Error(""), { fallback: "保存失败" })).toBe("保存失败");
   });
 });

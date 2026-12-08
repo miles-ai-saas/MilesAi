@@ -7,12 +7,13 @@ export type UsePagedListOptions = {
   enabled?: boolean;
   resetKey?: string | number;
   pageSize?: number;
-  getErrorMessage?: (error: unknown, fallback: string) => string;
+  /** 与 ``getApiErrorMessage`` 同签名：可传 options 覆盖兜底文案与提示用的环境变量名。 */
+  getErrorMessage?: (error: unknown, options?: { fallback?: string }) => string;
 };
 
-function defaultGetErrorMessage(error: unknown, fallback: string): string {
+function defaultGetErrorMessage(error: unknown, options?: { fallback?: string }): string {
   if (error instanceof Error && error.message.trim()) return error.message;
-  return fallback;
+  return options?.fallback ?? "加载失败";
 }
 
 export function usePagedList<T>(fetcher: (page: number, size: number) => Promise<PageResult<T>>, options?: UsePagedListOptions) {
@@ -49,7 +50,7 @@ export function usePagedList<T>(fetcher: (page: number, size: number) => Promise
         }
       } catch (e) {
         if (!cancelled) {
-          setError(getErrorMessage(e, "加载失败"));
+          setError(getErrorMessage(e, { fallback: "加载失败" }));
           setItems([]);
           setTotal(0);
         }
@@ -69,7 +70,7 @@ export function usePagedList<T>(fetcher: (page: number, size: number) => Promise
       setItems(res.items);
       setTotal(res.total);
     } catch (e) {
-      setError(getErrorMessage(e, "加载失败"));
+      setError(getErrorMessage(e, { fallback: "加载失败" }));
       throw e;
     }
   }, [page, size, getErrorMessage]);

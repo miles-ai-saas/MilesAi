@@ -6,7 +6,7 @@
 """
 
 from miles_common.schemas.enum_meta import META_SCHEMA_VERSION, enum_options, literal_options
-from miles_portal.tenant.tools.models import ToolType
+from miles_core.models.tool.models import ToolType
 
 TOOL_TYPE_LABELS: dict[str, tuple[str, str | None]] = {
     ToolType.HTTP.value: ("HTTP", "调用 REST API，支持 URL 模板与参数映射"),

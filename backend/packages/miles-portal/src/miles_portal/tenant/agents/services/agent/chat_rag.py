@@ -13,6 +13,8 @@ from miles_ai.rag.graph.runner import run_rag_workflow, should_use_langgraph_rag
 from miles_core.infra.db import AsyncSessionLocal
 from miles_core.media_reader import build_flow_media_reader
 from miles_core.models.agent import Agent
+from miles_core.models.compliance.constants import SCAN_MODULE_AGENT_CHAT
+from miles_core.models.hook.models import HookScope, HookTrigger
 from miles_core.models.model import ModelConfig
 from miles_integrations.langchain.chat_models import OnDelta
 from miles_portal.tenant.agents.schemas.agent import ChatRequest, ChatResponse
@@ -23,7 +25,6 @@ from miles_portal.tenant.agents.services.chat_memory import (
     load_chat_history_messages,
 )
 from miles_portal.tenant.agents.services.user_memory import UserMemoryService
-from miles_portal.tenant.compliance.constants import SCAN_MODULE_AGENT_CHAT
 from miles_portal.tenant.flows.repositories.flow import FlowRepository
 from miles_portal.tenant.flows.services.run_context import make_flow_model_resolver
 from miles_portal.tenant.generative.services.job import GenerativeJobService
@@ -31,7 +32,6 @@ from miles_portal.tenant.generative.services.job_execution import (
     submit_generative_image_job,
     submit_generative_video_job,
 )
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
 from miles_portal.tenant.hooks.services.runner import HookRunner
 from miles_portal.tenant.kb.services.embeddings import build_kb_retrieval_bindings
 from miles_portal.tenant.models.services.generative_model_resolve import (

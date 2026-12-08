@@ -15,9 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_core.models.agent import Agent
 from miles_core.models.meta.category import CategoryDomain, SysCategory
-from miles_portal.tenant.prompts.models import PromptTemplate
-from miles_portal.tenant.skills.models import SkillPackage
-from miles_portal.tenant.tools.models import Tool
+from miles_core.models.prompt.models import PromptTemplate
+from miles_core.models.skill.models import SkillPackage
+from miles_core.models.tool.models import Tool
 
 _DEFAULTS_PATH = Path(__file__).resolve().parent / "data" / "sys_categories_defaults.json"
 

@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from miles_common.exceptions import BadRequestError
-from miles_portal.tenant.marketplace.models import AppInstall, AppInstallSnapshot
+from miles_core.models.marketplace.models import AppInstall, AppInstallSnapshot
 from miles_portal.tenant.marketplace.util.install_resources import (
     apply_resources_to_install,
     capture_install_resources,

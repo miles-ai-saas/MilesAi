@@ -15,7 +15,7 @@ from uuid import uuid4
 import pytest
 
 from miles_common.exceptions import BadRequestError
-from miles_core.models.agent.chat_io import ChatRequest
+from miles_common.schemas.chat_io import ChatRequest
 from miles_integrations.langchain.tool_agent import loop as loop_mod
 from miles_integrations.langchain.tool_agent.tool_contract import ToolConfirmationSignal
 

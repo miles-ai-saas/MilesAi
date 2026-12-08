@@ -34,6 +34,10 @@ _UP042_ENUMS: dict[str, tuple[str, ...]] = {
     "miles_core.models.agent.agent": ("AgentStatus", "AgentType"),
     "miles_core.models.agent.constants": ("AgentPlanner", "AgentRuntimeMode", "SubAgentRoleHint"),
     "miles_core.models.agent.schedule_run": ("AgentScheduleRunStatus",),
+    "miles_core.models.a2a.models": ("A2aInvokePolicy", "A2aPeerStatus", "A2aPlanTrigger"),
+    "miles_core.models.hook.models": ("HookScope", "HookTrigger", "HookType"),
+    "miles_core.models.mcp.models": ("McpStatus",),
+    "miles_core.models.tool.models": ("ToolType",),
     "miles_core.models.compliance.constants": ("SensitiveAction",),
     "miles_core.models.flow.flow": ("FlowStatus",),
     "miles_core.models.kb.knowledge_base": ("DocumentStatus",),
@@ -47,10 +51,6 @@ _UP042_ENUMS: dict[str, tuple[str, ...]] = {
     "miles_core.models.task.task_record": ("TaskStatus",),
     "miles_exec.mcp.constants": ("McpTransport",),
     "miles_exec.mcp.spec": ("NetworkMode",),
-    "miles_portal.tenant.a2a.models": ("A2aInvokePolicy", "A2aPeerStatus", "A2aPlanTrigger"),
-    "miles_portal.tenant.hooks.models": ("HookScope", "HookTrigger", "HookType"),
-    "miles_portal.tenant.mcp.models": ("McpStatus",),
-    "miles_portal.tenant.tools.models": ("ToolType",),
 }
 
 
@@ -108,7 +108,7 @@ def test_sqlalchemy_enum_columns_keep_same_values() -> None:
     全部安全依据所在。字面量才能让这条护栏真的会失败。
     """
     from miles_core.models.agent.agent import Agent, AgentStatus, AgentType
-    from miles_portal.tenant.tools.models import Tool, ToolType
+    from miles_core.models.tool.models import Tool, ToolType
 
     cases: tuple[tuple[Any, str, type[enum.Enum], list[str], str], ...] = (
         (Agent, "status", AgentStatus, ["enabled", "disabled"], "enabled"),

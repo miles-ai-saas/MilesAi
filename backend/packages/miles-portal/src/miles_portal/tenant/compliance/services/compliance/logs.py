@@ -3,8 +3,8 @@
 from sqlalchemy import func, select
 
 from miles_common.schema import PageParams, PageResult
+from miles_core.models.compliance.models import InterceptLog
 from miles_core.tenant import tenant_filters
-from miles_portal.tenant.compliance.models import InterceptLog
 from miles_portal.tenant.compliance.schemas.compliance import InterceptLogOut
 
 

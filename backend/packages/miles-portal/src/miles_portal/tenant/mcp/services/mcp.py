@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.config import get_settings
+from miles_core.models.mcp.models import McpService, McpStatus
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
@@ -28,7 +29,6 @@ from miles_integrations.langchain.toolkit.naming import ident_collision
 from miles_portal.tenant.mcp.client import fetch_mcp_tools
 from miles_portal.tenant.mcp.client import invoke_mcp_tool as remote_invoke_mcp_tool
 from miles_portal.tenant.mcp.meta import mcp_meta_dict
-from miles_portal.tenant.mcp.models import McpService, McpStatus
 from miles_portal.tenant.mcp.runner.audit import record_runner_session, write_mcp_runner_session
 from miles_portal.tenant.mcp.runner.client import RunnerClient
 from miles_portal.tenant.mcp.runner.spec_build import build_run_spec

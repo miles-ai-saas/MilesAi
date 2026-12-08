@@ -1,7 +1,7 @@
 import pytest
 
 from miles_common.exceptions import BadRequestError
-from miles_portal.tenant.tools.parameters import normalize_parameters, parameters_to_pydantic, validate_tool_params
+from miles_core.models.tool.parameters import normalize_parameters, parameters_to_pydantic, validate_tool_params
 
 SAMPLE = [
     {"name": "city", "type": "string", "description": "城市", "required": True},

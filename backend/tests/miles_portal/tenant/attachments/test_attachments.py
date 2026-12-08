@@ -45,7 +45,7 @@ async def test_upload_attachment_stores_object_and_updates_quota():
     svc.repo = MagicMock()
     svc.repo.create = AsyncMock(return_value=created)
 
-    from miles_portal.tenant.attachments.schemas.attachment import AttachmentUploadMeta
+    from miles_common.schemas.attachment import AttachmentUploadMeta
 
     meta = AttachmentUploadMeta()
 

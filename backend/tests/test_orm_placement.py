@@ -5,8 +5,9 @@
 只有 Alembic autogenerate 会把这张表判成「metadata 里有、数据库里该建」的差异，
 而 ``miles_server.registry`` 并不会 import 这个模块 → 漏表被静默掩盖。
 
-租户域此前有 8 个 ``models.py`` 直接持有 18 张表的定义；迁移之后它们只剩
-re-export shim（与 ``tenant.marketplace.models`` 一致）。本测试锁住这个不变式：
+租户域此前有 8 个 ``models.py`` 直接持有 18 张表的定义。迁移分两步：先把定义搬到
+``miles_core.models.<域>`` 并留 re-export shim；shim 已在这一轮全部删除，租户域不再有
+``models.py``。本测试锁住这个不变式：
 
 1. ``miles_portal`` 内不得出现 ``__tablename__`` / ``Table("...", Base.metadata)`` 声明；
 2. 也不得出现继承 ``Base`` 的类定义（换皮绕过第 1 条时兜住）；
@@ -62,7 +63,7 @@ def test_portal_declares_no_orm() -> None:
     for path in _portal_sources():
         for lineno, evidence in _orm_declarations(path):
             offenders.append(f"  {path.relative_to(PACKAGES)}:{lineno}  {evidence}")
-    assert not offenders, "以下位置在租户域声明了 ORM（应移到 miles_core.models.<域>.models，此处只留 re-export shim）：\n" + "\n".join(offenders)
+    assert not offenders, "以下位置在租户域声明了 ORM（应移到 miles_core.models.<域>.models，调用方直连该路径）：\n" + "\n".join(offenders)
 
 
 def test_registry_registers_no_portal_modules() -> None:

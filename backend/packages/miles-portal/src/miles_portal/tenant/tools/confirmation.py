@@ -7,11 +7,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError
+from miles_core.models.tool.models import Tool
 from miles_core.soft_delete import is_marked_deleted
 from miles_core.tenant import TenantContext
 from miles_integrations.langchain.toolkit.naming import is_mcp_tool_name
 from miles_portal.tenant.tools.builtin_registry import get_builtin
-from miles_portal.tenant.tools.models import Tool
 
 # 工具种类。**唯一判据是 ``resolve_tool_meta``**：调用方必须传递它的判定结果，
 # 不得再从 slug 形状（前缀/是否在 registry）反推，否则审计日志的 source 与实际执行

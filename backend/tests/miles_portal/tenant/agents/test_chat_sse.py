@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 
 from miles_common.exceptions import BadRequestError
-from miles_core.models.agent.chat_io import ChatResponse, PendingToolCall
+from miles_common.schemas.chat_io import ChatResponse, PendingToolCall
 from miles_portal.tenant.agents.schemas.agent import ChatRequest
 from miles_portal.tenant.agents.services import chat_sse as mod
 

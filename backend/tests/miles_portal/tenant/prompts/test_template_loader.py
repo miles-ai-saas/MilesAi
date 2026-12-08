@@ -8,7 +8,7 @@ import asyncio
 from types import SimpleNamespace
 from uuid import UUID
 
-from miles_portal.tenant.prompts.models import PromptTemplate
+from miles_core.models.prompt.models import PromptTemplate
 from miles_portal.tenant.prompts.services import template_loader
 from miles_portal.tenant.prompts.services.template_loader import build_prompt_template_loader
 

@@ -3,7 +3,7 @@
 from uuid import UUID
 
 from miles_common.exceptions import BadRequestError
-from miles_portal.tenant.marketplace.schemas.marketplace import (
+from miles_common.schemas.marketplace import (
     AppRollbackPreview,
     AppRollbackResult,
     UpgradeResourceDiff,

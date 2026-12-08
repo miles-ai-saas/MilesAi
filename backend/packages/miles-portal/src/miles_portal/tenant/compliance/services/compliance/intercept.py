@@ -11,7 +11,8 @@ from uuid import UUID
 
 from miles_common.exceptions import BadRequestError
 from miles_common.schemas.media import MediaRefIn
-from miles_portal.tenant.compliance.models import InterceptLog, SensitiveAction
+from miles_core.models.compliance.models import InterceptLog, SensitiveAction
+from miles_core.models.compliance.pipeline import CompliancePipeline
 from miles_portal.tenant.compliance.schemas.compliance import (
     ComplianceScanMatch,
     ComplianceScanRequest,
@@ -21,7 +22,6 @@ from miles_portal.tenant.compliance.services.compliance.media_audit import (
     DEFAULT_MAX_MEDIA_AUDIT,
     check_media_safety,
 )
-from miles_portal.tenant.compliance.services.pipeline import CompliancePipeline
 from miles_portal.tenant.compliance.services.word_resolve import load_tenant_scan_words
 
 

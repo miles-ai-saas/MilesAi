@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from miles_core.models.a2a.models import A2aInvokePolicy
 from miles_core.models.agent import Agent
-from miles_portal.tenant.a2a.models import A2aInvokePolicy
 from miles_portal.tenant.agents.schemas.agent import ChatRequest, ChatResponse
 
 if TYPE_CHECKING:

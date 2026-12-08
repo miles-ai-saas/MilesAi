@@ -11,6 +11,11 @@ from sqlalchemy.orm import selectinload
 
 from miles_common.exceptions import BadRequestError, ConflictError
 from miles_common.schema import PageParams, PageResult
+from miles_common.schemas.marketplace import (
+    AppInstallOut,
+    AppInstallResult,
+)
+from miles_core.models.marketplace.models import AppInstall, MarketplaceAppStatus, MarketplaceAppVisibility
 from miles_core.tenant import tenant_filters
 from miles_portal.tenant.agents.schemas.agent import AgentCreate
 from miles_portal.tenant.agents.services.agent import AgentService
@@ -18,11 +23,6 @@ from miles_portal.tenant.flows.schemas.flow import FlowCreate
 from miles_portal.tenant.flows.services.flow import FlowService
 from miles_portal.tenant.kb.schemas.kb import KnowledgeBaseCreate
 from miles_portal.tenant.kb.services.kb import KnowledgeBaseService
-from miles_portal.tenant.marketplace.models import AppInstall, MarketplaceAppStatus, MarketplaceAppVisibility
-from miles_portal.tenant.marketplace.schemas.marketplace import (
-    AppInstallOut,
-    AppInstallResult,
-)
 from miles_portal.tenant.marketplace.util import load_flow_template_graph
 
 

@@ -21,10 +21,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from langgraph.checkpoint.memory import MemorySaver
-
 from miles_ai.rag.graph.compiled import get_compiled_rag_graph
-from miles_ai.rag.graph.rag_qa import build_rag_qa_graph
 from miles_ai.rag.retrieve.bindings import KbRetrievalBindings
 from miles_common.schemas.media import MediaRefIn
 from miles_core.models.agent import Agent
@@ -138,8 +135,3 @@ async def run_rag_workflow(
         final.get("hits") or [],
         final.get("steps") or [],
     )
-
-
-def compile_rag_graph_for_tests():
-    """测试环境未走 lifespan init_checkpointer 时编译内存图。"""
-    return build_rag_qa_graph().compile(checkpointer=MemorySaver())

@@ -26,10 +26,6 @@ export function normalizeAgentWorkbenchTab(value: string | null): AgentWorkbench
   return AGENT_WORKBENCH_TABS.some((t) => t.id === value) ? (value as AgentWorkbenchTab) : null;
 }
 
-export function isAgentWorkbenchTab(value: string | null): value is AgentWorkbenchTab {
-  return normalizeAgentWorkbenchTab(value) != null;
-}
-
 export const CHAT_AGENT_COLUMN = "11rem";
 export const CHAT_AGENT_COLUMN_COMPACT = "3rem";
 export const CHAT_SESSION_COLUMN = "13rem";

@@ -166,7 +166,7 @@ export function useToolsFormDialog({ reloadCatalog }: Params) {
       setDialogOpen(false);
       await reloadCatalog();
     } catch (e) {
-      setSaveError(getApiErrorMessage(e, "保存失败"));
+      setSaveError(getApiErrorMessage(e, { fallback: "保存失败" }));
     } finally {
       setBusy(false);
     }

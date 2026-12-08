@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_core.models.meta.category import CategoryDomain, SysCategory
 from miles_core.models.platform.tenant import Tenant
+from miles_core.models.prompt.models import PromptTemplate
 from miles_core.soft_delete import not_deleted
-from miles_portal.tenant.prompts.models import PromptTemplate
 
 # category_slug 对应 sys_categories_defaults.json 中 prompt 域
 SEED_PROMPT_TEMPLATES: list[dict] = [

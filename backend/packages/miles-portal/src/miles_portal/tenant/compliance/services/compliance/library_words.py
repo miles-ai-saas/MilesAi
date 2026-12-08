@@ -6,9 +6,9 @@ from sqlalchemy import func, select
 
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_core.models.compliance.models import LibraryWordBinding, SensitiveWordEntry, WordLibrary
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
 from miles_core.tenant import assert_tenant_access
-from miles_portal.tenant.compliance.models import LibraryWordBinding, SensitiveWordEntry, WordLibrary
 from miles_portal.tenant.compliance.schemas.compliance import (
     LibraryWordBatchCreate,
     LibraryWordCreate,

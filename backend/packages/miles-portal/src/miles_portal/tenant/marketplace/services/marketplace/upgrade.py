@@ -10,12 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from miles_common.exceptions import BadRequestError
+from miles_common.schemas.marketplace import AppUpgradePreview, AppUpgradeResult
 from miles_core.models.agent import Agent
 from miles_core.models.flow import Flow
 from miles_core.models.kb import KnowledgeBase
+from miles_core.models.marketplace.models import AppInstall, MarketplaceAppStatus
 from miles_portal.tenant.flows.services.flow import FlowService
-from miles_portal.tenant.marketplace.models import AppInstall, MarketplaceAppStatus
-from miles_portal.tenant.marketplace.schemas.marketplace import AppUpgradePreview, AppUpgradeResult
 from miles_portal.tenant.marketplace.util.install_resources import apply_resources_to_install
 from miles_portal.tenant.marketplace.util.upgrade_diff import (
     build_upgrade_preview,

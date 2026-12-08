@@ -6,14 +6,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from miles_common.schema import PageParams, PageResult
+from miles_common.schemas.marketplace import MarketplaceAppOut
+from miles_core.models.marketplace.models import MarketplaceApp, MarketplaceAppStatus
 from miles_portal.marketplace.review_config import (
     assert_tenant_can_review_app,
     is_publisher_review_scope,
     require_tenant_review_allowed,
 )
 from miles_portal.marketplace.review_core import approve_marketplace_app, reject_marketplace_app
-from miles_portal.tenant.marketplace.models import MarketplaceApp, MarketplaceAppStatus
-from miles_portal.tenant.marketplace.schemas.marketplace import MarketplaceAppOut
 
 
 class MarketplaceReviewMixin:

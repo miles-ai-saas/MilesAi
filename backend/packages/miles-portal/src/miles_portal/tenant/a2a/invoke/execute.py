@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from miles_core.models.a2a.models import A2aPeerBinding, A2aPlanTrigger, AgentA2aPeerRef
 from miles_portal.tenant.a2a.client import invoke_a2a_peer
-from miles_portal.tenant.a2a.models import A2aPeerBinding, A2aPlanTrigger, AgentA2aPeerRef
 
 
 async def execute_a2a_calls(

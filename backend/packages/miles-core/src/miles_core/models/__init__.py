@@ -1,7 +1,7 @@
 """核心 ORM 聚合导出（Alembic / FastAPI 启动时加载）。
 
-ORM 定义统一落在本包 ``miles_core.models.<域>``；租户域 ``miles_portal.tenant.*.models``
-只保留 re-export shim，不再持有表定义（由 ``tests/test_orm_placement.py`` 守住）。
+ORM 定义统一落在本包 ``miles_core.models.<域>``；租户域不再有 ``models.py`` 转发层，
+调用方（含 admin）一律直接 import 本包路径（由 ``tests/test_orm_placement.py`` 守住）。
 
 本 ``__init__`` 不是完整清单：``a2a`` / ``audit_log`` / ``compliance`` / ``hook`` / ``mcp``
 / ``prompt`` / ``skill`` / ``tool`` 等域未在此聚合导出，统一由

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from miles_common.exceptions import BadRequestError
-from miles_core.models.agent.chat_io import ChatArtifact, ChatResponse, PendingToolCall
+from miles_common.schemas.chat_io import ChatArtifact, ChatResponse, PendingToolCall
 from miles_integrations.langchain.tool_agent.artifacts import artifacts_from_tool_output
 from miles_integrations.langchain.tool_agent.confirm import _pending_job_entry
 from miles_integrations.langchain.tool_agent.tool_contract import ToolConfirmationSignal, ToolExecutor

@@ -41,30 +41,30 @@ from miles_admin.models import billing as orm_admin_billing
 from miles_common.schemas import api_enums as common_enums
 from miles_common.schemas import marketplace as common_marketplace
 from miles_core.models import risk as orm_risk
+from miles_core.models.a2a import models as orm_a2a
 from miles_core.models.agent import agent as orm_agent
 from miles_core.models.compliance import constants as orm_compliance
 from miles_core.models.flow import flow as orm_flow
+from miles_core.models.hook import models as orm_hooks
 from miles_core.models.kb import knowledge_base as orm_kb
 from miles_core.models.marketplace import models as orm_marketplace
+from miles_core.models.mcp import models as orm_mcp
 from miles_core.models.meta import category as orm_category
 from miles_core.models.model import catalog as orm_catalog
 from miles_core.models.model import generative_job as orm_generative_job
 from miles_core.models.platform import tenant as orm_tenant
 from miles_core.models.task import task_record as orm_task_record
-from miles_portal.tenant.a2a import models as orm_a2a
+from miles_core.models.tool import models as orm_tools
 from miles_portal.tenant.a2a.schemas import enums as a2a_enums
 from miles_portal.tenant.agents.schemas import enums as agents_enums
 from miles_portal.tenant.categories.schemas import enums as categories_enums
 from miles_portal.tenant.compliance.schemas import enums as compliance_enums
 from miles_portal.tenant.flows.schemas import enums as flows_enums
 from miles_portal.tenant.generative.schemas import enums as generative_enums
-from miles_portal.tenant.hooks import models as orm_hooks
 from miles_portal.tenant.hooks.schemas import enums as hooks_enums
 from miles_portal.tenant.kb.schemas import enums as kb_enums
-from miles_portal.tenant.mcp import models as orm_mcp
 from miles_portal.tenant.mcp.schemas import enums as mcp_enums
 from miles_portal.tenant.tasks.schemas import enums as tasks_enums
-from miles_portal.tenant.tools import models as orm_tools
 from miles_portal.tenant.tools.schemas import enums as tools_enums
 from tests.paths import BACKEND_ROOT, PACKAGES
 

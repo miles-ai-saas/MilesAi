@@ -162,26 +162,6 @@ class ShortSessionAgentToolExecutor:
                 raise
 
 
-def build_agent_tool_executor(
-    db: AsyncSession,
-    ctx: TenantContext,
-    *,
-    agent_id: UUID | None,
-    actor_user_id: UUID | None,
-    invoke_source: str = "agent",
-    agent_config: dict[str, Any] | None = None,
-) -> AgentToolExecutor:
-    """构造会话绑定的对话工具执行器（兼容仍需复用请求会话的调用方）。"""
-    return AgentToolExecutor(
-        db,
-        ctx,
-        agent_id=agent_id,
-        actor_user_id=actor_user_id,
-        invoke_source=invoke_source,
-        agent_config=agent_config,
-    )
-
-
 def build_short_session_agent_tool_executor(
     ctx: TenantContext,
     *,

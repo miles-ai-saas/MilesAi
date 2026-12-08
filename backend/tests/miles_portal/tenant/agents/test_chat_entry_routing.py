@@ -18,11 +18,11 @@ import pytest
 
 from miles_common.exceptions import BadRequestError
 from miles_core.models.agent import AgentStatus, AgentType
+from miles_core.models.hook.models import HookTrigger
 from miles_portal.tenant.agents.schemas.agent import ChatRequest
 from miles_portal.tenant.agents.services.agent import chat_entry as entry_mod
 from miles_portal.tenant.agents.services.agent.chat_entry import AgentChatEntryMixin
 from miles_portal.tenant.agents.services.agent.chat_turn import AgentChatTurnMixin
-from miles_portal.tenant.hooks.models import HookTrigger
 
 AGENT_ID = uuid4()
 

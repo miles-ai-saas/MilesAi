@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from miles_core.models.agent.chat_io import ChatArtifact
+from miles_common.schemas.chat_io import ChatArtifact
 
 
 def artifacts_from_tool_output(output: dict) -> list[ChatArtifact]:

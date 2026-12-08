@@ -24,14 +24,14 @@ from miles_portal.tenant.tools.invoke import invoke_tool_with_context
 |------|------|----------|----------|
 | **A. 入参注入 + Protocol** | 调用链上一次性传入的能力/数据 | 跨层纯数据放 `miles_core/models/**`；仅 L3 内部用的放 L3 包内 `io.py` / `*_contract.py` / `contracts.py` | `UsageSink`、`MediaReader`、`ToolExecutor`、`FlowRepoLike`、`CustomToolSpec`、`AgentServiceLike` |
 | **B. `RunContext` 回调** | 画布运行时按节点动态需要、且需随流程透传的能力 | `flow_runtime/types.py` 字段声明 | `resolve_model`、`media_reader`、`load_subflow_graph` … |
-| **C. 中立下沉** | 值/枚举/纯算法/纯函数，无 I/O | `miles_core/models/**` | `models/agent/constants.py`、`models/agent/chat_io.py`、`models/tool/parameters.py`、`models/compliance/{pipeline,constants}.py`、`models/media/reader.py` |
+| **C. 中立下沉** | 值/枚举/纯算法/纯函数，无 I/O | `miles_core/models/**` | `models/agent/constants.py`、`models/tool/parameters.py`、`models/compliance/{pipeline,constants}.py`、`models/media/reader.py`；跨层纯 DTO 更靠下一层，如 `miles_common/schemas/chat_io.py` |
 
 放置判据：
 
 - **纯数据 / 纯算法**？→ 下沉 `miles_core/models/**`（L0~L3 都可 import）。
 - **需要租户会话 / DB 的实现**？→ 留 L1 `miles_portal/tenant/**`，对外只暴露函数或 `build_*` 工厂。
 - **只有 L3 内部需要的窄契约**？→ 放 L3 包内（如 `integrations/deepagents/io.py`）。
-- **L1 侧原有 import 路径要保稳**？→ 转 re-export shim（`# noqa: F401`），例如 `tenant/agents/schemas/agent.py`、`tenant/tools/parameters.py`。
+- **L1 侧原有 import 路径要保稳**？→ 只在**确实有跨域调用方**时才留一层薄 re-export（如 `tenant/agents/schemas/agent.py` 暴露 chat_io DTO）；纯转手、无二次语义的壳一律不留，调用方直连真源。
 
 **禁止**在 L3 留「反向 re-export shim」（`integrations/**` re-export `tenant/**`）——那是把反向依赖藏起来，且会被守卫测试直接判失败。
 

@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from miles_common.api_key import normalize_api_key, validate_api_key
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_core.models.model import ModelConfig
 from miles_core.models.model.catalog import (
@@ -29,7 +30,6 @@ from miles_portal.tenant.models.schemas.model import (
     ModelTypeOption,
     ModelVendorOption,
 )
-from miles_portal.tenant.models.services.api_key_validation import normalize_api_key, validate_api_key
 from miles_portal.tenant.models.services.model_resolve import (
     credential_status,
     load_tenant_credential,

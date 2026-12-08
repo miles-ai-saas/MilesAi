@@ -45,10 +45,6 @@ let cached: {
   categories?: SysCategory[];
 } = {};
 
-export function clearAgentResourceCache(): void {
-  cached = {};
-}
-
 function isAgentDetail(value: unknown): value is Agent {
   return Boolean(value && typeof value === "object" && "id" in value && "name" in value && !("items" in value));
 }

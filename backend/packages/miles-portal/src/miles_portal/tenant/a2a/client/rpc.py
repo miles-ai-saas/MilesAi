@@ -8,11 +8,11 @@ from urllib.parse import urljoin
 import httpx
 
 from miles_common.exceptions import BadRequestError
+from miles_core.models.a2a.models import A2aPeer
 from miles_portal.tenant.a2a.client.auth import JSONRPC_HEADERS, build_auth_headers
 from miles_portal.tenant.a2a.client.parse import _extract_text_from_response, _jsonrpc_error
 from miles_portal.tenant.a2a.client.task import _looks_like_task, _resolve_agent_task
 from miles_portal.tenant.a2a.client.url import _pick_rpc_url
-from miles_portal.tenant.a2a.models import A2aPeer
 
 
 async def invoke_a2a_peer(peer: A2aPeer, task: str) -> str:

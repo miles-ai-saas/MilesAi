@@ -20,18 +20,3 @@ export function SectionLinks({ current, className = "" }: { current: AppSection;
     </div>
   );
 }
-
-/** 旧版兼容：双分区切换（AI 工作台 ↔ 组织设置）。 */
-export function SectionLink({ section, className = "" }: { section: AppSection; className?: string }) {
-  const others = getOtherSections(section);
-  const target = others[0];
-  if (!target) return null;
-  return (
-    <Link
-      href={target.home}
-      className={`rounded-lg border border-line px-3 py-1.5 text-sm text-ink-muted transition hover:border-brand/30 hover:bg-brand-light hover:text-brand ${className}`}
-    >
-      {target.label}
-    </Link>
-  );
-}

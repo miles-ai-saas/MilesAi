@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_ai.rag.parse.upload_policy import is_kb_upload_allowed, kb_upload_allowed_hint
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_common.schemas.attachment import AttachmentOut, AttachmentUploadMeta
 from miles_core.attachments import read_attachment_bytes as core_read_attachment_bytes
 from miles_core.attachments import read_image_bytes as core_read_image_bytes
 from miles_core.config import get_settings
@@ -27,7 +28,6 @@ from miles_core.storage_quota import apply_storage_delta, assert_can_upload_byte
 from miles_core.tenant import TenantContext, assert_tenant_access
 from miles_portal.tenant.attachments.meta import attachments_meta_dict
 from miles_portal.tenant.attachments.repositories.attachment import AttachmentRepository
-from miles_portal.tenant.attachments.schemas.attachment import AttachmentOut, AttachmentUploadMeta
 from miles_portal.tenant.attachments.schemas.meta import AttachmentMetaOut
 
 logger = get_logger(__name__)

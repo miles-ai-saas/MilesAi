@@ -8,6 +8,8 @@ from miles_ai.flow_runtime.runtime_factory import get_flow_runtime
 from miles_common.exceptions import BadRequestError
 from miles_core.logging import get_logger
 from miles_core.models.agent import Agent, AgentStatus, AgentType
+from miles_core.models.compliance.constants import SCAN_MODULE_AGENT_CHAT
+from miles_core.models.hook.models import HookScope, HookTrigger
 from miles_integrations.generative.image.prompt_guard import user_requests_image_collage
 from miles_integrations.generative.request_prefs import (
     clear_generative_request_prefs,
@@ -20,9 +22,7 @@ from miles_portal.tenant.agents.services.call_records import ChatCallRecorder
 from miles_portal.tenant.agents.services.chat_memory import format_history_block, load_chat_history_messages
 from miles_portal.tenant.agents.services.sub_agents import list_sub_agent_bindings
 from miles_portal.tenant.agents.services.user_memory import UserMemoryService
-from miles_portal.tenant.compliance.constants import SCAN_MODULE_AGENT_CHAT
 from miles_portal.tenant.compliance.services.compliance import ComplianceService
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
 from miles_portal.tenant.hooks.services.app_scope import resolve_install_app_id
 from miles_portal.tenant.hooks.services.runner import HookRunner
 from miles_portal.tenant.models.services.usage import begin_chat_usage_accumulation, end_chat_usage_accumulation
@@ -77,7 +77,6 @@ class AgentChatEntryMixin:
         set_generative_request_prefs(
             image_n=body.generative_image_n,
             allow_collage=user_requests_image_collage(body.query),
-            video_duration=body.generative_video_duration,
         )
 
         async def finish(selected_route: str, response: ChatResponse) -> ChatResponse:

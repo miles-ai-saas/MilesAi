@@ -122,11 +122,6 @@ def _collection_is_loaded(client: MilvusClient, name: str) -> bool:
     return state.get("state") == LoadState.Loaded
 
 
-def mark_collection_unloaded(name: str) -> None:
-    """外部 unload / drop 后丢弃进程内 load 缓存，避免误跳过 load_collection。"""
-    _loaded_collections.discard(name)
-
-
 def _ensure_collection(client: MilvusClient, dimension: int) -> str:
     """确保 collection 存在、已建索引并 load（与 langchain_milvus 字段一致）。"""
     name = collection_name_for_dimension(dimension)

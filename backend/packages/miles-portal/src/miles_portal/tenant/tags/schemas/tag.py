@@ -1,8 +1,7 @@
-"""租户标签 API 模型。
+"""租户标签库的 API 模型：标签管理接口的输出与入参。
 
-- ``TenantTagOut`` / ``TenantTagCreate``：标签管理接口
-- ``TagRefOut``：嵌入 Agent、Prompt、Skill、Tool、Flow 的 ``tags`` 字段
-  （实现已下沉中立域 ``common.schemas.tag``，此处 re-export 保持既有 import 稳定）
+资源响应里的 ``tags`` 字段用 ``miles_common.schemas.tag.TagRefOut``（中性 DTO），
+不经本模块转手 —— 六个资源域直接引中立层，避免为一个 DTO 依赖标签域。
 """
 
 from datetime import datetime
@@ -10,9 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from miles_common.schemas.tag import TagRefOut
-
-__all__ = ["TagRefOut", "TenantTagCreate", "TenantTagOut"]
+__all__ = ["TenantTagCreate", "TenantTagOut"]
 
 
 class TenantTagOut(BaseModel):

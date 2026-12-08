@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_core.models.a2a.models import A2aPeer, A2aPeerStatus
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
@@ -27,7 +28,6 @@ from miles_portal.tenant.a2a.card_client import (
     resolve_agent_card_url,
 )
 from miles_portal.tenant.a2a.meta import a2a_meta_dict
-from miles_portal.tenant.a2a.models import A2aPeer, A2aPeerStatus
 from miles_portal.tenant.a2a.schemas.meta import A2aMetaOut
 from miles_portal.tenant.a2a.schemas.peer import (
     A2aPeerCreate,

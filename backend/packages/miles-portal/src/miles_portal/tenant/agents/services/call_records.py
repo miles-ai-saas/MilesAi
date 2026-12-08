@@ -17,7 +17,9 @@ from miles_core.jobs.tasks import RUN_USER_MEMORY_EXTRACT
 from miles_core.logging import get_logger
 from miles_core.models.agent import Agent
 from miles_core.models.agent.chat_call import AgentChatCall
+from miles_core.models.hook.models import HookExecutionLog
 from miles_core.models.platform.user import User
+from miles_core.models.tool.models import ToolInvocationLog
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
@@ -26,10 +28,8 @@ from miles_portal.tenant.agents.schemas.agent import ChatRequest, ChatResponse
 from miles_portal.tenant.agents.schemas.call_records import AgentCallRecordDetailOut, AgentCallRecordOut
 from miles_portal.tenant.agents.services.chat_sessions import persist_chat_turn
 from miles_portal.tenant.agents.services.user_memory import user_memory_enabled
-from miles_portal.tenant.hooks.models import HookExecutionLog
 from miles_portal.tenant.hooks.schemas.execution import HookExecutionLogOut
 from miles_portal.tenant.models.services.usage import get_chat_usage_totals
-from miles_portal.tenant.tools.models import ToolInvocationLog
 from miles_portal.tenant.tools.schemas.tools import ToolInvocationLogOut
 
 logger = get_logger(__name__)

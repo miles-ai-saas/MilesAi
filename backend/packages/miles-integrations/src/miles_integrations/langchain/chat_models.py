@@ -19,7 +19,7 @@ from typing import Any
 
 from langchain_core.callbacks import AsyncCallbackManagerForLLMRun, CallbackManagerForLLMRun
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from pydantic import ConfigDict
 
@@ -189,17 +189,3 @@ async def ainvoke_chat(
         max_tokens=max_tokens,
         usage_sink=usage_sink,
     )
-
-
-def dict_messages_to_lc(messages: list[dict[str, str]]) -> list[BaseMessage]:
-    """dict messages → LangChain messages（供需要 LC 对象的调用方）。"""
-    lc_messages: list[BaseMessage] = []
-    for m in messages:
-        role, content = m.get("role", "user"), m.get("content", "")
-        if role == "system":
-            lc_messages.append(SystemMessage(content=content))
-        elif role == "assistant":
-            lc_messages.append(AIMessage(content=content))
-        else:
-            lc_messages.append(HumanMessage(content=content))
-    return lc_messages

@@ -6,9 +6,9 @@ from sqlalchemy import func, select
 
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_common.schemas.marketplace import AppRatingCreate, AppRatingOut
+from miles_core.models.marketplace.models import AppRating, MarketplaceAppStatus
 from miles_core.soft_delete import mark_deleted, not_deleted
-from miles_portal.tenant.marketplace.models import AppRating, MarketplaceAppStatus
-from miles_portal.tenant.marketplace.schemas.marketplace import AppRatingCreate, AppRatingOut
 
 
 class MarketplaceRatingsMixin:

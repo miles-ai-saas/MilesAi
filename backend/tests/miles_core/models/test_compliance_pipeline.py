@@ -42,14 +42,8 @@ def test_scan_empty_text_and_empty_words() -> None:
         assert result.worst_action is None
 
 
-def test_shim_equivalence() -> None:
-    """tenant 侧路径与中立域指向同一对象。"""
-    from miles_core.models.compliance.pipeline import CompliancePipeline as NeutralPipeline
-    from miles_portal.tenant.compliance.services.pipeline import CompliancePipeline as ShimPipeline
+def test_pipeline_lives_in_core_only() -> None:
+    """合规流水线只在 ``miles_core.models.compliance`` 定义，租户域不再转手一层。"""
+    from miles_core.models.compliance.pipeline import CompliancePipeline
 
-    assert NeutralPipeline is ShimPipeline
-
-    from miles_core.models.compliance.constants import SensitiveAction as NeutralAction
-    from miles_portal.tenant.compliance.models import SensitiveAction as ShimAction
-
-    assert NeutralAction is ShimAction
+    assert CompliancePipeline.__module__ == "miles_core.models.compliance.pipeline"

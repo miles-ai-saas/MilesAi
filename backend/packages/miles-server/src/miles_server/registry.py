@@ -8,7 +8,7 @@ import importlib
 # 需登记的全部 ORM 模块——导入即把表写进 ``Base.metadata``，无需引用其符号。
 #
 # ORM 定义一律落在 ``miles_core.models``（或 ``miles_admin.models``）；租户域
-# ``miles_portal.tenant.*.models`` 只剩 re-export shim，不再持有表定义
+# 不再有 ``miles_portal.tenant.*.models`` 转发层，也不再持有表定义
 # （由 ``tests/test_orm_placement.py`` 守住）。
 #
 # 顺序无关：实测按本清单原序、字母序、逆序导入，三者都成功且都得到 70 张表，

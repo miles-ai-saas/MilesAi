@@ -7,15 +7,14 @@ from sqlalchemy.orm import selectinload
 
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
-from miles_common.schemas.tag import TagRefOut
-from miles_core.models.meta.tag import EntityTagBinding, TagEntityType, TenantTag
-from miles_core.soft_delete import not_deleted
-from miles_core.tag_bindings import (
-    entity_id_filter,
-    get_refs_map_for_tenant,
-    slugs_for_tag_ids,
+from miles_common.schemas.marketplace import (
+    AppCategoryOut,
+    AppRatingOut,
+    MarketplaceAppDetail,
+    MarketplaceAppOut,
 )
-from miles_portal.tenant.marketplace.models import (
+from miles_common.schemas.tag import TagRefOut
+from miles_core.models.marketplace.models import (
     AppCategory,
     AppInstall,
     AppRating,
@@ -23,11 +22,12 @@ from miles_portal.tenant.marketplace.models import (
     MarketplaceAppStatus,
     MarketplaceAppVisibility,
 )
-from miles_portal.tenant.marketplace.schemas.marketplace import (
-    AppCategoryOut,
-    AppRatingOut,
-    MarketplaceAppDetail,
-    MarketplaceAppOut,
+from miles_core.models.meta.tag import EntityTagBinding, TagEntityType, TenantTag
+from miles_core.soft_delete import not_deleted
+from miles_core.tag_bindings import (
+    entity_id_filter,
+    get_refs_map_for_tenant,
+    slugs_for_tag_ids,
 )
 
 

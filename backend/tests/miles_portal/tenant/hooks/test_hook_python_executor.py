@@ -15,7 +15,7 @@ from uuid import uuid4
 
 import pytest
 
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger, HookType
+from miles_core.models.hook.models import HookScope, HookTrigger, HookType
 from miles_portal.tenant.hooks.services.executor.service import HookExecutor
 
 ALLOWED_MODULE = "miles_portal.tenant.hooks.plugins.fake_test_mod"

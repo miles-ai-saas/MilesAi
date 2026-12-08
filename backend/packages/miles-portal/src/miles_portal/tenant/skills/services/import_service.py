@@ -36,10 +36,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_common.exceptions import BadRequestError
 from miles_core.category_dict import validate_category_for_domain
 from miles_core.models.meta.category import CategoryDomain
+from miles_core.models.skill.models import SkillPackage
 from miles_core.soft_delete import not_deleted
 from miles_core.tenant import TenantContext
 from miles_core.url_security import validate_outbound_url
-from miles_portal.tenant.skills.models import SkillPackage
 from miles_portal.tenant.skills.schemas.skill import SkillImportResult
 from miles_portal.tenant.skills.skill_layout import build_layout_index, merge_layout_into_config
 from miles_portal.tenant.skills.skill_md import parse_skill_md

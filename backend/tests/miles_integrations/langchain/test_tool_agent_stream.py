@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from miles_core.models.agent.chat_io import ChatRequest
+from miles_common.schemas.chat_io import ChatRequest
 from miles_integrations.langchain.tool_agent import litellm_tools as tools_mod
 from miles_integrations.langchain.tool_agent import loop as loop_mod
 

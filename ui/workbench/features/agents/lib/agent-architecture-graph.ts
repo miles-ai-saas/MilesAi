@@ -161,5 +161,3 @@ export function buildTopologyGraph(
 
   return { nodes, edges };
 }
-
-export const ARCHITECTURE_GRAPH_MIN_HEIGHT = 320;

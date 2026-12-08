@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
+from miles_core.models.hook.models import HookScope, HookTrigger
 from miles_portal.tenant.hooks.services.executor import HookExecutor
 from miles_portal.tenant.hooks.services.result import HookRunResult
 

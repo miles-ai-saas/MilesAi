@@ -5,9 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_core.models.platform.tenant import Tenant
-from miles_core.soft_delete import not_deleted
-from miles_portal.tenant.compliance.models import (
+from miles_core.models.compliance.models import (
     COMPLIANCE_SCOPE_TENANT,
     DEFAULT_WORD_LIBRARY_NAME,
     ComplianceLibraryBinding,
@@ -16,6 +14,8 @@ from miles_portal.tenant.compliance.models import (
     SensitiveWordEntry,
     WordLibrary,
 )
+from miles_core.models.platform.tenant import Tenant
+from miles_core.soft_delete import not_deleted
 
 # 词库定义：bind_scan=True 的库会加入租户「参与扫描」绑定
 SEED_LIBRARIES: list[dict] = [

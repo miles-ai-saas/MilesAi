@@ -27,9 +27,3 @@ export type EnumOption = {
 export function optionLabel(options: EnumOption[] | undefined, value: string): string {
   return options?.find((o) => o.value === value)?.label ?? value;
 }
-
-/** 按 value 取 hint（表单说明、卡片副标题等） */
-export function optionHint(options: EnumOption[] | undefined, value: string): string | undefined {
-  const h = options?.find((o) => o.value === value)?.hint;
-  return h ?? undefined;
-}

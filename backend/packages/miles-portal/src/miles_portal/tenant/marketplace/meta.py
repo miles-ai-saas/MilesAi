@@ -6,7 +6,7 @@
 """
 
 from miles_common.schemas.enum_meta import META_SCHEMA_VERSION, enum_options, literal_options
-from miles_portal.tenant.marketplace.models import MarketplaceAppStatus, MarketplaceAppVisibility
+from miles_core.models.marketplace.models import MarketplaceAppStatus, MarketplaceAppVisibility
 
 APP_STATUS_LABELS: dict[str, tuple[str, str | None]] = {
     MarketplaceAppStatus.DRAFT.value: ("草稿", "未提交审核"),

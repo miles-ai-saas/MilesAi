@@ -14,6 +14,7 @@ from miles_common.schemas.tag import TagRefOut
 from miles_core.category_dict import get_category_name_map, validate_category_for_domain
 from miles_core.models.meta.category import CategoryDomain
 from miles_core.models.meta.tag import TagEntityType
+from miles_core.models.prompt.models import PromptTemplate
 from miles_core.service import BaseService
 from miles_core.soft_delete import append_not_deleted, is_marked_deleted, mark_deleted
 from miles_core.tag_bindings import (
@@ -24,7 +25,6 @@ from miles_core.tag_bindings import (
 )
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
 from miles_portal.tenant.prompts.meta import prompts_meta_dict
-from miles_portal.tenant.prompts.models import PromptTemplate
 from miles_portal.tenant.prompts.schemas.meta import PromptMetaOut
 from miles_portal.tenant.prompts.schemas.prompt import (
     PromptTemplateCreate,

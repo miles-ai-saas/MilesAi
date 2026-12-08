@@ -21,8 +21,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError
+from miles_core.models.hook.models import HookScope, HookTrigger
 from miles_core.tenant import TenantContext
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
 from miles_portal.tenant.hooks.services.executor import HookExecutor
 
 _HOOK_TYPE_HTTP = "http"

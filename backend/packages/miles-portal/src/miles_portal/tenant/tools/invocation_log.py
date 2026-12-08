@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_portal.tenant.tools.models import ToolInvocationLog
+from miles_core.models.tool.models import ToolInvocationLog
 
 
 async def write_tool_invocation_log(

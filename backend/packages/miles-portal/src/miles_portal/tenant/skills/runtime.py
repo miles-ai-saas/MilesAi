@@ -9,10 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_core.config import get_settings
+from miles_core.models.skill.models import SkillPackage
 from miles_core.soft_delete import is_marked_deleted, not_deleted
 from miles_core.tenant import TenantContext, assert_tenant_access
 from miles_exec.sandbox.validate import validate_script_source
-from miles_portal.tenant.skills.models import SkillPackage
 from miles_portal.tenant.skills.skill_layout import read_skill_resource, read_skill_script_source
 
 

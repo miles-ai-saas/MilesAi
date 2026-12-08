@@ -7,7 +7,3 @@ export function hasPermission(user: UserInfo | null | undefined, code: string): 
   if (user.is_superuser || user.permissions.includes("*")) return true;
   return user.permissions.includes(code);
 }
-
-export function hasAnyPermission(user: UserInfo | null | undefined, codes: string[]): boolean {
-  return codes.some((c) => hasPermission(user, c));
-}

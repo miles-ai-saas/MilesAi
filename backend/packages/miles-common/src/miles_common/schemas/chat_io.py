@@ -4,10 +4,10 @@
 为对话入口/响应与工具产出物的纯 pydantic 契约，供 L1（``tenant.agents.schemas.agent``
 re-export）与 L3 ``integrations/langchain/tool_agent`` 共用。
 
-定义自 ``tenant/agents/schemas/agent.py`` 经 ``miles_core.models.agent.chat_io`` 二次下沉
-至此：API 声明层不得依赖 ORM 包（``.importlinter`` 契约 ``api-layer-no-orm``），而
-``miles_core.models.agent`` 是 ORM 聚合包，整包禁令会连带禁止包内的纯 DTO。旧路径转
-re-export 壳保持既有 import 稳定。
+定义自 ``tenant/agents/schemas/agent.py`` 在此落定：API 声明层不得依赖 ORM 包
+（``.importlinter`` 契约 ``api-layer-no-orm``），而 ``miles_core.models.agent`` 是 ORM 聚合包，
+整包禁令会连带禁止包内的纯 DTO —— 所以纯 DTO 放更靠下的中立层。中间那一层
+``miles_core.models.agent.chat_io`` 壳已删除，L1/L3 一律直连本模块。
 """
 
 from __future__ import annotations

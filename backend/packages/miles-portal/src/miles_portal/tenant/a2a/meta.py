@@ -6,7 +6,7 @@
 """
 
 from miles_common.schemas.enum_meta import META_SCHEMA_VERSION, enum_options, literal_options
-from miles_portal.tenant.a2a.models import A2aInvokePolicy, A2aPeerStatus
+from miles_core.models.a2a.models import A2aInvokePolicy, A2aPeerStatus
 from miles_portal.tenant.agents.meta import SUB_AGENT_ROLE_OPTIONS
 
 PEER_STATUS_LABELS: dict[str, tuple[str, str | None]] = {

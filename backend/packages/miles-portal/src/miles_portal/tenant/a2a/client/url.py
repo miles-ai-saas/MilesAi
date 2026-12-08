@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
-from miles_portal.tenant.a2a.models import A2aPeer
+from miles_core.models.a2a.models import A2aPeer
 
 
 def _base_from_card_url(card_url: str) -> str:

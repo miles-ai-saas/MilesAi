@@ -77,19 +77,13 @@ function networkFallback(err: { message?: string; code?: string }, apiEnvVar?: s
   return null;
 }
 
-/** 兼容旧签名 `(err, "保存失败")` 与新的 `(err, { fallback, apiEnvVar })`。 */
-function normalizeOptions(fallbackOrOptions?: string | ApiErrorOptions): ApiErrorOptions {
-  if (typeof fallbackOrOptions === "string") return { fallback: fallbackOrOptions };
-  return fallbackOrOptions ?? {};
-}
-
 /**
  * 从 axios / 业务异常中提取可展示文案。
  *
  * 优先级：后端 `message` → 后端 `detail` → 网络 / 超时提示 → HTTP 状态码 → 兜底。
  */
-export function getApiErrorMessage(err: unknown, fallbackOrOptions?: string | ApiErrorOptions): string {
-  const { fallback = DEFAULT_FALLBACK, apiEnvVar } = normalizeOptions(fallbackOrOptions);
+export function getApiErrorMessage(err: unknown, options?: ApiErrorOptions): string {
+  const { fallback = DEFAULT_FALLBACK, apiEnvVar } = options ?? {};
 
   if (isAxiosError(err)) {
     const fromBody = messageFromResponseData(err.response?.data);

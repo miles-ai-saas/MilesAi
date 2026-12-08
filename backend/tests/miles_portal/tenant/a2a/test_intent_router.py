@@ -5,9 +5,9 @@ from uuid import uuid4
 
 import pytest
 
+from miles_core.models.a2a.models import A2aInvokePolicy, A2aPlanTrigger
 from miles_portal.tenant.a2a.intent_router import intent_router_enabled
 from miles_portal.tenant.a2a.invoke import _parse_a2a_plan, resolve_a2a_plan_items
-from miles_portal.tenant.a2a.models import A2aInvokePolicy, A2aPlanTrigger
 
 
 class _Peer:

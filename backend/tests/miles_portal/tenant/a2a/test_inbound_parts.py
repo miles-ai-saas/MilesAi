@@ -9,10 +9,10 @@ from uuid import uuid4
 import pytest
 
 from miles_common.exceptions import BadRequestError
+from miles_common.schemas.attachment import AttachmentOut
 from miles_common.schemas.chat_io import ChatMediaIn
 from miles_portal.tenant.a2a import inbound_parts as pure
 from miles_portal.tenant.a2a.services import inbound_parts as svc
-from miles_portal.tenant.attachments.schemas.attachment import AttachmentOut
 
 
 def _png_b64() -> str:

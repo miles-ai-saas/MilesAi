@@ -50,7 +50,7 @@ export function ModelDetailDialog({ open, modelId, meta, reloadKey = 0, onClose,
     try {
       setModel(await api.getModelConfig(modelId));
     } catch (e) {
-      setError(getApiErrorMessage(e, "加载失败"));
+      setError(getApiErrorMessage(e, { fallback: "加载失败" }));
       setModel(null);
     } finally {
       setLoading(false);

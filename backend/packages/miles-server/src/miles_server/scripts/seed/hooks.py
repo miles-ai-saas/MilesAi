@@ -10,14 +10,14 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_core.soft_delete import not_deleted
-from miles_portal.tenant.hooks.models import (
+from miles_core.models.hook.models import (
     HookBinding,
     HookDefinition,
     HookScope,
     HookTrigger,
     HookType,
 )
+from miles_core.soft_delete import not_deleted
 from miles_server.scripts.seed._helpers import list_tenant_ids
 
 # 每条 spec：一条钩子定义 + 至少一条 binding（可与 create_hook API 行为一致）

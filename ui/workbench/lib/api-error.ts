@@ -12,9 +12,6 @@ export type { ApiErrorOptions };
 
 const API_ENV_VAR = "NEXT_PUBLIC_API_URL";
 
-/** 兼容 `(err, "保存失败")` 与 `(err, { fallback, apiEnvVar })` 两种调用。 */
-export function getApiErrorMessage(err: unknown, fallbackOrOptions?: string | ApiErrorOptions): string {
-  const options: ApiErrorOptions =
-    typeof fallbackOrOptions === "string" ? { fallback: fallbackOrOptions, apiEnvVar: API_ENV_VAR } : { apiEnvVar: API_ENV_VAR, ...fallbackOrOptions };
-  return sharedGetApiErrorMessage(err, options);
+export function getApiErrorMessage(err: unknown, options?: ApiErrorOptions): string {
+  return sharedGetApiErrorMessage(err, { apiEnvVar: API_ENV_VAR, ...options });
 }

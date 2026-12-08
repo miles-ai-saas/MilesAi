@@ -6,6 +6,12 @@ import json
 import re
 from typing import Any
 
+from miles_core.models.a2a.models import (
+    A2aInvokePolicy,
+    A2aPeerBinding,
+    A2aPlanTrigger,
+    AgentA2aPeerRef,
+)
 from miles_core.models.agent import Agent
 from miles_portal.tenant.a2a.invoke.rules import (
     _max_calls,
@@ -13,12 +19,6 @@ from miles_portal.tenant.a2a.invoke.rules import (
     _policy,
     build_rule_plan_items,
     evaluate_rule_triggered_peers,
-)
-from miles_portal.tenant.a2a.models import (
-    A2aInvokePolicy,
-    A2aPeerBinding,
-    A2aPlanTrigger,
-    AgentA2aPeerRef,
 )
 
 

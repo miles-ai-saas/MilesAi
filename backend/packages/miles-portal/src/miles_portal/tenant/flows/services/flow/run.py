@@ -9,8 +9,9 @@ from miles_ai.flow_runtime.runtime_factory import get_flow_runtime
 from miles_ai.flow_runtime.subflow.validate import validate_subflow_references
 from miles_ai.flow_runtime.types import RunContext
 from miles_common.exceptions import BadRequestError
+from miles_core.models.compliance.constants import SCAN_MODULE_FLOW_RUN
 from miles_core.models.flow import Flow
-from miles_portal.tenant.compliance.constants import SCAN_MODULE_FLOW_RUN
+from miles_core.models.hook.models import HookScope, HookTrigger
 from miles_portal.tenant.compliance.services.compliance import ComplianceService
 from miles_portal.tenant.flows.schemas.flow import FlowRunRequest, FlowRunResponse
 from miles_portal.tenant.flows.services.run_context import make_flow_model_resolver
@@ -19,7 +20,6 @@ from miles_portal.tenant.generative.services.job_execution import (
     submit_generative_image_job,
     submit_generative_video_job,
 )
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
 from miles_portal.tenant.hooks.services.app_scope import resolve_install_app_id
 from miles_portal.tenant.hooks.services.runner import HookRunner
 from miles_portal.tenant.kb.services.embeddings import build_kb_retrieval_bindings

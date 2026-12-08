@@ -163,10 +163,6 @@ export function listSessions(agentId: string): ChatSession[] {
   return [...(store[agentId]?.sessions ?? [])].sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export function getActiveSessionId(agentId: string): string | null {
-  return loadStore()[agentId]?.activeSessionId ?? null;
-}
-
 export function getSession(agentId: string, sessionId: string): ChatSession | null {
   return listSessions(agentId).find((s) => s.id === sessionId) ?? null;
 }
@@ -214,20 +210,6 @@ export function createSession(agentId: string, title = "新对话"): ChatSession
   b.activeSessionId = session.id;
   saveStore(store);
   return session;
-}
-
-export function ensureActiveSession(agentId: string): ChatSession {
-  const store = loadStore();
-  const b = bucket(agentId, store);
-  const active = b.activeSessionId ? b.sessions.find((s) => s.id === b.activeSessionId) : null;
-  if (active) return active;
-  if (b.sessions.length > 0) {
-    const latest = [...b.sessions].sort((a, b) => b.updatedAt - a.updatedAt)[0];
-    b.activeSessionId = latest.id;
-    saveStore(store);
-    return latest;
-  }
-  return createSession(agentId);
 }
 
 export function updateSession(agentId: string, sessionId: string, patch: Partial<Pick<ChatSession, "title" | "messages" | "updatedAt" | "messageCount">>) {

@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from miles_core.models.agent.chat_io import ChatArtifact, ChatRequest, ChatResponse
+from miles_common.schemas.chat_io import ChatArtifact, ChatRequest, ChatResponse
 from miles_integrations.langchain.tool_agent.artifacts import artifacts_from_tool_output
 from miles_integrations.langchain.tool_agent.parse import (
     _GENERATIVE_INTENT_PHRASES,

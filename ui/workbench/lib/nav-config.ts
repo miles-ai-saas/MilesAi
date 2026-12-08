@@ -22,8 +22,6 @@ export type BreadcrumbItem = { label: string; href?: string };
 
 export type NavGroup = { title: string; items: NavItem[] };
 
-export const WORKBENCH_PREFIX = "/workbench";
-
 export const APP_SECTIONS: { id: AppSection; label: string; home: string }[] = [
   { id: "workbench", label: "AI 工作台", home: "/workbench/dashboard" },
   { id: "system", label: "组织设置", home: "/system/users" },
@@ -138,11 +136,6 @@ export function getAppSection(pathname: string): AppSection {
   return "workbench";
 }
 
-export function getNavForSection(section: AppSection): NavGroup[] {
-  if (section === "system") return SYSTEM_NAV;
-  return WORKBENCH_NAV;
-}
-
 export function getOtherSections(current: AppSection) {
   return APP_SECTIONS.filter((s) => s.id !== current);
 }
@@ -162,17 +155,6 @@ export function isNavActive(pathname: string, href: string): boolean {
 
 export function isNavGroupActive(pathname: string, group: NavGroup): boolean {
   return group.items.some((item) => isNavActive(pathname, item.href));
-}
-
-export function getPageTitle(pathname: string): string {
-  const section = getAppSection(pathname);
-  const groups = section === "system" ? SYSTEM_NAV : WORKBENCH_NAV;
-  for (const g of groups) {
-    const item = g.items.find((i) => isNavActive(pathname, i.href));
-    if (item) return item.label;
-  }
-  if (section === "system") return "组织设置";
-  return "AI 工作台";
 }
 
 const FLOW_EDIT_PATH = /\/workbench\/flows\/[^/]+\/edit\/?$/;

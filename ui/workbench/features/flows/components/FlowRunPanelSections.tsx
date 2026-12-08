@@ -15,13 +15,6 @@ export type FlowCompileErrorDetail = {
   node_id?: string | null;
 };
 
-export function formatCompileErrors(errors: string[], details?: FlowCompileErrorDetail[]): string {
-  if (details?.length) {
-    return details.map((d) => (d.node_id ? `[${d.node_id}] ${d.message}` : d.message)).join("\n");
-  }
-  return errors.join("\n");
-}
-
 function stepOutputLine(s: FlowStep): string {
   const art = s.artifact;
   if (art && typeof art === "object") {

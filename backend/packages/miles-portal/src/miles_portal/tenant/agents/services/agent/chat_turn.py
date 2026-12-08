@@ -6,12 +6,12 @@ from uuid import UUID
 
 from miles_ai.rag.graph.runner import should_use_langgraph_rag
 from miles_core.models.agent import Agent
+from miles_core.models.compliance.constants import SCAN_MODULE_AGENT_CHAT
+from miles_core.models.hook.models import HookScope, HookTrigger
 from miles_portal.tenant.agents.schemas.agent import ChatResponse
 from miles_portal.tenant.agents.services.agent.serialization import should_use_tools_with_kb
 from miles_portal.tenant.agents.services.call_records import ChatCallRecorder
-from miles_portal.tenant.compliance.constants import SCAN_MODULE_AGENT_CHAT
 from miles_portal.tenant.compliance.services.compliance import ComplianceService
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
 from miles_portal.tenant.hooks.services.runner import HookRunner
 
 

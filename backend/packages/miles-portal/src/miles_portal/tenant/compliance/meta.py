@@ -7,12 +7,12 @@
 """
 
 from miles_common.schemas.enum_meta import META_SCHEMA_VERSION, enum_options, literal_options
-from miles_portal.tenant.compliance.constants import (
+from miles_core.models.compliance.constants import (
     SCAN_MODULE_AGENT_CHAT,
     SCAN_MODULE_FLOW_RUN,
     SCAN_MODULE_GENERATIVE,
 )
-from miles_portal.tenant.compliance.models import SensitiveAction
+from miles_core.models.compliance.models import SensitiveAction
 
 SENSITIVE_ACTION_LABELS: dict[str, tuple[str, str | None]] = {
     SensitiveAction.WARN.value: ("警告", "记录日志，不阻断请求"),

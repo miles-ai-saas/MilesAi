@@ -25,6 +25,8 @@ from miles_core.category_dict import get_category_name_map, validate_category_fo
 from miles_core.config import get_settings
 from miles_core.models.meta.category import CategoryDomain
 from miles_core.models.meta.tag import TagEntityType
+from miles_core.models.tool.models import Tool, ToolInvocationLog, ToolType
+from miles_core.models.tool.parameters import normalize_parameters
 from miles_core.service import BaseService
 from miles_core.soft_delete import append_not_deleted, is_marked_deleted, mark_deleted, not_deleted
 from miles_core.tag_bindings import (
@@ -39,8 +41,6 @@ from miles_exec.sandbox.validate import validate_script_source
 from miles_portal.tenant.tools.builtin_registry import BUILTIN_REGISTRY, BUILTIN_SLUGS
 from miles_portal.tenant.tools.confirmation import ToolConfirmationRequired, resolve_tool_meta
 from miles_portal.tenant.tools.invoke import invoke_tool_with_context
-from miles_portal.tenant.tools.models import Tool, ToolInvocationLog, ToolType
-from miles_portal.tenant.tools.parameters import normalize_parameters
 from miles_portal.tenant.tools.schemas.tools import (
     PendingToolCall,
     ToolCatalogItem,

@@ -7,7 +7,7 @@ from miles_ai.rag.graph.grading import _score_grade, parse_llm_grade_response
 from miles_ai.rag.graph.rag_qa import route_after_grade
 from miles_ai.rag.graph.runner import build_rag_thread_id, should_use_langgraph_rag
 from miles_core.models.agent import Agent
-from miles_portal.tenant.agents.constants import AgentRuntimeMode
+from miles_core.models.agent.constants import AgentRuntimeMode
 
 
 def test_route_none_goes_fallback():

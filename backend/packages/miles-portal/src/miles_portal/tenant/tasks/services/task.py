@@ -1,7 +1,7 @@
 """Celery 任务记录：与文档 ingest 等异步作业状态同步。
 
-API 上传时 create_record；Worker 内 sync_task_by_celery_id 更新状态；
-get_task 可对照 Celery AsyncResult 纠偏。
+写入走 ``miles_core.jobs.task_record.create_task_record``（横切关注点，不挂在本服务上）；
+Worker 内 sync_task_by_celery_id 更新状态；get_task 可对照 Celery AsyncResult 纠偏。
 """
 
 from uuid import UUID
@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.jobs.celery_app import celery_app, dispatch_task, revoke_task
-from miles_core.jobs.task_record import create_task_record
 from miles_core.jobs.tasks import INGEST_DOCUMENT
 from miles_core.logging import get_logger
 from miles_core.models.task.task_record import CeleryTaskRecord, TaskStatus
@@ -34,28 +33,6 @@ class TaskService(BaseService):
     async def get_meta(self) -> TaskMetaOut:
         """返回枚举展示字典（无 DB 查询，文案来自 tenant/*/meta.py）。"""
         return TaskMetaOut.model_validate(tasks_meta_dict())
-
-    async def create_record(
-        self,
-        *,
-        celery_task_id: str,
-        task_name: str,
-        resource_type: str | None = None,
-        resource_id: UUID | None = None,
-    ) -> CeleryTaskRecord:
-        """投递 Celery 后写入 PENDING 记录。
-
-        实现已下沉 ``miles_core.jobs.task_record``：凡 dispatch 任务的域都要记一笔，
-        而它们与任务列表页无关。此处保留转发以维持域内调用形态。
-        """
-        return await create_task_record(
-            self.db,
-            self.ctx,
-            celery_task_id=celery_task_id,
-            task_name=task_name,
-            resource_type=resource_type,
-            resource_id=resource_id,
-        )
 
     async def _get_record_or_raise(self, task_id: str) -> CeleryTaskRecord:
         """支持 UUID 主键或 celery_task_id 查询。"""

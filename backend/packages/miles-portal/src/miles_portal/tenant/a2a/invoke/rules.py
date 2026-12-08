@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from miles_core.models.agent import Agent
-from miles_portal.tenant.a2a.models import (
+from miles_core.models.a2a.models import (
     A2aInvokePolicy,
     A2aPeerBinding,
     A2aPlanTrigger,
     AgentA2aPeerRef,
 )
+from miles_core.models.agent import Agent
 
 
 def _policy(agent: Agent) -> A2aInvokePolicy:

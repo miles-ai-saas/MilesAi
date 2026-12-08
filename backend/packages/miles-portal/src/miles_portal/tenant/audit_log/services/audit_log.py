@@ -6,10 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.schema import PageParams, PageResult
-
-# 写入助手已下沉 ``miles_core.audit``：它是横切关注点（auth/system/a2a 都要留痕），
-# 而非审计域的读侧逻辑。此处 re-export 保持既有 import 路径可用。
-from miles_core.audit import write_auth_login_audit, write_tenant_audit_log  # noqa: F401
 from miles_core.models.platform.user import User
 from miles_core.tenant import TenantContext
 from miles_portal.tenant.audit_log.meta import audit_meta_dict
@@ -17,11 +13,11 @@ from miles_portal.tenant.audit_log.repositories.audit_log import TenantAuditLogR
 from miles_portal.tenant.audit_log.schemas.audit_log import TenantAuditLogOut
 from miles_portal.tenant.audit_log.schemas.meta import AuditMetaOut
 
-__all__ = ["TenantAuditLogService", "write_auth_login_audit", "write_tenant_audit_log"]
+__all__ = ["TenantAuditLogService"]
 
 
 class TenantAuditLogService:
-    """租户内操作审计只读列表（写入用 write_tenant_audit_log）。"""
+    """租户内操作审计只读列表。写入走 ``miles_core.audit.write_tenant_audit_log``。"""
 
     def __init__(self, db: AsyncSession, ctx: TenantContext) -> None:
         self.db = db

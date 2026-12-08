@@ -13,8 +13,8 @@ from uuid import uuid4
 
 import pytest
 
+from miles_core.models.hook.models import HookScope, HookTrigger, HookType
 from miles_portal.tenant.hooks.exceptions import HookBlockedError
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger, HookType
 from miles_portal.tenant.hooks.services.executor import http as http_mod
 from miles_portal.tenant.hooks.services.executor.service import HookExecutor
 

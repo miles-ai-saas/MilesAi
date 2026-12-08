@@ -13,7 +13,3 @@ export const BILL_STATUS_LABEL: Record<string, string> = {
   void: "已作废",
   draft: "草稿",
 };
-
-export function billStatusLabel(status: string): string {
-  return BILL_STATUS_LABEL[status] ?? status;
-}

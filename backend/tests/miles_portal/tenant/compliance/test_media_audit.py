@@ -10,7 +10,7 @@ import pytest
 
 from miles_common.exceptions import BadRequestError
 from miles_common.schemas.media import MediaRefIn
-from miles_portal.tenant.compliance.models import SensitiveAction
+from miles_core.models.compliance.models import SensitiveAction
 from miles_portal.tenant.compliance.services.compliance.intercept import ComplianceInterceptMixin
 from miles_portal.tenant.compliance.services.compliance.media_audit import check_media_safety
 

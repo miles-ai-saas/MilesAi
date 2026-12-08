@@ -17,10 +17,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_ai.flow_runtime.templates.registry import load_flow_template_graph
 from miles_core.config import get_settings
+from miles_core.models.marketplace.models import AppCategory, MarketplaceApp, MarketplaceAppStatus
 from miles_core.models.meta.tag import EntityTagBinding, TagEntityType, TenantTag
 from miles_core.models.platform.tenant import Tenant
 from miles_portal.tenant.categories.services.category import slugify
-from miles_portal.tenant.marketplace.models import AppCategory, MarketplaceApp, MarketplaceAppStatus
 
 
 def _rag_graph() -> dict:

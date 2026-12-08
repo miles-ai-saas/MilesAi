@@ -7,9 +7,9 @@ exec 只保留运行器消费的 RunSpec 与校验。
 from typing import Literal
 
 from miles_common.exceptions import BadRequestError
+from miles_core.models.mcp.models import McpService
 from miles_core.tenant import TenantContext
 from miles_exec.mcp.spec import NetworkMode, RunSpec
-from miles_portal.tenant.mcp.models import McpService
 
 
 def build_run_spec(

@@ -8,13 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_common.exceptions import BadRequestError
 from miles_core.config import get_settings
 from miles_core.logging import get_logger
+from miles_core.models.tool.models import Tool
+from miles_core.models.tool.parameters import validate_tool_params
 from miles_core.tenant import TenantContext
 from miles_core.url_security import validate_outbound_url
 from miles_exec.sandbox.validate import validate_script_source
 from miles_portal.tenant.mcp.runner.audit import record_runner_session, write_script_runner_session
 from miles_portal.tenant.mcp.runner.client import RunnerClient
-from miles_portal.tenant.tools.models import Tool
-from miles_portal.tenant.tools.parameters import validate_tool_params
 from miles_portal.tenant.tools.primitives import apply_template
 
 logger = get_logger(__name__)

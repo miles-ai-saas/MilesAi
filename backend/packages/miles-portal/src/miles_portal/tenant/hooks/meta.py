@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 from miles_common.schemas.enum_meta import META_SCHEMA_VERSION, EnumOption, literal_options
-from miles_portal.tenant.hooks.models import HookScope, HookTrigger
+from miles_core.models.hook.models import HookScope, HookTrigger
 
 # 与运行时接线保持一致；文档 hooks.md §4 须同步
 _TRIGGER_IMPLEMENTED: dict[HookTrigger, bool] = {

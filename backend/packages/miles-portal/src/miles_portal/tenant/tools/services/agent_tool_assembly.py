@@ -12,11 +12,11 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from miles_core.models.tool.models import Tool, ToolType
 from miles_core.soft_delete import append_not_deleted
 from miles_core.tenant import TenantContext, tenant_filters
 from miles_integrations.langchain.toolkit.catalog import build_platform_tools
 from miles_integrations.langchain.toolkit.specs import CustomToolSpec
-from miles_portal.tenant.tools.models import Tool, ToolType
 
 
 async def load_custom_tool_specs(db: AsyncSession, ctx: TenantContext) -> list[CustomToolSpec]:
