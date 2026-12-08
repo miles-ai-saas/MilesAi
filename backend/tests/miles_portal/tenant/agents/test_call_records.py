@@ -309,6 +309,8 @@ async def test_user_memory_dispatch_carries_turn_snapshot(recorder) -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("route", ["unknown", "direct_llm", "subagent"])
 async def test_user_memory_dispatch_allowed_routes(recorder, route: str) -> None:
+    # subagent 委派自 e338a649 起明确参与长期记忆读写（见 agent-user-memory.md），
+    # 不要因为「子智能体的回合」这个直觉把它排除掉。
     await recorder.rec.record_success(ChatResponse(answer="a"), route=route)
 
     assert mod.dispatch_task.await_count == (0 if route == "unknown" else 1)

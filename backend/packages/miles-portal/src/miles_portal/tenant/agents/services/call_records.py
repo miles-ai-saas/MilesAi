@@ -50,7 +50,8 @@ _TOOL_STEP_TYPES = frozenset(
 )
 
 
-# 长期记忆读/写覆盖：直连 / tool / RAG / Flow / A2A 宿主（subagent 仍排除）。
+# 长期记忆读/写覆盖：直连 / tool / RAG / Flow / A2A 宿主 / subagent 委派。
+# subagent 自 e338a649「深化跨会话记忆（…subagent 注入）」起就参与读写，勿再按旧注释排除。
 _USER_MEMORY_ROUTES = frozenset({"direct_llm", "tool_agent", "rag", "flow", "a2a_host", "subagent"})
 
 
