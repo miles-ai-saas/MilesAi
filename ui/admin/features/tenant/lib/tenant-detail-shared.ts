@@ -1,16 +1,12 @@
 import type { AdminTenantDetail, BillingPlan } from "@/lib/api";
 
+// 账单状态与 `features/billing` 共用同一份词表，避免两侧各自维护后漂移。
+export { BILL_STATUS_LABEL as TENANT_BILL_STATUS_LABEL } from "@/lib/bill-status";
+
 export const TENANT_STATUS_LABEL: Record<string, string> = {
   active: "活跃",
   trial: "试用",
   suspended: "已停用",
-};
-
-export const TENANT_BILL_STATUS_LABEL: Record<string, string> = {
-  issued: "待支付",
-  paid: "已付",
-  void: "已作废",
-  draft: "草稿",
 };
 
 export function tenantUsagePct(used: number, max: number) {

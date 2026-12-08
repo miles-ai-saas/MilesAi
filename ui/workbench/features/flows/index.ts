@@ -15,3 +15,4 @@ export { FlowVersionHistoryDialog } from "./components/FlowVersionHistoryDialog"
 export type { FlowCompileErrorDetail } from "./components/FlowRunPanelSections";
 export { formatFlowSteps } from "./components/FlowRunPanelSections";
 export type { FlowRunPanelProps } from "./components/FlowRunPanel";
+export { FlowEditPageView } from "./components/FlowEditPageView";

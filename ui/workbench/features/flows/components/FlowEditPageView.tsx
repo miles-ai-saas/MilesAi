@@ -1,13 +1,22 @@
 "use client";
 
-/** 流程画布编辑（链路 §6）：graph、属性面板、调试运行。 */
+/**
+ * 流程画布编辑视图（链路 §6）：graph、属性面板、调试运行。
+ *
+ * 从 `app/workbench/flows/edit/detail-content.tsx` 移入 —— 原位置属「页面目录里放业务组件」。
+ * `FlowCanvas` 必须动态导入（`ssr: false`）：画布依赖浏览器 API，静态导出时不能预渲染。
+ */
 
 import dynamic from "next/dynamic";
-import { FlowEditHeader, FlowMetaDialog, FlowRunPanel, FlowVersionHistoryDialog, useFlowEditPage } from "@/features/flows";
+import { useFlowEditPage } from "../hooks/use-flow-edit-page";
+import { FlowEditHeader } from "./FlowEditHeader";
+import { FlowMetaDialog } from "./FlowMetaDialog";
+import { FlowRunPanel } from "./FlowRunPanel";
+import { FlowVersionHistoryDialog } from "./FlowVersionHistoryDialog";
 
-const FlowCanvas = dynamic(() => import("@/features/flows/components/FlowCanvas").then((m) => m.FlowCanvas), { ssr: false });
+const FlowCanvas = dynamic(() => import("./FlowCanvas").then((module) => module.FlowCanvas), { ssr: false });
 
-export default function FlowEditPage({ id }: { id: string }) {
+export function FlowEditPageView({ id }: { id: string }) {
   const vm = useFlowEditPage(id);
 
   return (
@@ -70,7 +79,7 @@ export default function FlowEditPage({ id }: { id: string }) {
         pendingMedia={vm.runMedia}
         onPendingMediaChange={vm.setRunMedia}
         collapsed={!vm.debugPanelOpen}
-        onToggleCollapsed={() => vm.setDebugPanelOpen((v) => !v)}
+        onToggleCollapsed={() => vm.setDebugPanelOpen((value) => !value)}
         onSelectCompileNode={(nodeId) => vm.canvasRef.current?.selectNode(nodeId)}
         onRun={() => void vm.runTest()}
         runBusyLabel={vm.generativeRun.busyRunLabel}

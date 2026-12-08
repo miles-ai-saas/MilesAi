@@ -1,10 +1,10 @@
 "use client";
 
-/** 知识库详情页：ID 取自 URL query `?id=xxx`。 */
+/** 知识库详情页：ID 取自 URL query `?id=xxx`；视图见 `features/kb`。 */
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import Content from "./detail-content";
+import { KbDetailPageView } from "@/features/kb";
 
 export default function KbDetailPage() {
   return (
@@ -16,6 +16,5 @@ export default function KbDetailPage() {
 
 function KbDetailPageContent() {
   const searchParams = useSearchParams();
-  const id = searchParams.get("id") ?? "_";
-  return <Content id={id} />;
+  return <KbDetailPageView id={searchParams.get("id") ?? "_"} />;
 }

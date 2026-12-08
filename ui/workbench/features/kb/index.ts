@@ -20,3 +20,5 @@ export { KbDetailSkeleton } from "./components/KbDetailSkeleton";
 export { DEFAULT_CHUNK_SIZE, DEFAULT_CHUNK_OVERLAP } from "./hooks/use-kb-list";
 export { KB_DETAIL_TABS } from "./hooks/use-kb-detail-page";
 export { retrievalModeLabel } from "./lib/kb-labels";
+
+export { KbDetailPageView } from "./components/KbDetailPageView";

@@ -1,10 +1,10 @@
 "use client";
 
-/** 流程画布编辑页：ID 取自 URL query `?id=xxx`。 */
+/** 流程画布编辑页：ID 取自 URL query `?id=xxx`；视图见 `features/flows`。 */
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import Content from "./detail-content";
+import { FlowEditPageView } from "@/features/flows";
 
 export default function FlowEditPage() {
   return (
@@ -16,6 +16,5 @@ export default function FlowEditPage() {
 
 function FlowEditPageContent() {
   const searchParams = useSearchParams();
-  const id = searchParams.get("id") ?? "_";
-  return <Content id={id} />;
+  return <FlowEditPageView id={searchParams.get("id") ?? "_"} />;
 }
