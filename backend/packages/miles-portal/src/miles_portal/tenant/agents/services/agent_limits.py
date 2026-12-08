@@ -8,12 +8,10 @@
         "chat_per_day": 500,
         "tool_per_minute": 60,
         "max_tool_iterations": 8
-      },
-      "max_tool_iterations": 8
+      }
     }
 
 ``0`` / 缺省表示不限。Redis 不可用时 **fail-open**（与 A2A 限流一致）。
-``max_tool_iterations`` 可写在 ``limits`` 或根 config（后者兼容既有键）。
 """
 
 from __future__ import annotations
@@ -66,16 +64,12 @@ def agent_tool_per_minute(config: dict | None) -> int:
 
 
 def resolve_max_tool_iterations(config: dict | None, *, default: int = 5) -> int:
-    """优先 ``limits.max_tool_iterations``，否则根 ``max_tool_iterations``。"""
-    limits = _limits_cfg(config)
-    if limits.get("max_tool_iterations") is not None:
-        n = _positive_int(limits.get("max_tool_iterations"))
-        return n if n > 0 else default
-    cfg = config if isinstance(config, dict) else {}
-    if cfg.get("max_tool_iterations") is not None:
-        n = _positive_int(cfg.get("max_tool_iterations"))
-        return n if n > 0 else default
-    return default
+    """读 ``limits.max_tool_iterations``；``0`` / 非正数 / 缺省一律回 ``default``。
+
+    根 ``max_tool_iterations`` 不再读取 —— 迁移 008 已把它搬进 ``limits``。
+    """
+    n = _positive_int(_limits_cfg(config).get("max_tool_iterations"))
+    return n if n > 0 else default
 
 
 async def _incr_fixed_window(key: str, *, limit: int, window_sec: int) -> tuple[bool, int]:

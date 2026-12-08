@@ -175,18 +175,18 @@ def get_platform_tools() -> list[StructuredTool]:
 
 
 def bound_skill_ids(agent_config: dict | None) -> list[str]:
-    """读 ``agent.config`` 里绑定的技能包 ID 列表（去重、保序、容忍脏数据）。
+    """读 ``agent.config.skill_ids``（去重、保序、容忍脏数据）。
 
-    ``skill_ids`` 是当前形态；``skill_package_id`` 是旧版单技能键，仍被读取以兼容
-    既有智能体，两键并存时合并（列表形态在前）。非字符串/空串项跳过 —— 与其它
-    config 绑定字段同一策略：容忍脏数据，合法项照常生效。
+    旧版单技能键 ``skill_package_id`` 已由迁移 008 并入 ``skill_ids``，此处不再读取。
+    字符串形态按单元素处理；非字符串/空串项跳过 —— 与其它 config 绑定字段同一策略：
+    容忍脏数据，合法项照常生效。
     """
     cfg = agent_config if isinstance(agent_config, dict) else {}
     raw = cfg.get("skill_ids") or []
     if isinstance(raw, str):
         raw = [raw]
     out: list[str] = []
-    for item in [*raw, cfg.get("skill_package_id")]:
+    for item in raw:
         if not isinstance(item, str):
             continue
         sid = item.strip()

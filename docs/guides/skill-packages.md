@@ -2,7 +2,7 @@
 
 **功能规格：** [features/tools-mcp-skills.md](../features/tools-mcp-skills.md) §技能包
 
-技能包（Skill Package）在 MilesAI 中用于管理 **Cursor 风格的 `SKILL.md` 技能目录**：元数据入库、文件落盘、分类筛选、ZIP 导入导出，并在智能体对话时通过 `config.skill_ids`（列表，兼容旧 `config.skill_package_id`）将技能说明注入系统提示（System Prompt）。
+技能包（Skill Package）在 MilesAI 中用于管理 **Cursor 风格的 `SKILL.md` 技能目录**：元数据入库、文件落盘、分类筛选、ZIP 导入导出，并在智能体对话时通过 `config.skill_ids`（列表）将技能说明注入系统提示（System Prompt）。
 
 与 **MCP**（远程工具服务）互补：技能包侧重「提示词/流程说明」类知识；MCP 侧重可调用远程工具。二者可同时绑定在同一智能体上。
 
@@ -16,7 +16,7 @@
 | 本地目录导入 | ✅ | 服务端可访问路径扫描 |
 | ZIP 导入 | ✅ | 须含 `skills/` 目录，≤100MB |
 | Git 克隆导入 | ✅ | `git clone --depth 1`，优先 `skills/` 子目录 |
-| 智能体绑定注入 | ✅ | 多技能：`config.skill_ids` 列表（兼容旧 `skill_package_id`），逐包注入 Prompt |
+| 智能体绑定注入 | ✅ | 多技能：`config.skill_ids` 列表，逐包注入 Prompt |
 | references / scripts 索引 | ✅ | `config.layout` 索引注入 Prompt；按需 `skill_read_reference` |
 | 技能脚本沙箱执行 | ✅ | `skill_run_script`（需 `MCP_RUNNER_ENABLED`） |
 | 导出 ZIP | ✅ | `GET /skill-packages/{id}/export`，归档顶层 `skills/{slug}/`，可再导入 |
@@ -290,7 +290,7 @@ your-skills.zip
 ## 6. 运行时：智能体注入
 
 ```
-Agent.config.skill_ids[]            # 旧版单值 config.skill_package_id 仍兼容
+Agent.config.skill_ids[]
   → build_skill_mcp_prompt_block (agents/services/context.py)
   → 逐个读取 SkillPackage（租户、未软删、is_active；失效项跳过）
   → read_skill_md(tenant_id, slug) 优先
@@ -392,7 +392,7 @@ milesai seed skills      # 示例技能包（SKILL.md + references/ + scripts/�
 
 | 机制 | 用途 | 智能体配置键 |
 |------|------|----------------|
-| 技能包 | `SKILL.md` 说明注入（可多包） | `skill_ids`（旧 `skill_package_id`） |
+| 技能包 | `SKILL.md` 说明注入（可多包） | `skill_ids` |
 | MCP 服务 | 远程 `tools/list` / `tools/call` | `mcp_service_ids` |
 | 内置/自定义工具 | 平台工具目录与 invoke | `tool_names` 等（技能包 `tool_names` 为遗留展示） |
 

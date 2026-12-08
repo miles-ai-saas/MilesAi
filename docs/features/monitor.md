@@ -42,7 +42,7 @@
 | 任务统计 | `task_records`、`generative_jobs` |
 | 健康检查 | API 侧探测 DB/Redis 等（简化） |
 
-告警配置：`sys_configs` 键 `monitor.alert:{tenant_id}`（读侧兼容旧全局 `monitor.alert`）。  
+告警配置：`sys_configs` 键 `monitor.alert:{tenant_id}`（按租户隔离；旧全局键已由迁移 008 扩散并删除）。  
 本月 Token 阈值：Beat 每小时 `check_tokens_monthly_threshold`；Redis 幂等 `quota:tokens_threshold_alert:{tenant}:{YYYY-MM}:{percent}`；Webhook `event=tokens_monthly_threshold`。
 
 ---

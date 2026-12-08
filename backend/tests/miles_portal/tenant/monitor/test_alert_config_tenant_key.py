@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from miles_portal.tenant.monitor.schemas.monitor import AlertConfig
-from miles_portal.tenant.monitor.services.monitor import ALERT_CONFIG_KEY, MonitorService, alert_config_key
+from miles_portal.tenant.monitor.services.monitor import MonitorService, alert_config_key
 
 
 @pytest.mark.asyncio
@@ -25,5 +25,5 @@ async def test_save_uses_tenant_scoped_key():
 
     row = db.add.call_args[0][0]
     assert row.key == alert_config_key(tenant_id)
-    assert row.key.startswith(ALERT_CONFIG_KEY + ":")
+    assert row.key.startswith("monitor.alert:")
     assert row.value["tokens_monthly_warn_percent"] == 90

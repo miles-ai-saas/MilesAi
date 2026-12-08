@@ -16,7 +16,7 @@ def _agent(**config):
 def test_should_use_tools_with_kb():
     # 技能包
     assert should_use_tools_with_kb(
-        _agent(enable_tool_calling=True, skill_package_id=str(uuid4())),
+        _agent(enable_tool_calling=True, skill_ids=[str(uuid4())]),
         ["kb1"],
     )
     # 生图生视频
@@ -31,6 +31,7 @@ def test_should_use_tools_with_kb():
 
 
 def test_should_not_use_tools_without_kb_model_or_flag():
+    # 旧单技能键已废弃（迁移 008 归并到 skill_ids），不应再被视为"绑定了技能"
     assert not should_use_tools_with_kb(
         _agent(enable_tool_calling=True, skill_package_id=str(uuid4())),
         [],

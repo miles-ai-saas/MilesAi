@@ -62,8 +62,6 @@ export interface AgentPackage {
 export interface AgentConfig {
   /** 绑定的技能包 ID 列表（多技能绑定）。 */
   skill_ids?: string[];
-  /** @deprecated 旧版单技能键；后端仍兼容读取，保存时会迁移为 `skill_ids`。 */
-  skill_package_id?: string;
   mcp_service_ids?: string[];
   a2a_invoke_policy?: "rules_then_plan" | "rules_only" | "plan_only";
   /** 开启后 A2A 规划阶段改用意图路由 LLM（规则层仍按 policy 生效）。 */
@@ -92,8 +90,6 @@ export interface AgentConfig {
     tool_per_minute?: number;
     max_tool_iterations?: number;
   };
-  /** 单轮工具循环上限（与 limits.max_tool_iterations 二选一，后者优先）。 */
-  max_tool_iterations?: number;
   use_langgraph_rag?: boolean;
   relevance_threshold?: number;
   rag_max_retries?: number;

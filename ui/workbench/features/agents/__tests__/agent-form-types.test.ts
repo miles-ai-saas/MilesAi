@@ -51,13 +51,14 @@ describe("agentToFormValues", () => {
     expect(form.tag_ids).toEqual(["tag-1"]);
   });
 
-  it("读取 config.skill_ids 多技能绑定，并兼容旧版单值键", () => {
+  it("读取 config.skill_ids 多技能绑定（旧单值键不再解析）", () => {
     const listForm = agentToFormValues(mockAgent({ config: { skill_ids: ["sk-1", "sk-2"], mcp_service_ids: ["mcp-1", "mcp-2"] } as AgentConfig }));
     expect(listForm.skill_ids).toEqual(["sk-1", "sk-2"]);
     expect(listForm.mcp_service_ids).toEqual(["mcp-1", "mcp-2"]);
 
-    const legacyForm = agentToFormValues(mockAgent({ config: { skill_package_id: "sk-old" } as AgentConfig }));
-    expect(legacyForm.skill_ids).toEqual(["sk-old"]);
+    // 旧单值键已由迁移 008 归并到 skill_ids，前端不再回退读取
+    const legacyForm = agentToFormValues(mockAgent({ config: { skill_package_id: "sk-old" } as Record<string, unknown> }));
+    expect(legacyForm.skill_ids).toEqual([]);
   });
 
   it("默认 carry_forward_media 为 true", () => {
@@ -176,7 +177,8 @@ describe("buildAgentConfig", () => {
       tool_per_minute: 40,
       max_tool_iterations: 8,
     });
-    expect(config.max_tool_iterations).toBe(8);
+    // 根键已由迁移 008 收进 limits，前端不再写回
+    expect(config.max_tool_iterations).toBeUndefined();
   });
 
   it("有 published_flow_id 时设置 workflow 模式", () => {
@@ -218,9 +220,9 @@ describe("buildAgentConfig", () => {
     expect(config.agent_tag).toBeUndefined();
   });
 
-  it("skill_ids 非空时写入，并把旧版单值键迁移掉", () => {
+  it("skill_ids 非空时写入，并剥离残留的旧单值键", () => {
     const form = { ...emptyAgentForm(), skill_ids: ["sk-1", "sk-2"] };
-    const config = buildAgentConfig(form, { skill_package_id: "sk-old" } as AgentConfig);
+    const config = buildAgentConfig(form, { skill_package_id: "sk-old" } as Record<string, unknown>);
     expect(config.skill_ids).toEqual(["sk-1", "sk-2"]);
     expect(config.skill_package_id).toBeUndefined();
   });

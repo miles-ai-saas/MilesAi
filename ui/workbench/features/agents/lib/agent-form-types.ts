@@ -95,11 +95,9 @@ export function emptyAgentForm(): AgentFormValues {
   };
 }
 
-/** 读 config 的技能包绑定 ID：优先 `skill_ids`，兼容旧版单值 `skill_package_id`。 */
+/** 读 config 的技能包绑定 ID（单值键 `skill_package_id` 已由迁移 008 归并）。 */
 export function skillIdsOf(cfg: AgentConfig | undefined): string[] {
-  const ids = ((cfg?.skill_ids as string[] | undefined) ?? []).map(String).filter(Boolean);
-  if (ids.length) return ids;
-  return cfg?.skill_package_id ? [String(cfg.skill_package_id)] : [];
+  return ((cfg?.skill_ids as string[] | undefined) ?? []).map(String).filter(Boolean);
 }
 
 export function agentToFormValues(agent: Agent): AgentFormValues {
@@ -115,7 +113,7 @@ export function agentToFormValues(agent: Agent): AgentFormValues {
     published_flow_id: String(agent.published_flow_id ?? ""),
     prompt_template_id: String(agent.prompt_template_id ?? ""),
     model_config_id: String(agent.model_config_id ?? ""),
-    // 多技能绑定；兼容旧版单值键（保存时会迁移为 skill_ids）
+    // 多技能绑定（旧单值键由迁移 008 归并）
     skill_ids: skillIdsOf(cfg),
     mcp_service_ids: ((cfg.mcp_service_ids as string[]) ?? []).map(String),
     sub_agents: (agent.sub_agents ?? []).map((s) => ({
@@ -137,9 +135,7 @@ export function agentToFormValues(agent: Agent): AgentFormValues {
     limit_chat_per_minute: Number((cfg.limits && typeof cfg.limits === "object" ? cfg.limits.chat_per_minute : 0) ?? 0),
     limit_chat_per_day: Number((cfg.limits && typeof cfg.limits === "object" ? cfg.limits.chat_per_day : 0) ?? 0),
     limit_tool_per_minute: Number((cfg.limits && typeof cfg.limits === "object" ? cfg.limits.tool_per_minute : 0) ?? 0),
-    max_tool_iterations: Number(
-      (cfg.limits && typeof cfg.limits === "object" && cfg.limits.max_tool_iterations != null ? cfg.limits.max_tool_iterations : cfg.max_tool_iterations) ?? 5,
-    ),
+    max_tool_iterations: Number((cfg.limits && typeof cfg.limits === "object" ? cfg.limits.max_tool_iterations : undefined) ?? 5),
 
     use_langgraph_rag: cfg.use_langgraph_rag !== false,
     relevance_threshold: Number(cfg.relevance_threshold ?? 0.35),
@@ -168,7 +164,7 @@ export function buildAgentConfig(form: AgentFormValues, baseConfig: AgentConfig 
   delete config.agent_tag;
   if (form.skill_ids.length) config.skill_ids = form.skill_ids;
   else delete config.skill_ids;
-  // 旧版单值键在保存时迁移为 skill_ids，避免两套键并存引发歧义
+  // 防御性剥离：迁移 008 之前写入过的旧单值键不应被原样回写
   delete config.skill_package_id;
   if (form.mcp_service_ids.length) config.mcp_service_ids = form.mcp_service_ids;
   else delete config.mcp_service_ids;
@@ -271,14 +267,10 @@ export function buildAgentConfig(form: AgentFormValues, baseConfig: AgentConfig 
   if (form.limit_tool_per_minute > 0) limits.tool_per_minute = Math.floor(form.limit_tool_per_minute);
   const toolIters = Math.max(1, Math.floor(form.max_tool_iterations || 5));
   if (toolIters !== 5) limits.max_tool_iterations = toolIters;
-  if (Object.keys(limits).length) {
-    config.limits = limits;
-    config.max_tool_iterations = toolIters;
-  } else {
-    delete config.limits;
-    if (toolIters !== 5) config.max_tool_iterations = toolIters;
-    else delete config.max_tool_iterations;
-  }
+  if (Object.keys(limits).length) config.limits = limits;
+  else delete config.limits;
+  // 防御性剥离：迁移 008 之前的根键不应被回写
+  delete config.max_tool_iterations;
 
   if (form.chat_intent_router_enabled) {
     const prev = baseConfig?.chat_intent_router && typeof baseConfig.chat_intent_router === "object" ? { ...baseConfig.chat_intent_router } : {};

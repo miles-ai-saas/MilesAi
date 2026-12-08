@@ -14,9 +14,11 @@ from miles_portal.tenant.agents.services.agent_limits import (
 )
 
 
-def test_resolve_max_tool_iterations_prefers_limits():
-    assert resolve_max_tool_iterations({"limits": {"max_tool_iterations": 8}, "max_tool_iterations": 3}) == 8
-    assert resolve_max_tool_iterations({"max_tool_iterations": 3}) == 3
+def test_resolve_max_tool_iterations_reads_limits_only():
+    assert resolve_max_tool_iterations({"limits": {"max_tool_iterations": 8}}) == 8
+    # 根键已由迁移 008 搬进 limits，此处不再回退读取
+    assert resolve_max_tool_iterations({"max_tool_iterations": 3}) == 5
+    assert resolve_max_tool_iterations({"limits": {"max_tool_iterations": 0}}) == 5
     assert resolve_max_tool_iterations({}) == 5
 
 

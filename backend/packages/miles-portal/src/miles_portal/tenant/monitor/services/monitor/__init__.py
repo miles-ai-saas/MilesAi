@@ -2,10 +2,10 @@
 
 对外::
 
-    from miles_portal.tenant.monitor.services.monitor import MonitorService, ALERT_CONFIG_KEY, alert_config_key
+    from miles_portal.tenant.monitor.services.monitor import MonitorService, alert_config_key
 """
 
-from miles_portal.tenant.monitor.services.monitor.constants import ALERT_CONFIG_KEY, alert_config_key
+from miles_portal.tenant.monitor.services.monitor.constants import alert_config_key
 from miles_portal.tenant.monitor.services.monitor.service import MonitorService
 
-__all__ = ["ALERT_CONFIG_KEY", "MonitorService", "alert_config_key"]
+__all__ = ["MonitorService", "alert_config_key"]

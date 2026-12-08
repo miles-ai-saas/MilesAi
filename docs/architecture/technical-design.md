@@ -543,7 +543,7 @@ flowchart TD
 | 自定义 HTTP 工具 | `tool_tools` 表配置 |
 | MCP | `tools/list` 同步；HTTP/SSE **`tools/call` 真 invoke**；STDIO 经 `mcp-runner`；`custom` transport，见 [mcp.md](../guides/mcp.md)、[mcp-sandbox.md](./mcp-sandbox.md) |
 | 技能包 | `skl_skill_packages` + 磁盘 `SKILL.md`；导入与注入见 [skill-packages.md](../guides/skill-packages.md) |
-| 智能体配置 | `config.skill_ids`（兼容旧 `config.skill_package_id`）、`config.mcp_service_ids` |
+| 智能体配置 | `config.skill_ids`、`config.mcp_service_ids` |
 
 ---
 

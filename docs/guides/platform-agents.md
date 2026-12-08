@@ -63,7 +63,7 @@ cd backend && uv sync --all-packages --group dev   # deepagents、langgraph>=1.2
 | `subagent_parallel` | false | 平台规划是否并行 |
 | `limits.chat_per_minute` / `chat_per_day` | 0（不限） | 按用户+智能体对话限流（429） |
 | `limits.tool_per_minute` | 0（不限） | 工具调用分钟配额 |
-| `limits.max_tool_iterations` / `max_tool_iterations` | 5 | 单轮 tool_agent 循环上限 |
+| `limits.max_tool_iterations` | 5 | 单轮 tool_agent 循环上限 |
 
 `steps` 类型：`planner`、`subagent_dispatch`、`subagent`、`planner_fallback`、`chat_memory`。
 
@@ -81,7 +81,7 @@ DeepAgents 默认注入 `general-purpose` 子智能体；本平台用占位 `Com
 
 | 配置项 | 作用 |
 |--------|------|
-| `skill_ids` | 绑定技能包**列表**（旧单值键 `skill_package_id` 仍兼容）；逐个注入 `SKILL.md` 全文 + `references/scripts` **索引**到 system prompt |
+| `skill_ids` | 绑定技能包**列表**；逐个注入 `SKILL.md` 全文 + `references/scripts` **索引**到 system prompt |
 | `enable_tool_calling` | 开启 LiteLLM function calling 循环（`tool_agent`） |
 | `tool_slugs` | 可选白名单；未配置时使用全部内置 + 租户自定义工具（MCP、绑定 KB 的 `knowledge_search` 不受其约束） |
 | `mcp_service_ids` | 绑定 MCP 服务，其同步出的 tools 一并可 function calling |

@@ -75,9 +75,9 @@ def skill_tree(tmp_path, monkeypatch):
 
 
 def test_build_platform_tools_skill_bound():
-    """绑定 ``skill_package_id`` 时装配工具应含 ``skill_*``；否则不含。"""
+    """绑定 ``skill_ids`` 时装配工具应含 ``skill_*``；否则不含。"""
     without = lc_tools.build_platform_tools({}, [])
-    with_skill = lc_tools.build_platform_tools({"skill_package_id": str(uuid4())}, [])
+    with_skill = lc_tools.build_platform_tools({"skill_ids": [str(uuid4())]}, [])
 
     names_without = {t.name for t in without}
     names_with = {t.name for t in with_skill}
@@ -99,7 +99,7 @@ async def test_build_skill_mcp_prompt_includes_layout_index(skill_tree):
     block = await build_skill_mcp_prompt_block(
         _Db(),
         _test_ctx(data["tenant_id"]),
-        {"skill_package_id": str(data["skill_id"])},
+        {"skill_ids": [str(data["skill_id"])]},
     )
     assert "【技能包 · Demo】" in block
     assert "【技能参考索引】" in block

@@ -256,16 +256,6 @@ class Settings(BaseSettings):
         )
 
     @property
-    def APP_DESCRIPTION(self) -> str:
-        """``app_description`` 的大写别名（兼容旧配置名）。"""
-        return self.app_description
-
-    @property
-    def DEBUG(self) -> bool:
-        """``debug`` 的大写别名（兼容旧配置名）。"""
-        return self.debug
-
-    @property
     def weaviate_url(self) -> str:
         """拼接 Weaviate HTTP 端点。"""
         return f"{self.weaviate_scheme}://{self.weaviate_host}:{self.weaviate_port}"

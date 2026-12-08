@@ -15,18 +15,15 @@ from miles_core.config import get_settings
 from miles_core.logging import get_logger
 from miles_core.models.platform.system import SystemConfig
 from miles_portal.tenant.monitor.schemas.monitor import AlertConfig
-from miles_portal.tenant.monitor.services.monitor.constants import ALERT_CONFIG_KEY, alert_config_key
+from miles_portal.tenant.monitor.services.monitor.constants import alert_config_key
 
 logger = get_logger(__name__)
 
 
 class MonitorAlertsMixin:
     async def get_alert_config(self) -> AlertConfig:
-        """读取租户级 monitor.alert 配置（兼容旧全局键）。"""
-        key = alert_config_key(self.ctx.tenant_id)
-        row = await self.db.scalar(select(SystemConfig).where(SystemConfig.key == key))
-        if (not row or not row.value) and key != ALERT_CONFIG_KEY:
-            row = await self.db.scalar(select(SystemConfig).where(SystemConfig.key == ALERT_CONFIG_KEY))
+        """读取本租户的告警配置；无配置或未启用时返回默认值。"""
+        row = await self.db.scalar(select(SystemConfig).where(SystemConfig.key == alert_config_key(self.ctx.tenant_id)))
         if not row or not row.value:
             return AlertConfig()
         return AlertConfig.model_validate(row.value)

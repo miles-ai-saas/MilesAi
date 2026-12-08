@@ -168,7 +168,7 @@ def test_build_platform_tools_gate_matrix() -> None:
     → custom http/script → mcp）本身是本次重构「逐字节一致」的一部分，集合语义既看不出
     顺序，也发现不了重复工具。
     """
-    skill = {"skill_package_id": "11111111-1111-1111-1111-111111111111"}
+    skill = {"skill_ids": ["11111111-1111-1111-1111-111111111111"]}
     gen = {"enable_generative_tools": True}
     platform_slugs = ["calculator", "http_request", "get_current_datetime", "knowledge_search"]
 

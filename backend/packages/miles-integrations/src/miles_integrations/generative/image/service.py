@@ -60,8 +60,6 @@ async def generate_image_bytes(
         "size": size,
         "n": n,
         "reference_image_data_url": reference_image_data_url,
-        # 兼容旧 Provider 参数名
-        "reference_image_url": reference_image_data_url,
         "progress": progress,
     }
     try:
@@ -69,8 +67,5 @@ async def generate_image_bytes(
     except (TypeError, ValueError):
         accepted = set(candidates)
     kwargs = {k: v for k, v in candidates.items() if k in accepted}
-    # 同一参考图只传一个参数，避免重复
-    if "reference_image_data_url" in kwargs and "reference_image_url" in kwargs:
-        del kwargs["reference_image_url"]
 
     return await provider(model, **kwargs)

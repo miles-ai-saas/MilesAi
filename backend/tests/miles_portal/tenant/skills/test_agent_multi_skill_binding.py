@@ -1,4 +1,4 @@
-"""多技能绑定：``agent.config`` 同时支持 ``skill_ids`` 列表与旧版 ``skill_package_id``。
+"""多技能绑定：``agent.config.skill_ids`` 列表形态（旧单值键已由迁移 008 归并）。
 
 覆盖四层：
 1. 纯函数 ``bound_skill_ids`` 的读取/去重/脏数据容忍；
@@ -38,14 +38,12 @@ def _ctx(tenant_id):
 # --- 1. bound_skill_ids -----------------------------------------------------
 
 
-def test_bound_skill_ids_reads_list_and_legacy_single():
+def test_bound_skill_ids_reads_list_and_dedupes():
     a, b = str(uuid4()), str(uuid4())
     assert bound_skill_ids({"skill_ids": [a, b]}) == [a, b]
-    # 旧版单值键仍被读取（向后兼容既有智能体）
-    assert bound_skill_ids({"skill_package_id": a}) == [a]
-    # 两键并存：合并去重，列表形态在前
-    assert bound_skill_ids({"skill_ids": [a], "skill_package_id": b}) == [a, b]
-    assert bound_skill_ids({"skill_ids": [a], "skill_package_id": a}) == [a]
+    assert bound_skill_ids({"skill_ids": [a, a, b]}) == [a, b]
+    # 旧单值键不再被读取：迁移 008 已把它并入 skill_ids
+    assert bound_skill_ids({"skill_package_id": a}) == []
 
 
 def test_bound_skill_ids_tolerates_junk():
@@ -75,7 +73,7 @@ def test_build_platform_tools_excludes_skill_tools_when_unbound():
 
 
 @pytest.mark.asyncio
-async def test_resolve_bound_skill_ids_from_agent_merges_list_and_legacy():
+async def test_resolve_bound_skill_ids_from_agent_reads_list():
     a, b = uuid4(), uuid4()
 
     class _Db:
@@ -89,7 +87,8 @@ async def test_resolve_bound_skill_ids_from_agent_merges_list_and_legacy():
         return await invoke_context_mod.resolve_bound_skill_ids_from_agent(_Db(cfg), uuid4())
 
     assert await ids({"skill_ids": [str(a), str(b)]}) == [a, b]
-    assert await ids({"skill_package_id": str(a)}) == [a]
+    # 旧单值键已由迁移 008 归并，不再解析
+    assert await ids({"skill_package_id": str(a)}) == []
     # 非 UUID 项跳过，合法项照常生效
     assert await ids({"skill_ids": ["not-a-uuid", str(a)]}) == [a]
     assert await ids({}) == []

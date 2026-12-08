@@ -70,7 +70,7 @@ class _Executor:
 
 
 def _agent(**overrides):
-    config = {"enable_tool_calling": True, "tool_slugs": ["calculator"], "max_tool_iterations": 3}
+    config = {"enable_tool_calling": True, "tool_slugs": ["calculator"], "_max_tool_iterations": 3}
     config.update(overrides)
     return SimpleNamespace(model_config=object(), config=config)
 

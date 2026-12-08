@@ -168,7 +168,7 @@ class AgentChatDirectMixin:
         from miles_portal.tenant.agents.services.agent_limits import resolve_max_tool_iterations
 
         agent_config_with_defaults = dict(cfg)
-        agent_config_with_defaults["max_tool_iterations"] = resolve_max_tool_iterations(agent_config_with_defaults)
+        agent_config_with_defaults["_max_tool_iterations"] = resolve_max_tool_iterations(agent_config_with_defaults)
         if body.conversation_id:
             agent_config_with_defaults["_conversation_id"] = body.conversation_id
         # 始终注入输入区张数（含 1），供 generate_image 强制覆盖 LLM 的 n

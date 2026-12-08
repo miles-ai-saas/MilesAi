@@ -102,7 +102,8 @@ async def run_tool_calling_chat(
         *prior,
         user_msg,
     ]
-    max_iter = int((agent.config or {}).get("max_tool_iterations", 5))
+    # L1 注入的运行时上限（已解读 ``limits.max_tool_iterations``）；L3 不解析用户配置
+    max_iter = int((agent.config or {}).get("_max_tool_iterations", 5))
     steps: list[dict] = [
         {
             "type": "tool_agent",

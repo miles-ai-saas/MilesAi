@@ -46,7 +46,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
-        description=settings.APP_DESCRIPTION,
+        description=settings.app_description,
         openapi_url="/openapi.json",
         docs_url="/docs",
         redoc_url="/redoc",
