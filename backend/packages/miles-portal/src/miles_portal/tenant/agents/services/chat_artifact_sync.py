@@ -30,16 +30,10 @@ def artifacts_payload_from_job(job: GenerativeJob) -> list[dict]:
         "progress_message": job.progress_message,
         "error_message": job.error_message,
     }
-    if job.status == GenerativeJobStatus.PENDING:
-        return [{**base, "status": "pending"}]
-    if job.status == GenerativeJobStatus.RUNNING:
-        return [{**base, "status": "running"}]
-    if job.status == GenerativeJobStatus.FAILED:
-        return [{**base, "status": "failed"}]
-    if job.status == GenerativeJobStatus.CANCELLED:
-        return [{**base, "status": "cancelled"}]
     if job.status != GenerativeJobStatus.SUCCESS:
-        return [{**base, "status": job.status.value}]
+        # 非成功状态直接透传枚举值（pending/running/failed/cancelled）。用 getattr 兜底，
+        # 将来新增状态不会被误标成 success，也容忍历史遗留的非枚举字符串。
+        return [{**base, "status": str(getattr(job.status, "value", job.status))}]
 
     result = job.result if isinstance(job.result, dict) else {}
     result_kind = str(result.get("kind") or kind)
@@ -204,8 +198,6 @@ async def hydrate_chat_messages_artifacts(db: AsyncSession, messages: list[Agent
                 continue
             status = art.get("status")
             if status in ("success", "failed", "cancelled") and (art.get("attachment_id") or art.get("media_asset_id") or status != "success"):
-                continue
-            if status == "success" and (art.get("attachment_id") or art.get("media_asset_id")):
                 continue
             key = str(jid)
             if key in seen:

@@ -94,6 +94,13 @@ def test_kind_falls_back_to_video_for_non_image(kind: str, expected: str) -> Non
     assert arts[0]["kind"] == expected
 
 
+def test_unknown_status_passes_through_raw_value() -> None:
+    """将来新增的状态（或历史遗留非枚举值）不能被误标成 success。"""
+    arts = sync.artifacts_payload_from_job(make_job(status="queued"))  # type: ignore[arg-type]
+
+    assert arts[0]["status"] == "queued"
+
+
 def test_success_with_multiple_attachments_maps_media_asset_ids_by_position() -> None:
     job = make_job(
         result={
