@@ -104,10 +104,11 @@ async def _resolve_bound_skills(
     ctx: TenantContext,
     config: dict,
 ) -> list[SkillPackage]:
-    """按 ``config.skill_ids``（兼容旧 ``skill_package_id``）解析可用技能包。
+    """按 ``config.skill_ids`` 解析可用技能包。
 
     失效项（非 UUID / 跨租户 / 停用 / 已软删）跳过 —— 与其它绑定字段同一策略：
-    容忍脏数据，合法项照常注入。
+    容忍脏数据，合法项照常注入。旧键 ``skill_package_id`` 已由迁移 008 并入
+    ``skill_ids``，这里不再回读。
     """
     out: list[SkillPackage] = []
     for raw in bound_skill_ids(config):

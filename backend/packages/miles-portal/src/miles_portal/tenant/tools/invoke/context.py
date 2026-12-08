@@ -27,7 +27,7 @@ async def resolve_bound_skill_ids_from_agent(
     db: AsyncSession,
     agent_id: UUID | None,
 ) -> list[UUID]:
-    """从智能体 config 解析绑定的技能包 ID 列表（``skill_ids`` + 旧 ``skill_package_id``）。
+    """从智能体 config 解析绑定的技能包 ID 列表（仅 ``skill_ids``，见 ``bound_skill_ids``）。
 
     非 UUID 项跳过 —— 与其它 config 绑定字段同一策略：容忍脏数据，合法项照常生效。
     """
