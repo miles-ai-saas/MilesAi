@@ -13,10 +13,10 @@ from collections.abc import Coroutine
 from typing import Any
 from uuid import UUID
 
+from miles_core.audit import write_tenant_audit_log
 from miles_core.infra.db import AsyncSessionLocal
 from miles_core.logging import get_logger
 from miles_core.tenant import TenantContext
-from miles_portal.tenant.audit_log.services.audit_log import write_tenant_audit_log
 
 logger = get_logger(__name__)
 

@@ -19,7 +19,6 @@ from __future__ import annotations
 import io
 import struct
 import zipfile
-from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -39,11 +38,10 @@ def _zip_bytes(members: dict[str, bytes]) -> bytes:
 
 
 @pytest.fixture
-def service():
+def service(monkeypatch):
     """绕开分类校验；``_import_dirs`` 由各用例按需替换。"""
-    svc = SkillImportService(db=None, ctx=None)
-    svc._cat = SimpleNamespace(validate_category_for_domain=AsyncMock(return_value=None))
-    return svc
+    monkeypatch.setattr(import_service, "validate_category_for_domain", AsyncMock(return_value=None))
+    return SkillImportService(db=None, ctx=None)
 
 
 @pytest.fixture

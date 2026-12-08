@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.jobs.celery_app import celery_app, dispatch_task, revoke_task
+from miles_core.jobs.task_record import create_task_record
 from miles_core.jobs.tasks import INGEST_DOCUMENT
 from miles_core.logging import get_logger
 from miles_core.models.task.task_record import CeleryTaskRecord, TaskStatus
@@ -42,19 +43,19 @@ class TaskService(BaseService):
         resource_type: str | None = None,
         resource_id: UUID | None = None,
     ) -> CeleryTaskRecord:
-        """投递 Celery 后写入 PENDING 记录（如 upload_document）。"""
-        record = CeleryTaskRecord(
-            tenant_id=self.ctx.tenant_id,
+        """投递 Celery 后写入 PENDING 记录。
+
+        实现已下沉 ``miles_core.jobs.task_record``：凡 dispatch 任务的域都要记一笔，
+        而它们与任务列表页无关。此处保留转发以维持域内调用形态。
+        """
+        return await create_task_record(
+            self.db,
+            self.ctx,
             celery_task_id=celery_task_id,
             task_name=task_name,
-            status=TaskStatus.PENDING,
             resource_type=resource_type,
             resource_id=resource_id,
-            created_by=self.ctx.user_id,
         )
-        self.db.add(record)
-        await self.db.flush()
-        return record
 
     async def _get_record_or_raise(self, task_id: str) -> CeleryTaskRecord:
         """支持 UUID 主键或 celery_task_id 查询。"""

@@ -13,12 +13,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError, ConflictError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_core.category_dict import validate_category_for_domain
 from miles_core.models.meta.category import CategoryDomain, SysCategory
 from miles_core.models.meta.tag import TagEntityType
 from miles_core.service import BaseService
 from miles_core.soft_delete import append_not_deleted, is_marked_deleted, mark_deleted, not_deleted
+from miles_core.tag_bindings import (
+    clear_entity_tags,
+    entity_id_filter,
+    get_refs_map,
+    replace_entity_tags,
+)
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
-from miles_portal.tenant.categories.services.category import CategoryService
 from miles_portal.tenant.skills.meta import skills_meta_dict
 from miles_portal.tenant.skills.models import SkillPackage
 from miles_portal.tenant.skills.schemas.meta import SkillMetaOut
@@ -50,7 +56,6 @@ from miles_portal.tenant.skills.storage import (
     write_file,
     write_skill_md,
 )
-from miles_portal.tenant.tags.services.tag import TagService
 
 
 def _slug_from_name(name: str) -> str:
@@ -59,11 +64,10 @@ def _slug_from_name(name: str) -> str:
 
 
 class SkillService(BaseService):
-    """租户技能包服务；依赖 CategoryService 校验 category_id 归属 skill 域。"""
+    """租户技能包服务；依赖 `miles_core.category_dict` 校验 category_id 归属 skill 域。"""
 
     def __init__(self, db: AsyncSession, ctx: TenantContext) -> None:
         super().__init__(db, ctx)
-        self._cat = CategoryService(db, ctx)
 
     async def _refresh_layout(self, row: SkillPackage) -> None:
         layout = build_layout_index(self.ctx.tenant_id, row.slug)
@@ -92,13 +96,13 @@ class SkillService(BaseService):
         )
         if category_id:
             filters.append(SkillPackage.category_id == category_id)
-        tag_subq = TagService(self.db, self.ctx).entity_id_filter(TagEntityType.SKILL, tag_ids or [])
+        tag_subq = entity_id_filter(self.ctx, TagEntityType.SKILL, tag_ids or [])
         if tag_subq is not None:
             filters.append(SkillPackage.id.in_(tag_subq))
         total = await self.db.scalar(select(func.count()).select_from(SkillPackage).where(*filters))
         stmt = select(SkillPackage).where(*filters).order_by(SkillPackage.updated_at.desc()).offset((params.page - 1) * params.size).limit(params.size)
         items = (await self.db.execute(stmt)).scalars().all()
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.SKILL, {i.id for i in items})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.SKILL, {i.id for i in items})
         outs = [await self._to_out(i, tags_map.get(i.id, [])) for i in items]
         return PageResult(items=outs, total=total or 0, page=params.page, size=params.size)
 
@@ -107,7 +111,7 @@ class SkillService(BaseService):
         slug = _slug_from_name(body.name)
         await self._ensure_slug_free(slug)
         if body.category_id:
-            await self._cat.validate_category_for_domain(body.category_id, CategoryDomain.SKILL)
+            await validate_category_for_domain(self.db, body.category_id, CategoryDomain.SKILL)
         row = SkillPackage(
             tenant_id=self.ctx.tenant_id,
             category_id=body.category_id,
@@ -132,12 +136,12 @@ class SkillService(BaseService):
         await self._refresh_layout(row)
         await self.db.refresh(row)
         if body.tag_ids:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.SKILL, row.id, body.tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.SKILL, row.id, body.tag_ids)
         return await self._to_out(row)
 
     async def create_blank(self, body: SkillPackageCreateBlank) -> SkillPackageOut:
         """工作台主路径：仅元数据 + 模板 SKILL.md，前端跳转 /workbench/skills/[id] 编辑。"""
-        await self._cat.validate_category_for_domain(body.category_id, CategoryDomain.SKILL)
+        await validate_category_for_domain(self.db, body.category_id, CategoryDomain.SKILL)
         slug = _slug_from_name(body.name)
         await self._ensure_slug_free(slug)
         row = SkillPackage(
@@ -160,7 +164,7 @@ class SkillService(BaseService):
         await self._refresh_layout(row)
         await self.db.refresh(row)
         if body.tag_ids:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.SKILL, row.id, body.tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.SKILL, row.id, body.tag_ids)
         return await self._to_out(row)
 
     async def update_skill(self, skill_id: UUID, body: SkillPackageUpdate) -> SkillPackageOut:
@@ -169,19 +173,19 @@ class SkillService(BaseService):
         data = body.model_dump(exclude_unset=True)
         tag_ids = data.pop("tag_ids", None)
         if data.get("category_id"):
-            await self._cat.validate_category_for_domain(data["category_id"], CategoryDomain.SKILL)
+            await validate_category_for_domain(self.db, data["category_id"], CategoryDomain.SKILL)
         for k, v in data.items():
             setattr(row, k, v)
         await self.db.flush()
         if tag_ids is not None:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.SKILL, row.id, tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.SKILL, row.id, tag_ids)
         await self.db.refresh(row)
         return await self._to_out(row)
 
     async def delete_skill(self, skill_id: UUID) -> None:
         """软删 + 删除 tenant/slug 目录（不可恢复磁盘内容）。"""
         row = await self._get_or_raise(skill_id)
-        await TagService(self.db, self.ctx).clear_entity_tags(TagEntityType.SKILL, row.id)
+        await clear_entity_tags(self.db, self.ctx, TagEntityType.SKILL, row.id)
         remove_skill_dir(self.ctx.tenant_id, row.slug)
         await mark_deleted(self.db, row)
 
@@ -279,7 +283,7 @@ class SkillService(BaseService):
             if cat and not is_marked_deleted(cat):
                 cat_name = cat.name
         if tags is None:
-            tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.SKILL, {row.id})
+            tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.SKILL, {row.id})
             tags = tags_map.get(row.id, [])
         data = SkillPackageOut.model_validate(row)
         return data.model_copy(update={"category_name": cat_name, "tags": tags or []})

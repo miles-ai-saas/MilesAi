@@ -20,17 +20,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError, ConflictError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_common.schemas.tag import TagRefOut
+from miles_core.category_dict import get_category_name_map, validate_category_for_domain
 from miles_core.config import get_settings
 from miles_core.models.meta.category import CategoryDomain
 from miles_core.models.meta.tag import TagEntityType
 from miles_core.service import BaseService
 from miles_core.soft_delete import append_not_deleted, is_marked_deleted, mark_deleted, not_deleted
+from miles_core.tag_bindings import (
+    clear_entity_tags,
+    entity_id_filter,
+    get_refs_map,
+    replace_entity_tags,
+)
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
 from miles_core.url_security import validate_outbound_url
 from miles_exec.sandbox.validate import validate_script_source
-from miles_portal.tenant.categories.services.category import CategoryService
-from miles_portal.tenant.tags.schemas.tag import TagRefOut
-from miles_portal.tenant.tags.services.tag import TagService
 from miles_portal.tenant.tools.builtin_registry import BUILTIN_REGISTRY, BUILTIN_SLUGS
 from miles_portal.tenant.tools.confirmation import ToolConfirmationRequired, resolve_tool_meta
 from miles_portal.tenant.tools.invoke import invoke_tool_with_context
@@ -72,14 +77,14 @@ class ToolsService(BaseService):
         filters = append_not_deleted(tenant_filters(self.ctx, Tool.tenant_id), Tool)
         if category_id:
             filters.append(Tool.category_id == category_id)
-        tag_subq = TagService(self.db, self.ctx).entity_id_filter(TagEntityType.TOOL, tag_ids or [])
+        tag_subq = entity_id_filter(self.ctx, TagEntityType.TOOL, tag_ids or [])
         if tag_subq is not None:
             filters.append(Tool.id.in_(tag_subq))
         total = await self.db.scalar(select(func.count(Tool.id)).where(*filters))
         stmt = select(Tool).where(*filters).order_by(Tool.created_at.desc()).offset((params.page - 1) * params.size).limit(params.size)
         items = (await self.db.execute(stmt)).scalars().all()
         names = await self._category_names({t.category_id for t in items if t.category_id})
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.TOOL, {t.id for t in items})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.TOOL, {t.id for t in items})
         return PageResult(
             items=[self._to_out(t, names.get(t.category_id), tags_map.get(t.id, [])) for t in items],
             total=total or 0,
@@ -91,7 +96,7 @@ class ToolsService(BaseService):
         """按 ID 取工具详情（含 category_name 与标签）。"""
         row = await self._get_or_raise(tool_id)
         cat_name = await self._category_name(row.category_id)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.TOOL, {row.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.TOOL, {row.id})
         return self._to_out(row, cat_name, tags_map.get(row.id, []))
 
     def _normalize_script_config(self, config: dict | None) -> dict:
@@ -124,7 +129,7 @@ class ToolsService(BaseService):
         elif body.tool_type == ToolType.SCRIPT:
             config = self._normalize_script_config(config)
         if body.category_id:
-            await CategoryService(self.db, self.ctx).validate_category_for_domain(body.category_id, CategoryDomain.TOOL)
+            await validate_category_for_domain(self.db, body.category_id, CategoryDomain.TOOL)
         row = Tool(
             tenant_id=self.ctx.tenant_id,
             slug=body.slug.strip(),
@@ -140,10 +145,10 @@ class ToolsService(BaseService):
         self.db.add(row)
         await self.db.flush()
         if body.tag_ids:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.TOOL, row.id, body.tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.TOOL, row.id, body.tag_ids)
         await self.db.refresh(row)
         cat_name = await self._category_name(row.category_id)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.TOOL, {row.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.TOOL, {row.id})
         return self._to_out(row, cat_name, tags_map.get(row.id, []))
 
     async def update_tool(self, tool_id: UUID, body: ToolUpdate) -> ToolOut:
@@ -158,7 +163,7 @@ class ToolsService(BaseService):
         if "parameters" in data and data["parameters"] is not None:
             data["parameters"] = normalize_parameters(data["parameters"])
         if data.get("category_id"):
-            await CategoryService(self.db, self.ctx).validate_category_for_domain(data["category_id"], CategoryDomain.TOOL)
+            await validate_category_for_domain(self.db, data["category_id"], CategoryDomain.TOOL)
         if "config" in data and data["config"] is not None:
             if row.tool_type == ToolType.SCRIPT or data.get("tool_type") == ToolType.SCRIPT:
                 if not get_settings().mcp_runner_enabled:
@@ -172,16 +177,16 @@ class ToolsService(BaseService):
             setattr(row, k, v)
         await self.db.flush()
         if tag_ids is not None:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.TOOL, row.id, tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.TOOL, row.id, tag_ids)
         await self.db.refresh(row)
         cat_name = await self._category_name(row.category_id)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.TOOL, {row.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.TOOL, {row.id})
         return self._to_out(row, cat_name, tags_map.get(row.id, []))
 
     async def delete_tool(self, tool_id: UUID) -> None:
         """软删工具并清理其标签关联。"""
         row = await self._get_or_raise(tool_id)
-        await TagService(self.db, self.ctx).clear_entity_tags(TagEntityType.TOOL, row.id)
+        await clear_entity_tags(self.db, self.ctx, TagEntityType.TOOL, row.id)
         await mark_deleted(self.db, row)
 
     async def invoke(self, name: str, body: ToolInvokeRequest) -> ToolInvokeResult:
@@ -291,7 +296,7 @@ class ToolsService(BaseService):
             )
             if category_id:
                 filters.append(Tool.category_id == category_id)
-            tag_subq = TagService(self.db, self.ctx).entity_id_filter(TagEntityType.TOOL, tag_ids or [])
+            tag_subq = entity_id_filter(self.ctx, TagEntityType.TOOL, tag_ids or [])
             if tag_subq is not None:
                 filters.append(Tool.id.in_(tag_subq))
             custom = (await self.db.execute(select(Tool).where(*filters, Tool.is_active.is_(True)).order_by(Tool.slug))).scalars().all()
@@ -342,7 +347,7 @@ class ToolsService(BaseService):
             raise ConflictError(f"工具编号「{slug}」已存在")
 
     async def _category_names(self, ids: set[UUID]) -> dict[UUID, str]:
-        return await CategoryService(self.db, self.ctx).get_category_name_map(CategoryDomain.TOOL, ids)
+        return await get_category_name_map(self.db, CategoryDomain.TOOL, ids)
 
     async def _category_name(self, category_id: UUID | None) -> str | None:
         if not category_id:

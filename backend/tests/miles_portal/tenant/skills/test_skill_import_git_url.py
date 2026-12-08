@@ -32,8 +32,8 @@ from miles_portal.tenant.skills.services.import_service import SkillImportServic
 @pytest.fixture
 def service(monkeypatch):
     """构造服务并绕开分类校验（本测试只关心 URL 判据）。"""
+    monkeypatch.setattr(import_service, "validate_category_for_domain", AsyncMock(return_value=None))
     svc = SkillImportService(db=None, ctx=None)
-    svc._cat = SimpleNamespace(validate_category_for_domain=AsyncMock(return_value=None))
     monkeypatch.setattr(
         import_service,
         "subprocess",

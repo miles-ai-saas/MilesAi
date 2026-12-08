@@ -2,11 +2,14 @@
 
 from uuid import UUID
 
-from fastapi import Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.schema import PageParams, PageResult
+
+# 写入助手已下沉 ``miles_core.audit``：它是横切关注点（auth/system/a2a 都要留痕），
+# 而非审计域的读侧逻辑。此处 re-export 保持既有 import 路径可用。
+from miles_core.audit import write_auth_login_audit, write_tenant_audit_log  # noqa: F401
 from miles_core.models.platform.user import User
 from miles_core.tenant import TenantContext
 from miles_portal.tenant.audit_log.meta import audit_meta_dict
@@ -14,55 +17,7 @@ from miles_portal.tenant.audit_log.repositories.audit_log import TenantAuditLogR
 from miles_portal.tenant.audit_log.schemas.audit_log import TenantAuditLogOut
 from miles_portal.tenant.audit_log.schemas.meta import AuditMetaOut
 
-
-async def write_tenant_audit_log(
-    db: AsyncSession,
-    ctx: TenantContext,
-    *,
-    action: str,
-    resource_type: str | None = None,
-    resource_id: str | None = None,
-    request: Request | None = None,
-    detail: dict | None = None,
-    user_id: UUID | None = None,
-) -> None:
-    """业务变更成功后异步写入；不 commit（由调用方会话收尾）。"""
-    ip = None
-    ua = None
-    if request:
-        ip = request.client.host if request.client else None
-        ua = request.headers.get("user-agent")
-    await TenantAuditLogRepository(db).create(
-        tenant_id=ctx.tenant_id,
-        user_id=user_id or ctx.user_id,
-        action=action,
-        resource_type=resource_type,
-        resource_id=resource_id,
-        ip_address=ip,
-        user_agent=ua,
-        detail=detail or {},
-    )
-
-
-async def write_auth_login_audit(
-    db: AsyncSession,
-    *,
-    tenant_id: UUID,
-    user_id: UUID,
-    ip: str | None = None,
-    user_agent: str | None = None,
-) -> None:
-    """登录成功后写入审计（无 TenantContext）。"""
-    await TenantAuditLogRepository(db).create(
-        tenant_id=tenant_id,
-        user_id=user_id,
-        action="auth.login",
-        resource_type="user",
-        resource_id=str(user_id),
-        ip_address=ip,
-        user_agent=(user_agent or "")[:512] or None,
-        detail={},
-    )
+__all__ = ["TenantAuditLogService", "write_auth_login_audit", "write_tenant_audit_log"]
 
 
 class TenantAuditLogService:

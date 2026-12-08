@@ -6,12 +6,12 @@ from uuid import uuid4
 
 import pytest
 
+from miles_common.schemas.tag import TagRefOut
 from miles_core.models.flow import Flow, FlowStatus
 from miles_core.models.meta.tag import TagEntityType
 from miles_core.tenant import TenantContext
 from miles_portal.tenant.flows.schemas.flow import FlowCreate, FlowUpdate
 from miles_portal.tenant.flows.services.flow import FlowService
-from miles_portal.tenant.tags.schemas.tag import TagRefOut
 
 
 @pytest.mark.asyncio
@@ -44,11 +44,11 @@ async def test_create_flow_with_tags(monkeypatch):
     replace = AsyncMock()
     get_refs = AsyncMock(return_value={flow_id: [TagRefOut(id=tag_id, name="客服", slug="kefu")]})
     monkeypatch.setattr(
-        "miles_portal.tenant.flows.services.flow.crud.TagService.replace_entity_tags",
+        "miles_portal.tenant.flows.services.flow.crud.replace_entity_tags",
         replace,
     )
     monkeypatch.setattr(
-        "miles_portal.tenant.flows.services.flow.crud.TagService.get_refs_map",
+        "miles_portal.tenant.flows.services.flow.crud.get_refs_map",
         get_refs,
     )
     monkeypatch.setattr(
@@ -58,7 +58,7 @@ async def test_create_flow_with_tags(monkeypatch):
 
     out = await svc.create_flow(FlowCreate(name="RAG", description="desc", tag_ids=[tag_id], graph_json={"nodes": [], "edges": []}))
 
-    replace.assert_awaited_once_with(TagEntityType.FLOW, flow_id, [tag_id])
+    replace.assert_awaited_once_with(db, ctx, TagEntityType.FLOW, flow_id, [tag_id])
     assert out.tags[0].slug == "kefu"
 
 
@@ -91,14 +91,14 @@ async def test_update_flow_replaces_tags(monkeypatch):
     replace = AsyncMock()
     get_refs = AsyncMock(return_value={flow_id: []})
     monkeypatch.setattr(
-        "miles_portal.tenant.flows.services.flow.crud.TagService.replace_entity_tags",
+        "miles_portal.tenant.flows.services.flow.crud.replace_entity_tags",
         replace,
     )
     monkeypatch.setattr(
-        "miles_portal.tenant.flows.services.flow.crud.TagService.get_refs_map",
+        "miles_portal.tenant.flows.services.flow.crud.get_refs_map",
         get_refs,
     )
 
     await svc.update_flow(flow_id, FlowUpdate(tag_ids=[tag_id]))
 
-    replace.assert_awaited_once_with(TagEntityType.FLOW, flow_id, [tag_id])
+    replace.assert_awaited_once_with(db, ctx, TagEntityType.FLOW, flow_id, [tag_id])

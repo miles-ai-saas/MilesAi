@@ -34,11 +34,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import BadRequestError
+from miles_core.category_dict import validate_category_for_domain
 from miles_core.models.meta.category import CategoryDomain
 from miles_core.soft_delete import not_deleted
 from miles_core.tenant import TenantContext
 from miles_core.url_security import validate_outbound_url
-from miles_portal.tenant.categories.services.category import CategoryService
 from miles_portal.tenant.skills.models import SkillPackage
 from miles_portal.tenant.skills.schemas.skill import SkillImportResult
 from miles_portal.tenant.skills.skill_layout import build_layout_index, merge_layout_into_config
@@ -86,7 +86,6 @@ class SkillImportService:
     def __init__(self, db: AsyncSession, ctx: TenantContext) -> None:
         self.db = db
         self.ctx = ctx
-        self._cat = CategoryService(db, ctx)
 
     async def import_local(
         self,
@@ -96,7 +95,7 @@ class SkillImportService:
         overwrite_existing: bool,
     ) -> SkillImportResult:
         """扫描服务端 local_path（见 storage.resolve_import_path）。"""
-        await self._cat.validate_category_for_domain(category_id, CategoryDomain.SKILL)
+        await validate_category_for_domain(self.db, category_id, CategoryDomain.SKILL)
         root = resolve_import_path(local_path)
         if not root.is_dir():
             raise BadRequestError(f"路径不存在或不可读: {local_path}")
@@ -116,7 +115,7 @@ class SkillImportService:
         overwrite_existing: bool,
     ) -> SkillImportResult:
         """解压到临时目录，要求存在 extracted/skills/ 再 discover。"""
-        await self._cat.validate_category_for_domain(category_id, CategoryDomain.SKILL)
+        await validate_category_for_domain(self.db, category_id, CategoryDomain.SKILL)
         if len(file_bytes) > _MAX_ZIP_BYTES:
             raise BadRequestError("压缩包不能超过 100MB")
         if not filename.lower().endswith(".zip"):
@@ -159,7 +158,7 @@ class SkillImportService:
         ``git clone`` 会真正发起出站连接并识别这些 scheme。注意该函数不解析域名 DNS，
         故「域名解析到内网」不在拦截范围内（与 HTTP 工具同一限制）。
         """
-        await self._cat.validate_category_for_domain(category_id, CategoryDomain.SKILL)
+        await validate_category_for_domain(self.db, category_id, CategoryDomain.SKILL)
         url = repo_url.strip()
         if not url:
             raise BadRequestError("仓库地址不能为空")

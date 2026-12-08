@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from miles_portal.tenant.tags.schemas.tag import TagRefOut
+from miles_common.schemas.tag import TagRefOut
 
 
 # 创建提示词模板的入参。

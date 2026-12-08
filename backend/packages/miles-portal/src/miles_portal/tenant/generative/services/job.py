@@ -13,6 +13,7 @@ from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.config import get_settings
 from miles_core.jobs.celery_app import dispatch_task, revoke_task
+from miles_core.jobs.task_record import create_task_record
 from miles_core.jobs.tasks import RUN_GENERATIVE_IMAGE_JOB, RUN_GENERATIVE_VIDEO_JOB
 from miles_core.logging import get_logger
 from miles_core.models.model.generative_job import GenerativeJob, GenerativeJobStatus
@@ -32,7 +33,6 @@ from miles_portal.tenant.generative.schemas.job import (
 )
 from miles_portal.tenant.generative.services.job_execution import get_generative_job_for_tenant
 from miles_portal.tenant.generative.services.job_watch import watch_generative_job
-from miles_portal.tenant.tasks.services.task import TaskService
 
 logger = get_logger(__name__)
 
@@ -156,7 +156,9 @@ class GenerativeJobService(BaseService):
         await self.db.commit()
         task = await dispatch_task(celery_task_name, args=[str(job.id)])
         job.celery_task_id = task.id
-        await TaskService(self.db, self.ctx).create_record(
+        await create_task_record(
+            self.db,
+            self.ctx,
             celery_task_id=task.id,
             task_name=task_name,
             resource_type="generative_job",

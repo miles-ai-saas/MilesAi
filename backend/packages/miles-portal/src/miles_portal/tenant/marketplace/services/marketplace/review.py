@@ -24,11 +24,13 @@ class MarketplaceReviewMixin:
         await require_tenant_review_allowed(self.db, self.ctx)
 
         from miles_core.models.meta.tag import TagEntityType
-        from miles_portal.tenant.tags.services.tag import TagService
+        from miles_core.tag_bindings import (
+            entity_id_filter,
+        )
 
         filters = [MarketplaceApp.status == MarketplaceAppStatus.PENDING_REVIEW]
         stmt = select(MarketplaceApp).where(*filters).options(selectinload(MarketplaceApp.category)).order_by(MarketplaceApp.submitted_at.asc().nulls_last())
-        tag_filter = TagService(self.db, self.ctx).entity_id_filter(TagEntityType.MARKETPLACE_APP, tag_ids or [])
+        tag_filter = entity_id_filter(self.ctx, TagEntityType.MARKETPLACE_APP, tag_ids or [])
         if tag_filter is not None:
             stmt = stmt.where(MarketplaceApp.id.in_(tag_filter))
             filters.append(MarketplaceApp.id.in_(tag_filter))

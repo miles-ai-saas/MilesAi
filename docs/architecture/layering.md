@@ -119,14 +119,31 @@ L0 → L1 → L2 → L3 → L4
 | 域目录必须是真包（缺 `__init__.py` 会让 import-linter 静默失覆盖） | 同上 |
 | 有 `views/` 就必须被 `tenant/router.py` 装配（否则端点是死代码） | 同上 |
 | 每个域至少一处镜像测试 | 同上 |
-| 域间 72 条边与 7 节点环冻结，新增边须显式评审 | `test_tenant_domain_coupling.py` |
+| 域间 56 条边与 7 节点环冻结，新增边须显式评审 | `test_tenant_domain_coupling.py` |
 | `views` 不得直连 `repositories`（L0 只经 L1） | 同上 |
 
-基线从 81 收窄到 72：消掉的 9 条全是**假耦合**（改动前无一条对应真实调用）——5 条是 ORM
-经租户域 re-export 壳绕行、1 条只为拿 `slugify`（本就在 `miles_common.slug`）、1 条只为
-复用 `TaskSummary` 这个纯 DTO（已下沉 `miles_common.schemas.task`）、2 条是为了「算租户
-存储用量」而被误放在 `kb` 的口径（已下沉 `miles_core.storage_quota`）。四类都只删 import
-不改行为，剩下的 72 条才真正表示「A 调了 B 的行为」。
+基线从 81 收窄到 56，分两轮，全部是**假耦合或横切关注点**（改动前无一条对应 B 域的业务规则）。
+
+第一轮 81 → 72，9 条纯删 import：5 条是 ORM 经租户域 re-export 壳绕行、1 条只为拿
+`slugify`（本就在 `miles_common.slug`）、1 条只为复用 `TaskSummary` 这个纯 DTO（已下沉
+`miles_common.schemas.task`）、2 条是为了「算租户存储用量」而被误放在 `kb` 的口径
+（已下沉 `miles_core.storage_quota`）。
+
+第二轮 72 → 56，16 条是**把横切能力从业务域搬到中立层**：
+
+- `{a2a, auth, system} → audit_log`（3 条）：审计写入是留痕，与审计查询页无关 →
+  `miles_core.audit`；审计域只留分页与筛选字典。
+- `{generative, kb, media_assets} → tasks`（3 条）：投递 Celery 后记一条 PENDING 是
+  dispatch 的配套动作 → `miles_core.jobs.task_record`；任务域只留列表/重试/取消/纠偏。
+- `{agents, prompts, skills, tools} → categories`（4 条）：分类是平台级字典，资源域只需
+  「校验归属」与「ID → 名称」→ `miles_core.category_dict`；分类域只留管理侧。
+- `{agents, flows, marketplace, prompts, skills, tools} → tags`（6 条）：六个资源域用的
+  全是关联表操作（替换/清空绑定、批量取标签、按标签过滤）→ `miles_core.tag_bindings`；
+  标签域只留标签库 CRUD。
+
+这 16 条改完调用形态变了但行为不变（写入仍不 commit、由调用方会话收尾）。剩下的 56 条
+才真正表示「A 调了 B 的业务行为」，其中 7 节点环需要插件化注册或共享服务编排才能拆，
+属独立设计决策。
 
 若将来真出现第二个消费面（需要「哪些域可以被消费者调用」的判据），再按
 `domain/` + 面级视图发布的方式拆分；届时先补上面三条守卫的反向断言，再分批搬迁，

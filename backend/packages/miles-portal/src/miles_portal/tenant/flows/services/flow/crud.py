@@ -9,10 +9,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_ai.flow_runtime.templates.registry import list_flow_templates
 from miles_common.exceptions import NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_common.schemas.tag import TagRefOut
 from miles_core.models.flow import Flow, FlowStatus
 from miles_core.models.meta.tag import TagEntityType
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted, mark_deleted
+from miles_core.tag_bindings import (
+    clear_entity_tags,
+    entity_id_filter,
+    get_refs_map,
+    replace_entity_tags,
+)
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
 from miles_portal.deletion.cascade import before_delete_flow
 from miles_portal.tenant.flows.meta import flow_meta_dict
@@ -20,8 +27,6 @@ from miles_portal.tenant.flows.repositories.flow import FlowRepository, FlowVers
 from miles_portal.tenant.flows.schemas.flow import FlowCreate, FlowOut, FlowUpdate
 from miles_portal.tenant.flows.schemas.meta import FlowMetaOut
 from miles_portal.tenant.flows.schemas.template import FlowTemplateOut, FlowTemplatesOut
-from miles_portal.tenant.tags.schemas.tag import TagRefOut
-from miles_portal.tenant.tags.services.tag import TagService
 
 
 class FlowCrudMixin(BaseService):
@@ -66,7 +71,7 @@ class FlowCrudMixin(BaseService):
     ) -> PageResult[FlowOut]:
         """分页列出流程，可按标签筛选，并批量补全标签引用。"""
         filters = tenant_filters(self.ctx, Flow.tenant_id)
-        tag_subq = TagService(self.db, self.ctx).entity_id_filter(TagEntityType.FLOW, tag_ids or [])
+        tag_subq = entity_id_filter(self.ctx, TagEntityType.FLOW, tag_ids or [])
         if tag_subq is not None:
             filters.append(Flow.id.in_(tag_subq))
         page = await self.repo.list_page(
@@ -75,7 +80,7 @@ class FlowCrudMixin(BaseService):
             filters=filters,
             order_by=Flow.created_at.desc(),
         )
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.FLOW, {f.id for f in page.items})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.FLOW, {f.id for f in page.items})
         return PageResult(
             items=[self._to_out(f, tags_map.get(f.id, [])) for f in page.items],
             total=page.total,
@@ -97,16 +102,16 @@ class FlowCrudMixin(BaseService):
         )
         await self.db.flush()
         if body.tag_ids:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.FLOW, flow.id, body.tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.FLOW, flow.id, body.tag_ids)
         await self._save_version(flow, body.graph_json, remark="初始版本")
         await self.db.refresh(flow)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.FLOW, {flow.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.FLOW, {flow.id})
         return self._to_out(flow, tags_map.get(flow.id, []))
 
     async def get_flow(self, flow_id: UUID) -> FlowOut:
         """返回流程详情并附标签。"""
         flow = await self._get_flow_or_raise(flow_id)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.FLOW, {flow.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.FLOW, {flow.id})
         return self._to_out(flow, tags_map.get(flow.id, []))
 
     async def update_flow(self, flow_id: UUID, body: FlowUpdate) -> FlowOut:
@@ -117,14 +122,14 @@ class FlowCrudMixin(BaseService):
         await self.repo.update_fields(flow, data)
         await self.db.flush()
         if tag_ids is not None:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.FLOW, flow.id, tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.FLOW, flow.id, tag_ids)
         await self.db.refresh(flow)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.FLOW, {flow.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.FLOW, {flow.id})
         return self._to_out(flow, tags_map.get(flow.id, []))
 
     async def delete_flow(self, flow_id: UUID) -> None:
         """软删除流程：先清标签与级联依赖，再打删除标记。"""
         flow = await self._get_flow_or_raise(flow_id)
-        await TagService(self.db, self.ctx).clear_entity_tags(TagEntityType.FLOW, flow.id)
+        await clear_entity_tags(self.db, self.ctx, TagEntityType.FLOW, flow.id)
         await before_delete_flow(self.db, flow.id)
         await mark_deleted(self.db, flow)

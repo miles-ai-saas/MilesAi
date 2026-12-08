@@ -6,8 +6,8 @@ from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 from miles_common.schemas.media import MediaRefIn
+from miles_common.schemas.tag import TagRefOut
 from miles_portal.tenant.flows.schemas.enums import FlowStatus
-from miles_portal.tenant.tags.schemas.tag import TagRefOut
 
 
 # 创建流程的入参，可携带初始画布。

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from miles_portal.tenant.tags.schemas.tag import TagRefOut
+from miles_common.schemas.tag import TagRefOut
 
 
 class SkillPackageCreate(BaseModel):

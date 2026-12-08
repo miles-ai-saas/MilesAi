@@ -13,12 +13,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_common.exceptions import NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_core.category_dict import get_category_name_map, validate_category_for_domain
 from miles_core.models.agent import Agent, AgentStatus, AgentSubAgentBinding, AgentType
 from miles_core.models.meta.category import CategoryDomain
 from miles_core.models.meta.tag import TagEntityType
 from miles_core.models.prompt.models import PromptTemplate
 from miles_core.service import BaseService
 from miles_core.soft_delete import append_not_deleted, is_marked_deleted, mark_deleted
+from miles_core.tag_bindings import (
+    clear_entity_tags,
+    entity_id_filter,
+    get_refs_map,
+    replace_entity_tags,
+)
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
 from miles_portal.deletion.cascade import before_delete_agent
 from miles_portal.tenant.a2a.services.host_bindings import (
@@ -42,8 +49,6 @@ from miles_portal.tenant.agents.services.sub_agents import (
     validate_agent_type_constraints,
     validate_and_sync_sub_agents,
 )
-from miles_portal.tenant.categories.services.category import CategoryService
-from miles_portal.tenant.tags.services.tag import TagService
 
 if TYPE_CHECKING:
     from miles_portal.tenant.agents.schemas.agent import AgentPackage
@@ -109,7 +114,7 @@ class AgentCrudMixin(BaseService):
             filters.append(AgentModel.agent_type == agent_type)
         if category_id is not None:
             filters.append(AgentModel.category_id == category_id)
-        tag_subq = TagService(self.db, self.ctx).entity_id_filter(TagEntityType.AGENT, tag_ids or [])
+        tag_subq = entity_id_filter(self.ctx, TagEntityType.AGENT, tag_ids or [])
         if tag_subq is not None:
             filters.append(AgentModel.id.in_(tag_subq))
         page = await self.repo.list_page(
@@ -123,9 +128,9 @@ class AgentCrudMixin(BaseService):
             ],
         )
         cat_ids = {a.category_id for a in page.items if a.category_id}
-        cat_names = await CategoryService(self.db, self.ctx).get_category_name_map(CategoryDomain.AGENT, cat_ids)
+        cat_names = await get_category_name_map(self.db, CategoryDomain.AGENT, cat_ids)
         entity_ids = {a.id for a in page.items}
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.AGENT, entity_ids)
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.AGENT, entity_ids)
         items = []
         for a in page.items:
             items.append(
@@ -148,7 +153,7 @@ class AgentCrudMixin(BaseService):
         from miles_portal.tenant.system.services.quota import assert_can_create_agent
 
         await assert_can_create_agent(self.db, self.ctx.tenant_id)
-        await CategoryService(self.db, self.ctx).validate_category_for_domain(body.category_id, CategoryDomain.AGENT)
+        await validate_category_for_domain(self.db, body.category_id, CategoryDomain.AGENT)
         validate_agent_type_constraints(
             agent_type=body.agent_type,
             kb_ids=body.kb_ids,
@@ -185,20 +190,21 @@ class AgentCrudMixin(BaseService):
             await validate_and_sync_agent_a2a_peer_refs(self.db, self.ctx, agent, a2a_raw)
         await self.db.flush()
         if body.tag_ids:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.AGENT, agent.id, body.tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.AGENT, agent.id, body.tag_ids)
         await self.db.refresh(agent, ["knowledge_bases", "sub_agent_bindings"])
         agent = await self.get_agent_or_raise(agent.id)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.AGENT, {agent.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.AGENT, {agent.id})
         return await agent_out(self, agent, tag_refs=tags_map.get(agent.id, []))
 
     async def get_agent(self, agent_id: UUID) -> AgentOut:
         """按 ID 返回智能体详情（含分类名与标签）。"""
         agent = await self.get_agent_or_raise(agent_id)
-        cat_names = await CategoryService(self.db, self.ctx).get_category_name_map(
+        cat_names = await get_category_name_map(
+            self.db,
             CategoryDomain.AGENT,
             {agent.category_id} if agent.category_id else set(),
         )
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.AGENT, {agent.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.AGENT, {agent.id})
         return await agent_out(self, agent, category_names=cat_names, tag_refs=tags_map.get(agent.id, []))
 
     async def update_agent(self, agent_id: UUID, body: AgentUpdate) -> AgentOut:
@@ -206,7 +212,7 @@ class AgentCrudMixin(BaseService):
         agent = await self.get_agent_or_raise(agent_id)
         data = body.model_dump(exclude_unset=True)
         if "category_id" in data:
-            await CategoryService(self.db, self.ctx).validate_category_for_domain(data.get("category_id"), CategoryDomain.AGENT)
+            await validate_category_for_domain(self.db, data.get("category_id"), CategoryDomain.AGENT)
         kb_ids = data.pop("kb_ids", None)
         tag_ids = data.pop("tag_ids", None)
         sub_raw = data.pop("sub_agents", None)
@@ -243,15 +249,15 @@ class AgentCrudMixin(BaseService):
                 await validate_and_sync_agent_a2a_peer_refs(self.db, self.ctx, agent, normalize_peer_refs(raw_list))
         await self.db.flush()
         if tag_ids is not None:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.AGENT, agent_id, tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.AGENT, agent_id, tag_ids)
         agent = await self.get_agent_or_raise(agent_id)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.AGENT, {agent_id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.AGENT, {agent_id})
         return await agent_out(self, agent, tag_refs=tags_map.get(agent_id, []))
 
     async def delete_agent(self, agent_id: UUID) -> None:
         """级联解绑后软删智能体。"""
         agent = await self.get_agent_or_raise(agent_id)
-        await TagService(self.db, self.ctx).clear_entity_tags(TagEntityType.AGENT, agent.id)
+        await clear_entity_tags(self.db, self.ctx, TagEntityType.AGENT, agent.id)
         await before_delete_agent(self.db, agent.id)
         await mark_deleted(self.db, agent)
 

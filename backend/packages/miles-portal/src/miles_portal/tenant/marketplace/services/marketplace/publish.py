@@ -10,6 +10,9 @@ from miles_core.models.agent import Agent
 from miles_core.models.flow import Flow
 from miles_core.models.kb import KnowledgeBase
 from miles_core.models.meta.tag import TagEntityType
+from miles_core.tag_bindings import (
+    replace_entity_tags,
+)
 from miles_portal.marketplace.review_config import get_marketplace_review_mode
 from miles_portal.tenant.marketplace.models import AppCategory, MarketplaceApp, MarketplaceAppStatus
 from miles_portal.tenant.marketplace.schemas.marketplace import (
@@ -19,7 +22,6 @@ from miles_portal.tenant.marketplace.schemas.marketplace import (
     MarketplaceAppUpdate,
 )
 from miles_portal.tenant.marketplace.util import load_flow_template_graph
-from miles_portal.tenant.tags.services.tag import TagService
 
 
 class MarketplacePublishMixin:
@@ -104,7 +106,7 @@ class MarketplacePublishMixin:
         self.db.add(app)
         await self.db.flush()
         if body.tag_ids:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.MARKETPLACE_APP, app.id, body.tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.MARKETPLACE_APP, app.id, body.tag_ids)
         await self.db.refresh(app, ["category"])
         return await self.app_out_with_tags(app)
 
@@ -129,7 +131,7 @@ class MarketplacePublishMixin:
             setattr(app, key, value)
         await self.db.flush()
         if tag_ids is not None:
-            await TagService(self.db, self.ctx).replace_entity_tags(TagEntityType.MARKETPLACE_APP, app.id, tag_ids)
+            await replace_entity_tags(self.db, self.ctx, TagEntityType.MARKETPLACE_APP, app.id, tag_ids)
         await self.db.refresh(app, ["category"])
         return await self.app_out_with_tags(app)
 

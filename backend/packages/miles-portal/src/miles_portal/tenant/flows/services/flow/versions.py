@@ -8,6 +8,9 @@ from uuid import UUID
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_core.models.flow import Flow, FlowStatus, FlowVersion
 from miles_core.models.meta.tag import TagEntityType
+from miles_core.tag_bindings import (
+    get_refs_map,
+)
 from miles_portal.tenant.flows.schemas.flow import (
     FlowOut,
     FlowRestoreVersion,
@@ -15,7 +18,6 @@ from miles_portal.tenant.flows.schemas.flow import (
     FlowVersionOut,
     FlowVersionSummaryOut,
 )
-from miles_portal.tenant.tags.services.tag import TagService
 
 
 class FlowVersionsMixin:
@@ -93,5 +95,5 @@ class FlowVersionsMixin:
         flow.status = FlowStatus.PUBLISHED
         await self.db.flush()
         await self.db.refresh(flow)
-        tags_map = await TagService(self.db, self.ctx).get_refs_map(TagEntityType.FLOW, {flow.id})
+        tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.FLOW, {flow.id})
         return self._to_out(flow, tags_map.get(flow.id, []))

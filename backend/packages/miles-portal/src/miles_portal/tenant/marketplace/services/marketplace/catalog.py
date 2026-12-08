@@ -7,8 +7,14 @@ from sqlalchemy.orm import selectinload
 
 from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
+from miles_common.schemas.tag import TagRefOut
 from miles_core.models.meta.tag import EntityTagBinding, TagEntityType, TenantTag
 from miles_core.soft_delete import not_deleted
+from miles_core.tag_bindings import (
+    entity_id_filter,
+    get_refs_map_for_tenant,
+    slugs_for_tag_ids,
+)
 from miles_portal.tenant.marketplace.models import (
     AppCategory,
     AppInstall,
@@ -23,8 +29,6 @@ from miles_portal.tenant.marketplace.schemas.marketplace import (
     MarketplaceAppDetail,
     MarketplaceAppOut,
 )
-from miles_portal.tenant.tags.schemas.tag import TagRefOut
-from miles_portal.tenant.tags.services.tag import TagService
 
 
 class MarketplaceCatalogMixin:
@@ -70,7 +74,6 @@ class MarketplaceCatalogMixin:
         """按发布方租户批量加载应用标签。"""
         if not apps:
             return {}
-        tag_svc = TagService(self.db, self.ctx)
         by_tenant: dict[UUID, set[UUID]] = {}
         for app in apps:
             tid = app.publisher_tenant_id
@@ -79,7 +82,7 @@ class MarketplaceCatalogMixin:
             by_tenant.setdefault(tid, set()).add(app.id)
         out: dict[UUID, list[TagRefOut]] = {}
         for tenant_id, entity_ids in by_tenant.items():
-            partial = await tag_svc.get_refs_map_for_tenant(TagEntityType.MARKETPLACE_APP, entity_ids, tenant_id)
+            partial = await get_refs_map_for_tenant(self.db, TagEntityType.MARKETPLACE_APP, entity_ids, tenant_id)
             out.update(partial)
         return out
 
@@ -156,7 +159,7 @@ class MarketplaceCatalogMixin:
         installed_ids = await self.installed_app_ids()
         tag_slugs: list[str] = []
         if tag_ids:
-            tag_slugs = await TagService(self.db, self.ctx).slugs_for_tag_ids(tag_ids)
+            tag_slugs = await slugs_for_tag_ids(self.db, self.ctx, tag_ids)
         stmt = (
             select(MarketplaceApp)
             .where(
@@ -229,7 +232,7 @@ class MarketplaceCatalogMixin:
         installed_ids = await self.installed_app_ids()
         filters = [MarketplaceApp.publisher_tenant_id == self.ctx.tenant_id]
         stmt = select(MarketplaceApp).where(*filters).options(selectinload(MarketplaceApp.category)).order_by(MarketplaceApp.updated_at.desc())
-        tag_filter = TagService(self.db, self.ctx).entity_id_filter(TagEntityType.MARKETPLACE_APP, tag_ids or [])
+        tag_filter = entity_id_filter(self.ctx, TagEntityType.MARKETPLACE_APP, tag_ids or [])
         if tag_filter is not None:
             stmt = stmt.where(MarketplaceApp.id.in_(tag_filter))
             filters.append(MarketplaceApp.id.in_(tag_filter))

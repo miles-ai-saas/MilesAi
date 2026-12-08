@@ -118,12 +118,14 @@ class KnowledgeBaseDocumentMixin:
         await self.db.flush()
 
         from miles_core.jobs.celery_app import dispatch_task
+        from miles_core.jobs.task_record import create_task_record
         from miles_core.jobs.tasks import INGEST_DOCUMENT
-        from miles_portal.tenant.tasks.services.task import TaskService
 
         task = await dispatch_task(INGEST_DOCUMENT, args=[str(doc.id)])
         doc.celery_task_id = task.id
-        await TaskService(self.db, self.ctx).create_record(
+        await create_task_record(
+            self.db,
+            self.ctx,
             celery_task_id=task.id,
             task_name="ingest_document",
             resource_type="document",
@@ -172,14 +174,16 @@ class KnowledgeBaseDocumentMixin:
             raise BadRequestError("文档文件不可用，请重新上传")
 
         from miles_core.jobs.celery_app import dispatch_task
+        from miles_core.jobs.task_record import create_task_record
         from miles_core.jobs.tasks import INGEST_DOCUMENT
-        from miles_portal.tenant.tasks.services.task import TaskService
 
         doc.status = DocumentStatus.PENDING
         doc.fail_reason = None
         task = await dispatch_task(INGEST_DOCUMENT, args=[str(doc.id)])
         doc.celery_task_id = task.id
-        await TaskService(self.db, self.ctx).create_record(
+        await create_task_record(
+            self.db,
+            self.ctx,
             celery_task_id=task.id,
             task_name="ingest_document",
             resource_type="document",
