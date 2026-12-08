@@ -162,8 +162,6 @@ def _build_decision_steps(
         )
 
     # 标记未命中但相关的分支（便于 UI 灰显理解）
-    if agent.agent_type != AgentType.A2A and primary != "a2a_host":
-        pass
     if not has_bindings and primary != "subagent_orchestration":
         for s in steps:
             if s.id == "subagent" and not s.active:
