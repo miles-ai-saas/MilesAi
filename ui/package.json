@@ -10,6 +10,7 @@
     "lint": "npm run lint --prefix workbench && npm run lint --prefix admin",
     "check:lines": "node scripts/check-src-line-limit.mjs",
     "check:boundaries": "node scripts/check-feature-boundaries.mjs",
-    "check:ui": "npm run check:lines && npm run check:boundaries"
+    "check:shells": "node scripts/check-page-shells.mjs",
+    "check:ui": "npm run check:lines && npm run check:boundaries && npm run check:shells"
   }
 }

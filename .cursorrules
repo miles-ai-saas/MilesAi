@@ -79,7 +79,9 @@ ui/workbench/features/<域>/
 - 页面与新代码：`import { ... } from "@/features/<域>"` 或 `@/features/<域>/components/...`
 - feature 内引用全局：`@/lib/api`、`@/hooks/use-paged-list` 等
 - **禁止** feature A 直接 import feature B 的内部文件（除对方 `index.ts` 显式导出）；跨域共用应下沉 `lib/` 或 `ui/shared`
-  - 已机器校验：`ui/scripts/check-feature-boundaries.mjs`（`make check-ui-boundaries`，CI `frontend-feature-boundaries`），跨域深 import / 相对路径逃逸 / 缺 barrel / `features → app` 反向依赖都会直接失败
+  - 已机器校验：`ui/scripts/check-feature-boundaries.mjs`（`make check-ui-boundaries`，CI `frontend-structure-guards`），跨域深 import / 相对路径逃逸 / 缺 barrel / `features → app` 反向依赖 / 两域各存一份同值词表都会直接失败
+- **页面保持薄壳**：`app/**` 不直连 `@/lib/api`、不编排状态（`useState` / `useEffect` / `useMemo` 等）；列表页只经 `@/features/<域>` barrel，详情页可引 `components/` 但不引 `hooks/`、`lib/`
+  - 已机器校验：`ui/scripts/check-page-shells.mjs`（`make check-ui-shells`，同一 CI job），`page.tsx` ≥ 60 行、`app/**` 其它薄片 ≥ 30 行直接失败
 
 ### 命名
 

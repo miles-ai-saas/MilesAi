@@ -90,11 +90,20 @@ def test_ci_references_only_existing_scripts() -> None:
     assert not dead, f"以下脚本被引用但文件不存在：{dead}"
 
 
-def test_both_frontend_gates_are_in_check_ui() -> None:
-    """两道前端门禁都必须在 ``make check-ui`` 的依赖里 —— 这是本地对齐 CI 的唯一入口。"""
+def test_every_frontend_gate_is_in_check_ui() -> None:
+    """每个前端门禁的 make target 都必须在 ``make check-ui`` 依赖里。
+
+    这是本地对齐 CI 的唯一入口 —— 少一个依赖，开发者就会以为跑过全套。
+
+    命名约定 ``check:<foo>`` → make target ``check-ui-<foo>``；从 npm script 反推而非
+    写死清单，新增门禁自动纳入。
+    """
     text = _MAKEFILE.read_text(encoding="utf-8")
     match = re.search(r"^check-ui:([^#\n]*)", text, re.MULTILINE)
     assert match is not None, "Makefile 里找不到 check-ui target"
     deps = set(match.group(1).split())
-    missing = sorted({"check-ui-lines", "check-ui-boundaries"} - deps)
-    assert not missing, f"make check-ui 缺少依赖：{missing}（本地会漏跑这两道门禁）"
+
+    expected = {f"check-ui-{name.split(':', 1)[1]}" for name in _gate_scripts()}
+    assert expected, "未能从 npm 门禁脚本推导出任何 make target，守卫会静默空转"
+    missing = sorted(expected - deps)
+    assert not missing, f"make check-ui 缺少依赖：{missing}（本地会漏跑这些门禁）"

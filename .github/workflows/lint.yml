@@ -107,13 +107,15 @@ jobs:
       - name: Source file line limit（≥500 禁止合入）
         run: node ui/scripts/check-src-line-limit.mjs
 
-  frontend-feature-boundaries:
+  frontend-structure-guards:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      # 同上：纯 Node 脚本。features 之间只许经 index.ts 交互，跨域深 import 直接失败。
+      # 同上：纯 Node 脚本，无第三方依赖。
       - name: Feature import boundaries（跨域必须经 barrel）
         run: node ui/scripts/check-feature-boundaries.mjs
+      - name: Page shells（app/ 不许直连数据层、编排状态、放业务组件）
+        run: node ui/scripts/check-page-shells.mjs

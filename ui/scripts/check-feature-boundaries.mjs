@@ -16,6 +16,9 @@
  * 3. barrel 必须存在：每个 feature 目录要有 `index.ts`，否则没人能「合法地」引用它。
  * 4. 目标域必须存在：`@/features/<拼错或已改名>` 直接失败。
  * 5. `features/` 不得反向 import `@/app/`：页面装配 feature，反过来就是分层倒置。
+ * 6. 跨域不得各存一份**完全同值**的枚举词表：两份定义 = 两个真相源，后端加一个枚举值时
+ *    只改一处，另一处就静默显示原始值（0 报错）。已实际发生过一次：admin 的
+ *    `features/billing` 与 `features/tenant` 各有一份账单状态中文标签。
  *
  * 用脚本而非 eslint 规则的原因与 check-src-line-limit.mjs 相同：脚本能跨工程、跨目录
  * 统一生效（eslint 只在各端 lint 覆盖的目录里有效），且零第三方依赖 —— 不依赖
@@ -97,13 +100,81 @@ function relativeFeature(specifier, fromFile, featuresRoot) {
   return { name, rest: tail.join("/") };
 }
 
+/** 判据 6：跨域重复词表的最小规模（少于这个数，同值更像巧合而非复制）。 */
+const DUPLICATE_MAP_MIN_ENTRIES = 4;
+
 /** barrel 本体：空路径或 `index` / `index.ts`。 */
 function isBarrel(rest) {
   return rest === "" || rest === "index" || rest === "index.ts";
 }
 
+/**
+ * 从源码里抠出「对象字面量常量」的键值对（只取纯字符串值）。
+ *
+ * 用花括号配对而非正则贪婪匹配：嵌套对象（如 `{ a: { b: 1 } }`）在贪婪正则下会把
+ * 边界吞错，而这里必须精确到单个常量。解析失败一律跳过 —— 宁可漏报，不可误报。
+ */
+function stringMapConsts(source) {
+  const maps = [];
+  const declRe = /(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::\s*[^=]+)?=\s*\{/g;
+  for (const decl of source.matchAll(declRe)) {
+    const start = decl.index + decl[0].length - 1; // 指向 `{`
+    let depth = 0;
+    let end = -1;
+    for (let index = start; index < source.length; index += 1) {
+      const char = source[index];
+      if (char === "{") depth += 1;
+      else if (char === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          end = index;
+          break;
+        }
+      }
+    }
+    if (end === -1) continue;
+    const body = source.slice(start + 1, end);
+    // 只接受「扁平的字符串映射」：出现二级花括号说明是嵌套结构，跳过。
+    if (body.includes("{")) continue;
+    const pairs = [...body.matchAll(/(?:^|\n)\s*["']?([\w.$-]+)["']?\s*:\s*"([^"]*)"/g)].map((pair) => `${pair[1]}=${pair[2]}`);
+    if (pairs.length >= DUPLICATE_MAP_MIN_ENTRIES) {
+      maps.push({ name: decl[1], pairs: [...pairs].sort() });
+    }
+  }
+  return maps;
+}
+
+/**
+ * 判据 6：同一工程内，两个不同 feature 定义了完全同值的词表 → 失败。
+ *
+ * 只判「同值」而非「同键」：同键不同值是正常的（两个不同的枚举恰好都叫 active）。
+ */
+function duplicateMaps(featuresRoot, project) {
+  const groups = new Map(); // 值集合 → [{feature, name}]
+  for (const feature of readdirSync(featuresRoot, { withFileTypes: true })) {
+    if (!feature.isDirectory()) continue;
+    for (const file of walk(join(featuresRoot, feature.name))) {
+      for (const map of stringMapConsts(readFileSync(file, "utf8"))) {
+        const key = map.pairs.join("|");
+        const list = groups.get(key) ?? [];
+        list.push({ feature: feature.name, name: map.name, file: relative(UI_ROOT, file) });
+        groups.set(key, list);
+      }
+    }
+  }
+
+  const duplicates = [];
+  for (const [, list] of groups) {
+    const features = new Set(list.map((item) => item.feature));
+    if (features.size < 2) continue;
+    duplicates.push({ project, entries: list, size: list[0] ? list[0].file : "" });
+  }
+  return duplicates;
+}
+
 function main() {
   const violations = [];
+  const duplicates = []; // 判据 6 命中
   const features = new Map(); // project -> Set<name>
   let filesScanned = 0;
 
@@ -133,6 +204,9 @@ function main() {
         });
       }
     }
+
+    // 判据 6：跨域重复词表。
+    duplicates.push(...duplicateMaps(featuresRoot, project));
 
     for (const file of walk(featuresRoot)) {
       filesScanned += 1;
@@ -183,9 +257,20 @@ function main() {
     violations.push({ file: "features/", line: 0, message: `只扫描到 ${filesScanned} 个源文件（预期 >= ${MIN_FILES}），扫描面疑似失效` });
   }
 
+  if (duplicates.length > 0) {
+    for (const group of duplicates) {
+      const detail = group.entries.map((item) => `      ${item.feature}/${item.name}  (${item.file})`).join("\n");
+      violations.push({
+        file: `${group.project}/features`,
+        line: 0,
+        message: `跨域重复词表（完全同值，${DUPLICATE_MAP_MIN_ENTRIES} 项以上）：\n${detail}\n    两份定义即两个真相源，枚举增减时只改一处会静默显示原始值；请下沉 lib/ 或 ui/shared 后由两侧复用`,
+      });
+    }
+  }
+
   if (violations.length === 0) {
     const summary = [...features].map(([project, names]) => `${project} ${names.size} 个域`).join("，");
-    console.log(`OK: 跨域 import 全部经 barrel（${summary}，共 ${filesScanned} 个源文件）`);
+    console.log(`OK: 跨域 import 全部经 barrel，无跨域重复词表（${summary}，共 ${filesScanned} 个源文件）`);
     return 0;
   }
 
