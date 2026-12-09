@@ -26,7 +26,7 @@ RECALL_MODES = frozenset({"all", "relevant"})
 
 
 def _user_memory_cfg(agent: Agent) -> dict:
-    raw = (agent.config or {}).get("user_memory")
+    raw = (agent.config or {}).get("user_memory") if isinstance(agent.config, dict) else None
     return raw if isinstance(raw, dict) else {}
 
 
@@ -91,8 +91,50 @@ def format_long_term_block(
     return "\n\n【关于该用户的长期记忆】\n" + "\n".join(lines)
 
 
+def _is_cjk(ch: str) -> bool:
+    cp = ord(ch)
+    return 0x3400 <= cp <= 0x4DBF or 0x4E00 <= cp <= 0x9FFF or 0xF900 <= cp <= 0xFAFF
+
+
 def _tokenize(text: str) -> set[str]:
-    return {t for t in "".join(ch if ch.isalnum() or ch.isspace() else " " for ch in text.lower()).split() if len(t) > 1}
+    """切词：拉丁词按字母数字切分，CJK 连续片段取二元组。
+
+    ``str.isalnum()`` 对汉字为真——原先按空白切分会把整句中文当成**一个** token，
+    于是任何中文查询与记忆内容的交集恒为空，``_keyword_score`` 全 0，
+    ``recall_mode=relevant`` 静默退化成「原序注入」。
+    """
+    tokens: set[str] = set()
+    latin: list[str] = []
+    cjk: list[str] = []
+
+    def flush_latin() -> None:
+        if latin:
+            word = "".join(latin)
+            if len(word) > 1:
+                tokens.add(word)
+            latin.clear()
+
+    def flush_cjk() -> None:
+        if len(cjk) == 1:
+            # 单字片段（如「猫」）保留单字，否则该查询没有任何 token
+            tokens.add(cjk[0])
+        for i in range(len(cjk) - 1):
+            tokens.add(cjk[i] + cjk[i + 1])
+        cjk.clear()
+
+    for ch in (text or "").lower():
+        if _is_cjk(ch):
+            flush_latin()
+            cjk.append(ch)
+        elif ch.isalnum():
+            flush_cjk()
+            latin.append(ch)
+        else:
+            flush_latin()
+            flush_cjk()
+    flush_latin()
+    flush_cjk()
+    return tokens
 
 
 def _keyword_score(query: str, content: str) -> float:
@@ -117,6 +159,21 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
     return dot / (na * nb)
 
 
+def _coerce_embedding(raw: object) -> list[float] | None:
+    """把 JSONB 里的向量安全转成 float 列表；任一元非数字即视为无效。
+
+    ``content_embedding`` 是 JSONB 列，历史数据或换模型后可能混入字符串 / null；
+    直接 ``float(x)`` 会在**每轮对话**的记忆召回路径上抛 ValueError → 500。
+    """
+    if not isinstance(raw, list) or not raw:
+        return None
+    try:
+        return [float(x) for x in raw]  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        # 静默可接受：脏向量即视为「无向量」，召回自动回退关键词打分。
+        return None
+
+
 def rank_memories_for_query(
     rows: list[AgentUserMemory],
     *,
@@ -128,9 +185,9 @@ def rank_memories_for_query(
         return list(rows)
     scored: list[tuple[float, AgentUserMemory]] = []
     for row in rows:
-        emb = row.content_embedding if isinstance(getattr(row, "content_embedding", None), list) else None
+        emb = _coerce_embedding(getattr(row, "content_embedding", None))
         if query_embedding and emb:
-            score = cosine_similarity(query_embedding, [float(x) for x in emb])
+            score = cosine_similarity(query_embedding, emb)
         else:
             score = _keyword_score(query, row.content or "")
         scored.append((score, row))

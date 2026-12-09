@@ -9,11 +9,13 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 import httpx
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from miles_core.config import get_settings
 from miles_core.logging import get_logger
 from miles_core.models.platform.system import SystemConfig
+from miles_core.url_security import validate_outbound_url
 from miles_portal.tenant.monitor.schemas.monitor import AlertConfig
 from miles_portal.tenant.monitor.services.monitor.constants import alert_config_key
 
@@ -26,10 +28,22 @@ class MonitorAlertsMixin:
         row = await self.db.scalar(select(SystemConfig).where(SystemConfig.key == alert_config_key(self.ctx.tenant_id)))
         if not row or not row.value:
             return AlertConfig()
-        return AlertConfig.model_validate(row.value)
+        try:
+            return AlertConfig.model_validate(row.value)
+        except ValidationError:
+            # 配置行可能残留旧版本字段或非 dict 值；告警配置损坏不该让监控页 500
+            logger.warning(
+                "告警配置解析失败，回退默认值 tenant_id=%s",
+                self.ctx.tenant_id,
+                exc_info=True,
+            )
+            return AlertConfig()
 
     async def save_alert_config(self, body: AlertConfig) -> AlertConfig:
         """写入或更新当前租户的 monitor.alert 配置。"""
+        if body.webhook_url:
+            # 出站地址统一判据：阻断 file:// 等 scheme 与（非自托管时的）内网地址
+            validate_outbound_url(body.webhook_url)
         key = alert_config_key(self.ctx.tenant_id)
         row = await self.db.scalar(select(SystemConfig).where(SystemConfig.key == key))
         if row:
@@ -92,6 +106,7 @@ class MonitorAlertsMixin:
                 "timestamp": datetime.now(UTC).isoformat(),
             }
             try:
+                validate_outbound_url(body.webhook_url)
                 async with httpx.AsyncClient(timeout=5.0) as client:
                     resp = await client.post(body.webhook_url, json=payload)
                 results["webhook"] = {"ok": resp.is_success, "status": resp.status_code}
@@ -116,6 +131,7 @@ class MonitorAlertsMixin:
         if not cfg.webhook_url:
             return
         try:
+            validate_outbound_url(cfg.webhook_url)
             async with httpx.AsyncClient(timeout=5.0) as client:
                 await client.post(cfg.webhook_url, json=payload)
         except Exception:
