@@ -250,11 +250,13 @@ class GenerativeJobService(BaseService):
         record_map = await self._celery_record_ids_for_jobs([job.id])
         return self._job_out(job, celery_task_record_id=record_map.get(job.id))
 
-    async def cancel_job(self, job_id: UUID) -> GenerativeJobOut:
-        """取消未结束任务：revoke Celery 任务并推送状态；已结束则拒绝。"""
-        job = await get_generative_job_for_tenant(self.db, self.ctx, job_id)
-        if job.status in _TERMINAL:
-            raise BadRequestError("任务已结束，无法取消")
+    async def _mark_cancelled(self, job: GenerativeJob) -> None:
+        """把任务置为已取消并旁路推送。
+
+        revoke、Celery 记录状态、SSE 推送、A2A webhook 四件事必须成套出现：单条取消与
+        批量取消原先各抄了一份，批量那份漏了推送与 webhook，于是批量取消后 SSE 订阅者
+        要等到 ``max_seconds`` 兜底终查才看到状态，A2A 对端则永远收不到终态。
+        """
         if job.celery_task_id:
             await revoke_task(job.celery_task_id, terminate=True)
             record = await self.db.scalar(
@@ -267,17 +269,25 @@ class GenerativeJobService(BaseService):
                 record.fail_reason = "用户取消"
         job.status = GenerativeJobStatus.CANCELLED
         job.progress_message = "已取消"
+        # 先落库再推送：订阅方收到消息会立刻 reload，未 flush 会读到旧状态。
         await self.db.flush()
         await publish_generative_job_update(
             job.tenant_id,
-            job_id,
+            job.id,
             status=job.status.value,
             message=job.progress_message,
         )
         # A2A webhook：取消是终态，需旁路推送一次（延迟导入，避免 a2a.server ↔ generative.job 循环）
         from miles_portal.tenant.a2a.services.push_notify import schedule_notify_job_push_configs
 
-        schedule_notify_job_push_configs(job.tenant_id, job_id)
+        schedule_notify_job_push_configs(job.tenant_id, job.id)
+
+    async def cancel_job(self, job_id: UUID) -> GenerativeJobOut:
+        """取消未结束任务：revoke Celery 任务并推送状态；已结束则拒绝。"""
+        job = await get_generative_job_for_tenant(self.db, self.ctx, job_id)
+        if job.status in _TERMINAL:
+            raise BadRequestError("任务已结束，无法取消")
+        await self._mark_cancelled(job)
         await self.db.refresh(job)
         record_map = await self._celery_record_ids_for_jobs([job.id])
         return self._job_out(job, celery_task_record_id=record_map.get(job.id))
@@ -295,22 +305,9 @@ class GenerativeJobService(BaseService):
             if job.status in _TERMINAL:
                 skipped.append(str(job_id))
                 continue
-            if job.celery_task_id:
-                await revoke_task(job.celery_task_id, terminate=True)
-                record = await self.db.scalar(
-                    select(CeleryTaskRecord).where(
-                        CeleryTaskRecord.celery_task_id == job.celery_task_id,
-                    )
-                )
-                if record and record.status not in (TaskStatus.SUCCESS, TaskStatus.CANCELLED):
-                    record.status = TaskStatus.CANCELLED
-                    record.fail_reason = "用户取消"
-            job.status = GenerativeJobStatus.CANCELLED
-            job.progress_message = "已取消"
+            await self._mark_cancelled(job)
             record_map = await self._celery_record_ids_for_jobs([job.id])
             cancelled.append(self._job_out(job, celery_task_record_id=record_map.get(job.id)))
-        if cancelled:
-            await self.db.flush()
         return GenerativeJobBatchCancelResult(cancelled=cancelled, skipped=skipped)
 
     async def retry_job(self, job_id: UUID) -> GenerativeJobOut:
