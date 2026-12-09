@@ -30,6 +30,26 @@ def _parse_optional_uuid(value: object) -> UUID | None:
         return None
 
 
+#: TTS 语速可视范围；越界夹取而非报错，避免 LLM 传 1.5/0.1 这类近似值时整轮对话失败。
+_SPEECH_RATE_RANGE = (0.5, 2.0)
+
+
+def _parse_speech_rate(value: object) -> float:
+    """解析 TTS 语速；非数字回退 1.0，越界夹取。
+
+    ``params`` 由 LLM 生成，直接 ``float()`` 遇到 ``"fast"``/``[1]`` 会抛
+    ValueError 冒成 500 —— 这是模型参数错误，不该是服务端错误。
+    """
+    if value is None or value == "":
+        return 1.0
+    try:
+        rate = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 1.0
+    low, high = _SPEECH_RATE_RANGE
+    return min(max(rate, low), high)
+
+
 async def _load_agent_model_context(
     db: AsyncSession,
     agent_id: UUID | None,
@@ -86,7 +106,7 @@ async def handle_generate_speech(
         model,
         text=text,
         voice=params.get("voice", "longxiaochun"),
-        speech_rate=float(params.get("speech_rate", 1.0)),
+        speech_rate=_parse_speech_rate(params.get("speech_rate")),
         agent_id=agent_id,
     )
 
@@ -266,6 +286,10 @@ async def handle_generate_image(
         allow_collage=allow_collage,
     )
     ids = [str(i) for i in result.attachment_ids]
+    if not ids:
+        # 引擎返回成功但一张图都没落盘（内容审核/上游空响应）：返回空
+        # attachment_id 会让前端拿到 null 却又上报成功
+        raise BadRequestError("图片生成未返回任何结果，请调整提示词后重试")
     mids = [str(i) for i in (result.media_asset_ids or [])]
     return {
         "kind": "image",

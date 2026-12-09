@@ -32,6 +32,17 @@ from miles_portal.tenant.monitor.schemas.monitor import (
 )
 
 
+def _range_start(days: int) -> datetime:
+    """趋势起点：``days`` 天前那一天的 UTC 零点。
+
+    直接写 ``now - timedelta(days=days - 1)`` 会保留当前时分秒——``days=1`` 时起点就是
+    「现在」，当天更早的数据全被排除（图表恒为空）；多天时最早那一天也只统计到当前
+    时刻，柱子比实际少一截。
+    """
+    today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    return today - timedelta(days=days - 1)
+
+
 class MonitorReportMixin(BaseService):
     async def get_meta(self) -> MonitorMetaOut:
         """返回枚举展示字典（无 DB 查询，文案来自 tenant/*/meta.py）。"""
@@ -146,7 +157,7 @@ class MonitorReportMixin(BaseService):
     async def trends(self, *, days: int = 7) -> MonitorTrends:
         """按日聚合 Celery 任务与合规拦截趋势（最多 30 天）。"""
         days = max(1, min(days, 30))
-        start = datetime.now(UTC) - timedelta(days=days - 1)
+        start = _range_start(days)
         task_f = append_not_deleted(
             tenant_filters(self.ctx, CeleryTaskRecord.tenant_id),
             CeleryTaskRecord,
@@ -197,7 +208,7 @@ class MonitorReportMixin(BaseService):
     async def model_usage(self, *, days: int = 7) -> ModelUsageReport:
         """按模型聚合 Token 用量（ModelUsageLog）。"""
         days = max(1, min(days, 30))
-        start = datetime.now(UTC) - timedelta(days=days - 1)
+        start = _range_start(days)
         filters = tenant_filters(self.ctx, ModelUsageLog.tenant_id)
         filters.append(ModelUsageLog.created_at >= start)
         rows = await self.db.execute(
