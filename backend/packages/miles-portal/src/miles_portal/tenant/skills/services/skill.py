@@ -255,15 +255,16 @@ class SkillService(BaseService):
             raise BadRequestError(str(exc)) from exc
         await self._refresh_layout(row)
 
-    async def _ensure_slug_free(self, slug: str, *, exclude_id: UUID | None = None) -> None:
-        """租户内 slug 唯一（含未软删记录）。"""
+    async def _ensure_slug_free(self, slug: str) -> None:
+        """租户内 slug 唯一（含未软删记录）。
+
+        只有创建路径会调这里：``SkillPackageUpdate`` 不含 slug，改名不会撞唯一约束。
+        """
         filters = [
             SkillPackage.tenant_id == self.ctx.tenant_id,
             SkillPackage.slug == slug,
             not_deleted(SkillPackage),
         ]
-        if exclude_id:
-            filters.append(SkillPackage.id != exclude_id)
         exists = await self.db.scalar(select(SkillPackage.id).where(*filters).limit(1))
         if exists:
             raise ConflictError(f"技能标识「{slug}」已存在")
