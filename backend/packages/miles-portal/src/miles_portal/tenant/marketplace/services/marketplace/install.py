@@ -23,7 +23,7 @@ from miles_portal.tenant.flows.schemas.flow import FlowCreate
 from miles_portal.tenant.flows.services.flow import FlowService
 from miles_portal.tenant.kb.schemas.kb import KnowledgeBaseCreate
 from miles_portal.tenant.kb.services.kb import KnowledgeBaseService
-from miles_portal.tenant.marketplace.util import load_flow_template_graph
+from miles_portal.tenant.marketplace.util import load_flow_template_graph, manifest_resources, spec_of
 
 
 class MarketplaceInstallMixin:
@@ -61,8 +61,7 @@ class MarketplaceInstallMixin:
         if existing:
             raise ConflictError("该应用已安装，可在「我的安装」中查看")
 
-        manifest = app.manifest or {}
-        resources = manifest.get("resources") or manifest
+        resources = manifest_resources(app.manifest)
         flow_id: UUID | None = None
         agent_id: UUID | None = None
         kb_id: UUID | None = None
@@ -71,7 +70,7 @@ class MarketplaceInstallMixin:
         flow_svc = FlowService(self.db, self.ctx)
         agent_svc = AgentService(self.db, self.ctx)
 
-        kb_spec = resources.get("knowledge_base")
+        kb_spec = spec_of(resources, "knowledge_base")
         if kb_spec:
             kb = await kb_svc.create_kb(
                 KnowledgeBaseCreate(
@@ -81,9 +80,11 @@ class MarketplaceInstallMixin:
             )
             kb_id = kb.id
 
-        flow_spec = resources.get("flow")
+        flow_spec = spec_of(resources, "flow")
         if flow_spec:
-            graph = flow_spec.get("graph_json") or load_flow_template_graph("rag")
+            raw_graph = flow_spec.get("graph_json")
+            # manifest 由发布方提供：graph_json 非 dict 时回落到模板，避免 FlowCreate 校验抛 500
+            graph = raw_graph if isinstance(raw_graph, dict) and raw_graph else load_flow_template_graph("rag")
             flow = await flow_svc.create_flow(
                 FlowCreate(
                     name=flow_spec.get("name", f"{app.name} 流程"),
@@ -95,7 +96,7 @@ class MarketplaceInstallMixin:
             if flow_spec.get("auto_publish", True):
                 await flow_svc.publish(flow_id)
 
-        agent_spec = resources.get("agent")
+        agent_spec = spec_of(resources, "agent")
         if agent_spec:
             bind_kb = agent_spec.get("bind_kb", True) and kb_id is not None
             bind_flow = agent_spec.get("bind_flow", True) and flow_id is not None
@@ -141,7 +142,11 @@ class MarketplaceInstallMixin:
         )
 
     async def trial_app(self, app_id: UUID) -> AppInstallResult:
-        """沙箱试用安装（24 小时有效期）。"""
+        """试用安装：与正式安装同一链路，已安装时直接返回现有记录。
+
+        注：当前实现不设过期时间（创建出来的是正式资源），因此「试用」等同
+        「安装」；保留独立入口是为了后续可挂沙箱策略。
+        """
         app = await self.get_app_or_raise(app_id)
         if app.status != MarketplaceAppStatus.PUBLISHED:
             raise BadRequestError("应用未发布，无法试用")

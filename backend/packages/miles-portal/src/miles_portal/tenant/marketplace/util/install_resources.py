@@ -13,7 +13,7 @@ from miles_portal.tenant.flows.schemas.flow import FlowSaveGraph, FlowUpdate
 from miles_portal.tenant.flows.services.flow import FlowService
 from miles_portal.tenant.kb.schemas.kb import KnowledgeBaseUpdate
 from miles_portal.tenant.kb.services.kb import KnowledgeBaseService
-from miles_portal.tenant.marketplace.util import load_flow_template_graph
+from miles_portal.tenant.marketplace.util import load_flow_template_graph, spec_of
 
 
 async def capture_install_resources(
@@ -71,7 +71,7 @@ async def apply_resources_to_install(
     flow_svc = FlowService(db, ctx)
     agent_svc = AgentService(db, ctx)
 
-    kb_spec = resources.get("knowledge_base")
+    kb_spec = spec_of(resources, "knowledge_base")
     if kb_spec and install.kb_id:
         await kb_svc.update_kb(
             install.kb_id,
@@ -81,9 +81,11 @@ async def apply_resources_to_install(
             ),
         )
 
-    flow_spec = resources.get("flow")
+    flow_spec = spec_of(resources, "flow")
     if flow_spec and install.flow_id:
-        graph = flow_spec.get("graph_json") or load_flow_template_graph("rag")
+        raw_graph = flow_spec.get("graph_json")
+        # manifest 由发布方上传：非 dict 的画布回落到模板，避免 FlowSaveGraph 校验抛 500
+        graph = raw_graph if isinstance(raw_graph, dict) and raw_graph else load_flow_template_graph("rag")
         await flow_svc.update_flow(
             install.flow_id,
             FlowUpdate(
@@ -96,7 +98,7 @@ async def apply_resources_to_install(
             FlowSaveGraph(graph_json=graph, remark=remark),
         )
 
-    agent_spec = resources.get("agent")
+    agent_spec = spec_of(resources, "agent")
     if agent_spec and install.agent_id:
         await agent_svc.update_agent(
             install.agent_id,

@@ -16,6 +16,7 @@ from miles_core.models.flow import Flow
 from miles_core.models.kb import KnowledgeBase
 from miles_core.models.marketplace.models import AppInstall, MarketplaceAppStatus
 from miles_portal.tenant.flows.services.flow import FlowService
+from miles_portal.tenant.marketplace.util import manifest_resources, spec_of
 from miles_portal.tenant.marketplace.util.install_resources import apply_resources_to_install
 from miles_portal.tenant.marketplace.util.upgrade_diff import (
     build_upgrade_preview,
@@ -53,11 +54,11 @@ class MarketplaceUpgradeMixin:
 
     async def _collect_upgrade_diffs(self, install: AppInstall, app) -> list:
         """逐资源 diff 已安装实体与市场 manifest 目标值。"""
-        resources_manifest = (app.manifest or {}).get("resources") or app.manifest or {}
+        resources_manifest = manifest_resources(app.manifest)
         diffs = []
         flow_svc = FlowService(self.db, self.ctx)
 
-        kb_spec = resources_manifest.get("knowledge_base")
+        kb_spec = spec_of(resources_manifest, "knowledge_base")
         if kb_spec and install.kb_id:
             kb = await self.db.get(KnowledgeBase, install.kb_id)
             diffs.append(
@@ -69,7 +70,7 @@ class MarketplaceUpgradeMixin:
                 )
             )
 
-        flow_spec = resources_manifest.get("flow")
+        flow_spec = spec_of(resources_manifest, "flow")
         if flow_spec and install.flow_id:
             flow = await self.db.get(Flow, install.flow_id)
             current_graph = None
@@ -86,7 +87,7 @@ class MarketplaceUpgradeMixin:
                 )
             )
 
-        agent_spec = resources_manifest.get("agent")
+        agent_spec = spec_of(resources_manifest, "agent")
         if agent_spec and install.agent_id:
             agent = await self.db.get(Agent, install.agent_id)
             diffs.append(
@@ -117,7 +118,7 @@ class MarketplaceUpgradeMixin:
 
     async def _apply_upgrade_resources(self, install: AppInstall, app) -> None:
         """将 manifest 字段写入已安装 KB/Flow/Agent，并更新 installed_version。"""
-        resources = (app.manifest or {}).get("resources") or app.manifest or {}
+        resources = manifest_resources(app.manifest)
         await apply_resources_to_install(
             self.db,
             self.ctx,
