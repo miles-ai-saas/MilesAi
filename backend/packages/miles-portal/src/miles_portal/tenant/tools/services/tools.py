@@ -99,11 +99,26 @@ class ToolsService(BaseService):
         tags_map = await get_refs_map(self.db, self.ctx, TagEntityType.TOOL, {row.id})
         return self._to_out(row, cat_name, tags_map.get(row.id, []))
 
+    @staticmethod
+    def _clamp_int(value, *, default: int, low: int, high: int, field: str) -> int:
+        """把 config 里的数值夹到合法区间；非整数（含字符串/浮点错值）当 400 处理。
+
+        直接 ``int(...)`` 遇到 ``"abc"`` 会抛 ValueError 冒成 500，而该字段来自
+        用户填写的 JSON 配置，属于可预期的入参错误。
+        """
+        if value is None or value == "":
+            value = default
+        try:
+            num = int(value)
+        except (TypeError, ValueError) as exc:
+            raise BadRequestError(f"config.{field} 须为整数") from exc
+        return min(max(num, low), high)
+
     def _normalize_script_config(self, config: dict | None) -> dict:
         cfg = dict(config or {})
         source = validate_script_source(str(cfg.get("source") or ""))
-        timeout = min(max(int(cfg.get("timeout_sec") or 30), 1), 120)
-        memory = min(max(int(cfg.get("max_memory_mb") or 512), 128), 2048)
+        timeout = self._clamp_int(cfg.get("timeout_sec"), default=30, low=1, high=120, field="timeout_sec")
+        memory = self._clamp_int(cfg.get("max_memory_mb"), default=512, low=128, high=2048, field="max_memory_mb")
         return {
             "language": "python",
             "source": source,
@@ -165,7 +180,8 @@ class ToolsService(BaseService):
         if data.get("category_id"):
             await validate_category_for_domain(self.db, data["category_id"], CategoryDomain.TOOL)
         if "config" in data and data["config"] is not None:
-            if row.tool_type == ToolType.SCRIPT or data.get("tool_type") == ToolType.SCRIPT:
+            # 工具类型创建后不可改（ToolUpdate 无该字段），故只看行上的真实类型。
+            if row.tool_type == ToolType.SCRIPT:
                 if not get_settings().mcp_runner_enabled:
                     raise BadRequestError("脚本工具需要启用 MCP Runner（MCP_RUNNER_ENABLED=true）")
                 data["config"] = self._normalize_script_config(data["config"])
