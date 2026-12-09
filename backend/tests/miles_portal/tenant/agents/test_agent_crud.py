@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pytest
 
-from miles_common.exceptions import ForbiddenError, NotFoundError
+from miles_common.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.models.agent import Agent, AgentStatus, AgentType
 from miles_core.tenant import TenantContext
@@ -69,7 +69,17 @@ def make_agent(**kw) -> Agent:
 
 @pytest.fixture
 def harness(monkeypatch):
-    """装配 mixin + repo 替身；模块级依赖统一打桩。"""
+    """装配 mixin + repo 替身；模块级依赖统一打桩（类型校验也打桩）。"""
+    return _build_harness(monkeypatch, stub_validate=True)
+
+
+@pytest.fixture
+def harness_real_validate(monkeypatch):
+    """保留真实的 ``validate_agent_type_constraints``，用于验证传参口径。"""
+    return _build_harness(monkeypatch, stub_validate=False)
+
+
+def _build_harness(monkeypatch, *, stub_validate: bool):
     db = AsyncMock()
     db.add = MagicMock()
     db.flush = AsyncMock()
@@ -116,7 +126,12 @@ def harness(monkeypatch):
     monkeypatch.setattr(mod, "validate_and_sync_host_peer_bindings", stubs.sync_host)
     monkeypatch.setattr(mod, "validate_and_sync_agent_a2a_peer_refs", stubs.sync_peer)
     monkeypatch.setattr(mod, "validate_category_for_domain", stubs.validate_category)
-    monkeypatch.setattr(mod, "validate_agent_type_constraints", stubs.validate_type)
+    if stub_validate:
+        monkeypatch.setattr(mod, "validate_agent_type_constraints", stubs.validate_type)
+    else:
+        # 包一层 spy 但真实执行，既能断言传参口径又保留校验行为
+        stubs.validate_type = MagicMock(side_effect=mod.validate_agent_type_constraints)
+        monkeypatch.setattr(mod, "validate_agent_type_constraints", stubs.validate_type)
     monkeypatch.setattr(mod, "build_skill_mcp_prompt_block", stubs.prompt_block)
     monkeypatch.setattr(mod, "list_sub_agent_bindings", stubs.list_bindings)
 
@@ -426,6 +441,110 @@ async def test_update_agent_replaces_tags_when_supplied(harness) -> None:
 
     harness.stubs.replace_entity_tags.assert_awaited_once()
     assert harness.stubs.replace_entity_tags.await_args.args[4] == [tag_id]
+
+
+# ── 类型切换：按生效值校验（custom → a2a） ─────────────────────
+
+
+def make_plain_agent(**kw) -> SimpleNamespace:
+    """类型切换用例只需字段可读，用普通对象避免 ORM 关系装配。"""
+    defaults = {
+        "id": uuid4(),
+        "tenant_id": TENANT,
+        "agent_type": AgentType.CUSTOM,
+        "config": {},
+        "published_flow_id": None,
+        "knowledge_bases": [],
+        "sub_agent_bindings": [],
+        "category_id": None,
+        "model_config_id": uuid4(),
+    }
+    return SimpleNamespace(**{**defaults, **kw})
+
+
+@pytest.mark.asyncio
+async def test_switch_to_a2a_rejected_when_kb_bindings_remain(harness_real_validate) -> None:
+    agent = make_plain_agent(knowledge_bases=[SimpleNamespace(id=uuid4())])
+    harness_real_validate.repo.get_detail = AsyncMock(return_value=agent)
+
+    with pytest.raises(BadRequestError, match="不支持绑定知识库"):
+        await harness_real_validate.svc.update_agent(agent.id, AgentUpdate(agent_type=AgentType.A2A))
+
+    harness_real_validate.repo.update_fields.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_switch_to_a2a_rejected_when_sub_agents_remain(harness_real_validate) -> None:
+    agent = make_plain_agent(sub_agent_bindings=[SimpleNamespace(child_agent_id=uuid4())])
+    harness_real_validate.repo.get_detail = AsyncMock(return_value=agent)
+
+    with pytest.raises(BadRequestError, match="不支持绑定平台内子智能体"):
+        await harness_real_validate.svc.update_agent(agent.id, AgentUpdate(agent_type=AgentType.A2A))
+
+
+@pytest.mark.asyncio
+async def test_switch_to_a2a_rejected_when_flow_remains(harness_real_validate) -> None:
+    agent = make_plain_agent(published_flow_id=uuid4())
+    harness_real_validate.repo.get_detail = AsyncMock(return_value=agent)
+
+    with pytest.raises(BadRequestError, match="不支持绑定可视化流程"):
+        await harness_real_validate.svc.update_agent(agent.id, AgentUpdate(agent_type=AgentType.A2A))
+
+
+@pytest.mark.asyncio
+async def test_switch_to_a2a_allowed_when_bindings_cleared_in_same_request(harness_real_validate) -> None:
+    agent = make_plain_agent(
+        knowledge_bases=[SimpleNamespace(id=uuid4())],
+        sub_agent_bindings=[SimpleNamespace(child_agent_id=uuid4())],
+        published_flow_id=uuid4(),
+    )
+    harness_real_validate.repo.get_detail = AsyncMock(return_value=agent)
+
+    await harness_real_validate.svc.update_agent(
+        agent.id,
+        AgentUpdate(agent_type=AgentType.A2A, kb_ids=[], sub_agents=[], published_flow_id=None),
+    )
+
+    harness_real_validate.repo.update_fields.assert_awaited_once()
+    assert harness_real_validate.repo.update_fields.await_args.args[1]["agent_type"] == AgentType.A2A
+
+
+@pytest.mark.asyncio
+async def test_unchanged_type_keeps_payload_only_validation(harness_real_validate) -> None:
+    # 已是 custom 且库里有 KB，但本次只改名：不应因未传 kb_ids 被拦（历史数据兼容）
+    agent = make_plain_agent(knowledge_bases=[SimpleNamespace(id=uuid4())])
+    harness_real_validate.repo.get_detail = AsyncMock(return_value=agent)
+
+    await harness_real_validate.svc.update_agent(agent.id, AgentUpdate(name="改名"))
+
+    kwargs = harness_real_validate.stubs.validate_type.call_args.kwargs
+    assert kwargs["kb_ids"] is None
+    assert kwargs["sub_agents"] is None
+
+
+@pytest.mark.asyncio
+async def test_switch_validation_uses_effective_values(harness_real_validate) -> None:
+    kb_id = uuid4()
+    agent = make_plain_agent(knowledge_bases=[SimpleNamespace(id=kb_id)])
+    harness_real_validate.repo.get_detail = AsyncMock(return_value=agent)
+
+    # 只改类型不传 kb_ids：校验必须看到库里的 KB，而不是 None
+    with pytest.raises(BadRequestError):
+        await harness_real_validate.svc.update_agent(agent.id, AgentUpdate(agent_type=AgentType.A2A))
+
+    kwargs = harness_real_validate.stubs.validate_type.call_args.kwargs
+    assert kwargs["kb_ids"] == [kb_id]
+    assert kwargs["agent_type"] == AgentType.A2A
+
+
+@pytest.mark.asyncio
+async def test_switch_accepts_string_agent_type(harness_real_validate) -> None:
+    agent = make_plain_agent()
+    harness_real_validate.repo.get_detail = AsyncMock(return_value=agent)
+
+    await harness_real_validate.svc.update_agent(agent.id, AgentUpdate(agent_type="a2a"))
+
+    assert harness_real_validate.stubs.validate_type.call_args.kwargs["agent_type"] == AgentType.A2A
 
 
 # ── 删除与打包 ─────────────────────────────────────────────────

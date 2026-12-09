@@ -159,11 +159,13 @@ async def validate_and_sync_sub_agents(
     bindings: list[tuple[UUID, str | None, int]],
 ) -> None:
     """全量替换子智能体绑定；禁止环与二层嵌套。"""
-    if parent.agent_type == AgentType.A2A:
-        raise BadRequestError("A2A 互联智能体不支持平台内子智能体绑定")
+    # 清空先于 A2A 校验：custom→a2a 改类型时用户需要同一请求里解绑子智能体，
+    # 此时传空列表应放行（只删不留），而不是被"不支持绑定"挡回去形成死路。
     if not bindings:
         await db.execute(delete(AgentSubAgentBinding).where(AgentSubAgentBinding.parent_agent_id == parent.id))
         return
+    if parent.agent_type == AgentType.A2A:
+        raise BadRequestError("A2A 互联智能体不支持平台内子智能体绑定")
 
     child_ids = [b[0] for b in bindings]
     if parent.id in child_ids:

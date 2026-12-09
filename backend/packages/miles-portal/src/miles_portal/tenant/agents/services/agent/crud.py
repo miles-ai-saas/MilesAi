@@ -220,11 +220,23 @@ class AgentCrudMixin(BaseService):
         next_type = data.get("agent_type", agent.agent_type)
         if isinstance(next_type, str):
             next_type = AgentType(next_type)
+        # 切换类型时按「生效值」校验：请求未带的字段会沿用库中已有绑定，
+        # 只看载荷就会放过 custom→a2a 后残留的 KB / 子智能体 / 已发布流程，
+        # 得到一个持有知识库的 A2A 宿主（对话走 a2a_host，这些绑定被静默忽略，
+        # 切回 custom 又"复活"）。类型不变时维持原口径，避免历史数据在无关更新上报错。
+        if next_type == agent.agent_type:
+            effective_kb_ids = kb_ids
+            effective_flow_id = data.get("published_flow_id")
+            effective_sub_agents = sub_raw
+        else:
+            effective_kb_ids = kb_ids if kb_ids is not None else [kb.id for kb in getattr(agent, "knowledge_bases", None) or []]
+            effective_flow_id = data.get("published_flow_id", agent.published_flow_id)
+            effective_sub_agents = sub_raw if sub_raw is not None else (getattr(agent, "sub_agent_bindings", None) or [])
         validate_agent_type_constraints(
             agent_type=next_type,
-            kb_ids=kb_ids,
-            published_flow_id=data.get("published_flow_id"),
-            sub_agents=sub_raw,
+            kb_ids=effective_kb_ids,
+            published_flow_id=effective_flow_id,
+            sub_agents=effective_sub_agents,
             a2a_peers=a2a_raw_in,
             model_config_id=data.get("model_config_id", agent.model_config_id),
         )

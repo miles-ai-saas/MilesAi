@@ -264,6 +264,18 @@ async def test_sync_with_empty_bindings_clears_all() -> None:
 
 
 @pytest.mark.asyncio
+async def test_sync_allows_clearing_for_a2a_parent() -> None:
+    # custom→a2a 改类型时需在同一请求里解绑，清空必须放行
+    parent = make_agent(agent_type=AgentType.A2A)
+    db = _db()
+
+    await validate_and_sync_sub_agents(db, make_ctx(), parent, [])
+
+    db.execute.assert_awaited_once()
+    assert "DELETE FROM agt_sub_agent_bindings" in str(db.execute.await_args.args[0])
+
+
+@pytest.mark.asyncio
 async def test_sync_rejects_self_reference() -> None:
     parent = make_agent()
 
