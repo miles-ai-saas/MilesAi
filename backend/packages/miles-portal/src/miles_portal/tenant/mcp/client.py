@@ -45,7 +45,7 @@ def _client_timeout(connection_config: dict | None, default: float) -> float:
     """读取 connection_config.timeout_sec，上限 120s。"""
     cfg = connection_config or {}
     raw = cfg.get("timeout_sec")
-    if isinstance(raw, (int, float)) and raw > 0:
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
         return min(float(raw), 120.0)
     return default
 

@@ -11,6 +11,7 @@ MCP 服务租户侧业务（L2）：CRUD、同步 tools_cache、试调用。
 """
 
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
@@ -56,6 +57,21 @@ class McpServiceManager(BaseService):
         """返回枚举展示字典（无 DB 查询，文案来自 tenant/*/meta.py）。"""
         return McpMetaOut.model_validate(mcp_meta_dict())
 
+    @staticmethod
+    def _parse_timeout(value: Any, *, default: int = 30) -> int:
+        """解析 STDIO ``timeout_sec``；非整数按 400 处理并夹取到 1..120。
+
+        该值来自用户填写的 connection_config，直接 ``int()`` 遇到 ``"abc"``
+        会抛 ValueError 冒成 500。
+        """
+        if value is None or value == "":
+            return default
+        try:
+            num = int(value)
+        except (TypeError, ValueError) as exc:
+            raise BadRequestError("STDIO timeout_sec 须为整数") from exc
+        return min(max(num, 1), 120)
+
     def _validate_stdio_cfg(self, cfg: dict) -> None:
         """创建/更新时提前校验 command 白名单与 npx 包白名单（与 Runner 一致）。"""
         settings = get_settings()
@@ -72,7 +88,7 @@ class McpServiceManager(BaseService):
         env_raw = cfg.get("env") or {}
         if env_raw and not isinstance(env_raw, dict):
             raise BadRequestError("STDIO env 须为对象")
-        timeout = int(cfg.get("timeout_sec") or 30)
+        timeout = self._parse_timeout(cfg.get("timeout_sec"))
         network_raw = str(cfg.get("network_mode") or "deny").lower()
         network_mode = NetworkMode.ALLOW if network_raw == "allow" else NetworkMode.DENY
         validate_run_spec(
@@ -83,7 +99,7 @@ class McpServiceManager(BaseService):
                 command=command,
                 args=args,
                 env={str(k): str(v) for k, v in dict(env_raw).items()},
-                max_runtime_sec=min(max(timeout, 1), 120),
+                max_runtime_sec=timeout,
                 network_mode=network_mode,
             ),
             command_whitelist=settings.mcp_runner_command_whitelist_set,
@@ -197,7 +213,10 @@ class McpServiceManager(BaseService):
             self._validate_stdio_cfg(dict(row.connection_config or {}))
             if not row.endpoint_url or row.endpoint_url.startswith("http"):
                 row.endpoint_url = f"stdio://{row.name}"
-        elif not row.endpoint_url:
+        elif not row.endpoint_url or row.endpoint_url.startswith("stdio://"):
+            # 从 STDIO 切回 HTTP/SSE 时 endpoint 仍是 stdio:// 占位符：它既不能联网，
+            # 也会让 fetch_mcp_tools 直接返回 []，用户只会看到"端点未返回工具列表"这种
+            # 与真实原因无关的报错。这里按"未填写端点"处理。
             raise BadRequestError("HTTP/SSE 需填写端点 URL")
 
         await self.db.flush()

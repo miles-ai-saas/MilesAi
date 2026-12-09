@@ -28,7 +28,13 @@ def build_run_spec(
         args = [a for a in args_raw.split("\n") if a.strip()]
     else:
         args = [str(a) for a in args_raw]
-    timeout = int(cfg.get("timeout_sec") or 30)
+    timeout_raw = cfg.get("timeout_sec")
+    timeout_raw = 30 if timeout_raw is None or timeout_raw == "" else timeout_raw
+    try:
+        timeout = int(timeout_raw)
+    except (TypeError, ValueError) as exc:
+        # 历史/手工写入的脏数据也应给出 400，而不是把 ValueError 冒成 500
+        raise BadRequestError("STDIO timeout_sec 须为整数") from exc
     network_raw = str(cfg.get("network_mode") or "deny").lower()
     network_mode = NetworkMode.ALLOW if network_raw == "allow" else NetworkMode.DENY
     return RunSpec(

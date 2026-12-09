@@ -103,7 +103,11 @@ class RunnerClient:
             detail = resp.text[:500] if resp.text else resp.status_code
             raise BadRequestError(f"MCP Runner 错误: {detail}")
 
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            # Runner 前置代理返回 HTML 错误页时，别把解码异常变成 500
+            raise BadRequestError("MCP Runner 响应不是有效 JSON") from exc
         if not isinstance(data, dict):
             raise BadRequestError("MCP Runner 响应格式无效")
         return data
