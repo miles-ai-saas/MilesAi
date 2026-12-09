@@ -68,22 +68,30 @@ async def validate_and_sync_host_peer_bindings(
     host: Agent,
     refs: list[tuple[UUID, str | None, list[str], int, bool]],
 ) -> None:
-    """全量替换宿主绑定；peer 须为 ACTIVE。"""
+    """全量替换宿主绑定；peer 须为本租户、未删且 ACTIVE。"""
     if host.agent_type != AgentType.A2A:
         raise BadRequestError("仅 A2A 互联宿主可绑定外部 Peer")
 
     if len(refs) < MIN_HOST_PEERS:
         raise BadRequestError(f"A2A 宿主至少绑定 {MIN_HOST_PEERS} 个已连通的外部 Agent")
+    if len(refs) > MAX_HOST_PEERS:
+        raise BadRequestError(f"A2A 宿主最多绑定 {MAX_HOST_PEERS} 个外部 Agent")
 
-    for peer_id, _role_hint, _keywords, _sort_order, _enabled in refs:
-        peer = await db.get(A2aPeer, peer_id)
-        if not peer or is_marked_deleted(peer) or peer.tenant_id != ctx.tenant_id:
+    peer_ids = [peer_id for peer_id, *_ in refs]
+    if len(set(peer_ids)) != len(peer_ids):
+        # 绑定表主键是 (parent_agent_id, peer_id)：重复项会在 flush 时撞主键变成 500。
+        raise BadRequestError("A2A 宿主不能重复绑定同一个外部 Agent")
+
+    # 先校验后落库：历史实现先 delete 再逐条 db.get，任一条不合法就留下中间态并多打 N 次查询。
+    peers = await _load_host_peers(db, ctx, peer_ids)
+    for peer_id in peer_ids:
+        peer = peers.get(peer_id)
+        if peer is None:
             raise NotFoundError("外部 A2A Agent 不存在")
         if peer.status != A2aPeerStatus.ACTIVE:
             raise BadRequestError(f"外部 Agent「{peer.name}」须先同步 Agent Card（状态已连通）")
 
     await db.execute(delete(A2aPeerBinding).where(A2aPeerBinding.parent_agent_id == host.id))
-
     for peer_id, role_hint, keywords, sort_order, enabled in refs:
         db.add(
             A2aPeerBinding(
@@ -101,9 +109,24 @@ async def validate_and_sync_host_peer_bindings(
     host.config = cfg
 
 
+async def _load_host_peers(
+    db: AsyncSession,
+    ctx: TenantContext,
+    peer_ids: list[UUID],
+) -> dict[UUID, A2aPeer]:
+    """一次查询取回本租户未删 peer（避免逐条 ``db.get`` 的 N+1）。"""
+    rows = (await db.execute(select(A2aPeer).where(A2aPeer.id.in_(peer_ids)))).scalars().all()
+    return {p.id: p for p in rows if p and not is_marked_deleted(p) and p.tenant_id == ctx.tenant_id}
+
+
 def normalize_host_peers(raw: list[dict] | None) -> list[tuple[UUID, str | None, list[str], int, bool]]:
-    """宿主绑定解析，上限 MAX_HOST_PEERS=8。"""
-    out = normalize_peer_refs(raw)
-    if len(out) > MAX_HOST_PEERS:
-        raise BadRequestError(f"A2A 宿主最多绑定 {MAX_HOST_PEERS} 个外部 Agent")
-    return out
+    """宿主绑定解析，上限 MAX_HOST_PEERS=8。
+
+    必须把宿主上限显式传给 ``normalize_peer_refs``：其默认值按 CUSTOM 智能体（4）校验，
+    否则宿主「最多 8 个」永远触发不到，用户加第 5 个时收到的是「引用最多 4 个」的误导文案。
+    """
+    return normalize_peer_refs(
+        raw,
+        max_refs=MAX_HOST_PEERS,
+        limit_message=f"A2A 宿主最多绑定 {MAX_HOST_PEERS} 个外部 Agent",
+    )

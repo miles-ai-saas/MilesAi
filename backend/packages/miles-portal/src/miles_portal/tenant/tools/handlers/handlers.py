@@ -5,6 +5,7 @@
 ``code_exec`` / ``web_search`` / ``generative`` 等子模块。
 """
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any
@@ -24,7 +25,7 @@ from miles_portal.tenant.kb.services.embeddings import build_kb_retrieval_bindin
 from miles_portal.tenant.skills.runtime import skill_read_reference, skill_run_script
 from miles_portal.tenant.tools.handlers.code_exec import DEFAULT_MAX_MEMORY_MB, DEFAULT_TIMEOUT_SEC, execute_code
 from miles_portal.tenant.tools.handlers.generative import handle_generate_image, handle_generate_speech, handle_generate_video
-from miles_portal.tenant.tools.handlers.web_search import search
+from miles_portal.tenant.tools.handlers.web_search import clamp_max_results, search
 from miles_portal.tenant.tools.primitives import safe_calculate
 
 BuiltinHandler = Callable[..., Awaitable[dict]]
@@ -161,12 +162,17 @@ async def handle_skill_read_reference(
 
 
 async def handle_web_search(params: dict, **_: Any) -> dict:
-    """DuckDuckGo 网页搜索；委托 ``web_search.search``。"""
+    """DuckDuckGo 网页搜索；委托 ``web_search.search``。
+
+    ``search`` 用同步 ``httpx``（上游超时 10s），直接 ``await`` 之外调用会阻塞事件循环，
+    故经 ``asyncio.to_thread`` 下线；``max_results`` 由 ``clamp_max_results`` 收口，
+    避免 ``int("abc")`` 抛 ``ValueError`` 变成 500。
+    """
     query = params.get("query") or params.get("q", "")
     if not query:
         raise BadRequestError("web_search 需要 query 参数")
-    max_results = int(params.get("max_results", 5))
-    return search(query, max_results=max_results)
+    max_results = clamp_max_results(params.get("max_results", 5))
+    return await asyncio.to_thread(search, str(query), max_results)
 
 
 async def handle_compliance_check_text(

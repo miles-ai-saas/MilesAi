@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from miles_common.exceptions import BadRequestError
 from miles_core.models.compliance.models import (
     COMPLIANCE_SCOPE_TENANT,
     ComplianceLibraryBinding,
@@ -25,10 +26,10 @@ from miles_core.soft_delete import not_deleted
 
 
 def merge_scan_words(pairs: list[tuple[str, SensitiveAction]]) -> list[tuple[str, SensitiveAction]]:
-    """同一词面多次出现时 BLOCK 覆盖 WARN。"""
+    """同一词面多次出现时 BLOCK 覆盖 WARN（词面统一 strip + lower，与扫描侧一致）。"""
     merged: dict[str, SensitiveAction] = {}
     for word, action in pairs:
-        w = word.strip().lower()
+        w = str(word or "").strip().lower()
         if not w:
             continue
         if w not in merged or action == SensitiveAction.BLOCK:
@@ -95,8 +96,14 @@ async def get_or_create_entry(
     tenant_id: UUID,
     word: str,
 ) -> SensitiveWordEntry:
-    """按租户 + 词面查找或新建 ``SensitiveWordEntry``（未绑定词库前仅占位）。"""
-    normalized = word.strip()
+    """按租户 + 词面查找或新建 ``SensitiveWordEntry``（未绑定词库前仅占位）。
+
+    空白词直接 400：``word`` 是 NOT NULL，但空白串能落库，之后扫描侧
+    ``if not w: continue`` 会静默跳过，留下一条「永远不生效」的脏词条。
+    """
+    normalized = str(word or "").strip()
+    if not normalized:
+        raise BadRequestError("敏感词不能为空")
     existing = (
         await db.execute(
             select(SensitiveWordEntry).where(
