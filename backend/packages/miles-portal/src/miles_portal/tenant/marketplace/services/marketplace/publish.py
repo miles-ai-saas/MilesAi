@@ -86,6 +86,15 @@ class MarketplacePublishMixin:
 
     async def create_app(self, body: MarketplaceAppCreate) -> MarketplaceAppOut:
         """创建市场应用（草稿）。"""
+        name = (body.name or "").strip()
+        if not name:
+            raise BadRequestError("应用名称不能为空")
+        if body.status in (
+            MarketplaceAppStatus.PUBLISHED,
+            MarketplaceAppStatus.PENDING_REVIEW,
+        ):
+            # 与 update_app 对齐：创建入口同样不允许直机上架，否则可绕过审核流程
+            raise BadRequestError("请使用「提交审核」上架，不可直接创建为上架或待审状态")
         category_id = None
         if body.category_slug:
             cat = await self.db.scalar(select(AppCategory).where(AppCategory.slug == body.category_slug))
@@ -94,7 +103,7 @@ class MarketplacePublishMixin:
         app = MarketplaceApp(
             publisher_tenant_id=self.ctx.tenant_id,
             category_id=category_id,
-            name=body.name,
+            name=name,
             description=body.description,
             icon=body.icon,
             version=body.version,
@@ -115,7 +124,9 @@ class MarketplacePublishMixin:
         app = await self.get_own_app_or_raise(app_id)
         if app.is_official:
             raise BadRequestError("官方应用不可编辑")
-        data = body.model_dump(exclude_unset=True)
+        # schema 约定「可选字段 None 表示不修改」：exclude_none 才能让 `{"version": null}`
+        # 这类写法既不误清空可空字段，也不会把非空列写成 NULL（flush 时 500）
+        data = body.model_dump(exclude_unset=True, exclude_none=True)
         new_status = data.get("status")
         if new_status in (
             MarketplaceAppStatus.PUBLISHED,
