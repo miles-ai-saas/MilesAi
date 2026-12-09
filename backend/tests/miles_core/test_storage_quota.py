@@ -101,9 +101,19 @@ async def test_apply_delta_recomputes_instead_of_accumulating():
 
 
 @pytest.mark.asyncio
-async def test_apply_delta_zero_means_noop():
-    """``delta=0`` 是删除路径的约定：由调用方另行触发重算，这里不写库。"""
-    db = _db(_tenant(1024))
-    await apply_storage_delta(db, uuid4(), 0)
-    db.get.assert_not_called()
-    db.flush.assert_not_called()
+async def test_apply_delta_zero_still_recomputes():
+    """``delta=0`` 是删除路径的传参（内容已删除），必须照样重算。
+
+    早先这里写的是「0 表示内容已删除，请重算」却在开头直接 return ——
+    而文档删除、附件删除传的正是 0，于是 ``storage_used_mb`` 永远停在删除前的值，
+    腾出的空间再也不会还回去。计量口径既然是全量重算，任何调用都要算。
+    """
+    tenant = _tenant(1024)
+    tenant.storage_used_mb = 999
+    db = _db(tenant)
+
+    with patch("miles_core.storage_quota.sum_storage_bytes", new_callable=AsyncMock, return_value=_MB):
+        await apply_storage_delta(db, tenant.id, 0)
+
+    assert tenant.storage_used_mb == 1
+    db.flush.assert_awaited_once()

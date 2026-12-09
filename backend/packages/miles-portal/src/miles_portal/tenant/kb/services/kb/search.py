@@ -32,6 +32,17 @@ from miles_portal.tenant.kb.services.search_log import write_kb_search_log
 from miles_portal.tenant.models.services.rerank_resolve import resolve_rerank_model_by_id
 
 
+def _as_uuid(value: object) -> UUID | None:
+    """把向量库 payload 里的 id 安全转成 UUID；缺失或格式非法返回 None。"""
+    if value is None or value == "":
+        return None
+    try:
+        return UUID(str(value))
+    except (ValueError, AttributeError):
+        # 静默可接受：payload 由外部向量库写入，非法 id 等同于「无此命中」。
+        return None
+
+
 class KnowledgeBaseSearchMixin:
     """工作台 KB 检索 API（与 Agent 共用 L2 召回逻辑）。"""
 
@@ -105,6 +116,8 @@ class KnowledgeBaseSearchMixin:
                 raise BadRequestError("query_document_id 须为已就绪（ready）的文档")
             if not is_image_file(doc.filename, doc.mime_type):
                 raise BadRequestError("视觉以图搜图仅支持图片文档")
+            if not doc.object_key or doc.object_key == "pending":
+                raise BadRequestError("文档对象尚未就绪")
             storage = await resolve_object_storage_async(doc.tenant_id, self.db)
             await self.db.commit()  # 释放连接：随后 S3 / CLIP embed
             data = await asyncio.to_thread(storage.storage.download_bytes, doc.object_key, bucket=doc.object_bucket)
@@ -167,13 +180,16 @@ class KnowledgeBaseSearchMixin:
             raw_hits = raw_hits[: body.top_k]
         hits: list[SearchHit] = []
         for h in raw_hits:
-            chunk_id = h.get("chunk_id")
-            if not chunk_id:
+            chunk_id = _as_uuid(h.get("chunk_id"))
+            document_id = _as_uuid(h.get("document_id"))
+            if chunk_id is None or document_id is None:
+                # 向量库 payload 由外部写入/历史版本产生，缺字段或非 UUID 都跳过，
+                # 不能让脏 payload 把整次检索打成 500。
                 continue
-            chunk = await self.chunk_repo.get_by_id(UUID(chunk_id))
+            chunk = await self.chunk_repo.get_by_id(chunk_id)
             if not chunk:
                 continue
-            doc = await self.doc_repo.get_by_id(UUID(h["document_id"]))
+            doc = await self.doc_repo.get_by_id(document_id)
             if not doc or is_marked_deleted(doc):
                 continue
             hits.append(

@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_common.exceptions import NotFoundError
+from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.models.kb import Document, KnowledgeBase
 from miles_core.models.kb.search_log import KbSearchLog
@@ -29,6 +29,17 @@ from miles_portal.tenant.models.services.embedding_resolve import (
     resolve_embedding_model_by_id,
 )
 from miles_portal.tenant.models.services.rerank_resolve import resolve_rerank_model_by_id
+
+#: ``kb_bases`` 中 NOT NULL 的列；更新时显式传 null 直接忽略（见 ``update_kb``）。
+_KB_NON_NULLABLE_FIELDS = (
+    "name",
+    "is_public",
+    "chunk_size",
+    "chunk_overlap",
+    "retrieval_mode",
+    "hybrid_alpha",
+    "rerank_candidate_k",
+)
 
 
 class KnowledgeBaseCoreMixin:
@@ -133,6 +144,9 @@ class KnowledgeBaseCoreMixin:
 
     async def create_kb(self, body: KnowledgeBaseCreate) -> KnowledgeBaseOut:
         """创建 KB：解析 embedding 维度，可选校验 rerank 模型。"""
+        name = (body.name or "").strip()
+        if not name:
+            raise BadRequestError("知识库名称不能为空")
         await assert_can_create_kb(self.db, self.ctx.tenant_id)
         model_id = body.embedding_model_config_id
         if not model_id:
@@ -148,7 +162,7 @@ class KnowledgeBaseCoreMixin:
             ensure_clip_model(visual_model)
         kb = await self.kb_repo.create(
             tenant_id=self.ctx.tenant_id,
-            name=body.name,
+            name=name,
             description=body.description,
             is_public=body.is_public,
             chunk_size=body.chunk_size,
@@ -171,11 +185,20 @@ class KnowledgeBaseCoreMixin:
         """部分更新 KB 字段（rerank 配置变更时校验模型存在）。"""
         kb = await self._get_kb_or_raise(kb_id)
         data = body.model_dump(exclude_unset=True)
+        # 这些列在库里是 NOT NULL：客户端显式传 null 时忽略，而不是把列写成 NULL
+        # （后者要到 flush 才炸成 500）。可空列（description / rerank / visual）
+        # 仍允许置空，用于「清空描述」「关闭 rerank」。
+        for key in _KB_NON_NULLABLE_FIELDS:
+            if key in data and data[key] is None:
+                data.pop(key)
+        if "name" in data:
+            name = str(data["name"] or "").strip()
+            if not name:
+                raise BadRequestError("知识库名称不能为空")
+            data["name"] = name
         rerank_id = data.get("rerank_model_config_id")
         if rerank_id:
             await resolve_rerank_model_by_id(self.db, rerank_id, self.ctx.tenant_id)
-        elif "rerank_model_config_id" in data and data["rerank_model_config_id"] is None:
-            data["rerank_model_config_id"] = None
         if "visual_embedding_model_config_id" in data:
             visual_id = data.get("visual_embedding_model_config_id")
             if visual_id:

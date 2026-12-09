@@ -77,12 +77,15 @@ async def assert_can_upload_bytes(db: AsyncSession, tenant_id: UUID, file_size: 
 
 
 async def apply_storage_delta(db: AsyncSession, tenant_id: UUID, delta_bytes: int) -> None:
-    """按字节增量触发租户 ``storage_used_mb`` 重算（与运营侧统计口径一致）。
+    """触发租户 ``storage_used_mb`` 重算（与运营侧统计口径一致）。
 
-    ``delta_bytes == 0`` 表示「内容已删除，请重算」。
+    计量口径是**全量重算**而非增量累加，所以 ``delta_bytes`` 只是调用方的
+    语义标记（上传传文件大小、删除传 0），不参与计算。
+
+    注意：早先这里写的是「``0`` 表示内容已删除，请重算」却在开头
+    ``if delta_bytes == 0: return`` —— 删除路径（文档 / 附件）传的正是 0，
+    于是用量永远停在删除前的值。删除后必须重算，才能把腾出的空间还回去。
     """
-    if delta_bytes == 0:
-        return
     tenant = await _load_tenant(db, tenant_id)
     used_bytes = await sum_storage_bytes(db, tenant_id)
     tenant.storage_used_mb = max(0, used_bytes // _BYTES_PER_MB)
