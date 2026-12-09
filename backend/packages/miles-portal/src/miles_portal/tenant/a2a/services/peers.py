@@ -38,9 +38,23 @@ from miles_portal.tenant.a2a.schemas.peer import (
 )
 
 
+def _safe_card_url(base_or_card_url: str) -> str:
+    """探测失败时回填 Card URL：输入本身非法也不能让「探测」再抛一次。
+
+    ``probe_url`` 的语义是「告诉我这个地址通不通」，用户填 ``"   "`` 或
+    ``"http://"`` 时应返回 ``ok=False``，而不是让规范化函数二次抛错变 400。
+    """
+    try:
+        return resolve_agent_card_url(base_or_card_url)
+    except BadRequestError:
+        # 静默可接受：探测结果里 message 已经带上了原始错误，这里只需一个可展示的 URL。
+        return (base_or_card_url or "").strip()
+
+
 def _peer_out(row: A2aPeer) -> A2aPeerOut:
     """ORM → API 出参。"""
-    card = row.agent_card_json or {}
+    # agent_card_json 是历史/外部写入的 JSONB：损坏成 list/str 时不能让列表页 500。
+    card = row.agent_card_json if isinstance(row.agent_card_json, dict) else {}
     return A2aPeerOut(
         id=row.id,
         tenant_id=row.tenant_id,
@@ -90,20 +104,23 @@ class A2aPeerService(BaseService):
 
     async def create_peer(self, body: A2aPeerCreate) -> A2aPeerOut:
         """创建 Peer 行（状态 PENDING，需 sync-card 后 ACTIVE）。"""
+        name = body.name.strip()
+        if not name:
+            raise BadRequestError("对端名称不能为空")
         card_url = resolve_agent_card_url(body.base_url)
         existing = await self.db.scalar(
             select(A2aPeer.id).where(
                 A2aPeer.tenant_id == self.ctx.tenant_id,
-                A2aPeer.name == body.name.strip(),
+                A2aPeer.name == name,
                 not_deleted(A2aPeer),
             )
         )
         if existing:
-            raise BadRequestError(f"已存在同名外部 Agent「{body.name}」")
+            raise BadRequestError(f"已存在同名外部 Agent「{name}」")
 
         row = A2aPeer(
             tenant_id=self.ctx.tenant_id,
-            name=body.name.strip(),
+            name=name,
             description=body.description,
             base_url=body.base_url.strip(),
             agent_card_url=card_url,
@@ -119,14 +136,39 @@ class A2aPeerService(BaseService):
         return _peer_out(await self._get_peer_or_raise(peer_id))
 
     async def update_peer(self, peer_id: UUID, body: A2aPeerUpdate) -> A2aPeerOut:
-        """更新名称/URL 等；base_url 变更时重算 agent_card_url。"""
+        """更新名称/URL 等；base_url 变更时重算 agent_card_url 并重置为待同步。"""
         row = await self._get_peer_or_raise(peer_id)
         data = body.model_dump(exclude_unset=True)
-        if data.get("name"):
-            data["name"] = data["name"].strip()
+
+        # 非空列显式传 null 时忽略：透传到 flush 会炸成 500。
+        for key in ("name", "auth_config", "status"):
+            if key in data and data[key] is None:
+                data.pop(key)
+
+        if "name" in data:
+            name = str(data["name"]).strip()
+            if not name:
+                raise BadRequestError("对端名称不能为空")
+            if name != row.name:
+                # 表上有 (tenant_id, name) 唯一索引：重名不拦会以 IntegrityError 变 500。
+                clash = await self.db.scalar(
+                    select(A2aPeer.id).where(
+                        A2aPeer.tenant_id == row.tenant_id,
+                        A2aPeer.name == name,
+                        A2aPeer.id != row.id,
+                        not_deleted(A2aPeer),
+                    )
+                )
+                if clash:
+                    raise BadRequestError(f"已存在同名外部 Agent「{name}」")
+            data["name"] = name
+
         if data.get("base_url"):
+            # 换了地址，缓存的 Card 与 ACTIVE 状态都不再可信：回到待同步。
             data["agent_card_url"] = resolve_agent_card_url(data["base_url"])
             data["base_url"] = data["base_url"].strip()
+            data.setdefault("status", A2aPeerStatus.PENDING)
+
         for key, value in data.items():
             setattr(row, key, value)
         await self.db.flush()
@@ -176,6 +218,6 @@ class A2aPeerService(BaseService):
         except BadRequestError as e:
             return A2aPeerProbeResult(
                 ok=False,
-                card_url=resolve_agent_card_url(base_or_card_url),
+                card_url=_safe_card_url(base_or_card_url),
                 message=str(e),
             )

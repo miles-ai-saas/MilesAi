@@ -17,7 +17,7 @@ from miles_core.models.platform.role import Role
 from miles_core.models.platform.user import User
 from miles_core.security import safe_decode_token
 from miles_core.soft_delete import not_deleted
-from miles_core.tenant import TenantContext
+from miles_core.tenant import TenantContext, collect_permission_codes
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -65,10 +65,7 @@ async def get_tenant_context(
     user: User = Depends(get_current_user),
 ) -> TenantContext:
     """聚合用户角色权限为 TenantContext（/auth/me 与业务 API 共用）。"""
-    permissions: set[str] = set()
-    for role in user.roles:
-        for perm in role.permissions:
-            permissions.add(perm.code)
+    permissions = collect_permission_codes(user)
     token_jti = getattr(request.state, "access_jti", None)
     return TenantContext(
         user_id=user.id,

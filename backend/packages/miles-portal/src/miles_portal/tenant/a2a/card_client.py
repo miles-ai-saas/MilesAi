@@ -80,6 +80,9 @@ async def fetch_agent_card(
             data = resp.json()
     except httpx.HTTPStatusError as e:
         raise BadRequestError(f"拉取 Agent Card 失败 HTTP {e.response.status_code}: {card_url}") from e
+    except httpx.InvalidURL as e:
+        # InvalidURL 不是 RequestError 的子类：不单独接住会冒到上层变 500。
+        raise BadRequestError(f"Agent Card 地址非法: {card_url}") from e
     except httpx.RequestError as e:
         raise BadRequestError(f"无法连接外部 Agent: {e}") from e
     except ValueError as e:

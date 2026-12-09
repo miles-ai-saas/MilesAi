@@ -96,6 +96,11 @@ class RoleService(BaseService):
     async def create_role(self, body: RoleCreate) -> RoleOut:
         """创建租户内角色；code 在租户内唯一，冲突抛 BadRequestError。"""
         code = body.code.strip()
+        name = body.name.strip()
+        if not code:
+            raise BadRequestError("角色编码不能为空")
+        if not name:
+            raise BadRequestError("角色名称不能为空")
         existing = await self.db.scalar(
             select(Role).where(
                 Role.code == code,
@@ -107,7 +112,7 @@ class RoleService(BaseService):
             raise BadRequestError("角色编码已存在")
         role = Role(
             tenant_id=self.ctx.tenant_id,
-            name=body.name.strip(),
+            name=name,
             code=code,
             description=body.description,
             is_system=False,
@@ -129,6 +134,12 @@ class RoleService(BaseService):
             raise BadRequestError("无权修改该角色")
         data = body.model_dump(exclude_unset=True)
         perm_ids = data.pop("permission_ids", None)
+        if "name" in data:
+            # name 是 NOT NULL 列：显式 null 会到 flush 才炸成 500，空白名同样无意义。
+            name = str(data["name"] or "").strip()
+            if not name:
+                raise BadRequestError("角色名称不能为空")
+            data["name"] = name
         for k, v in data.items():
             setattr(role, k, v)
         if perm_ids is not None:
@@ -138,7 +149,11 @@ class RoleService(BaseService):
         return _role_out(role)
 
     async def delete_role(self, role_id: UUID) -> None:
-        """软删租户角色；系统内置或跨租户角色拒绝删除。"""
+        """软删租户角色；系统内置或跨租户角色拒绝删除。
+
+        注意：删除是「从权限聚合里摘掉该角色」，已分配该角色的用户会立刻失去其权限
+        （见 ``miles_core.tenant.collect_permission_codes``）。
+        """
         role = await self._get_role_or_raise(role_id)
         if role.is_system or role.tenant_id is None:
             raise BadRequestError("系统内置角色不可删除")

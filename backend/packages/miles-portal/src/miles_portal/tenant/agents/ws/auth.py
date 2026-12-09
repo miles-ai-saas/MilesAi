@@ -12,7 +12,7 @@ from miles_core.models.platform.role import Role
 from miles_core.models.platform.user import User
 from miles_core.security import safe_decode_token
 from miles_core.soft_delete import not_deleted
-from miles_core.tenant import TenantContext
+from miles_core.tenant import TenantContext, collect_permission_codes
 
 
 def extract_bearer_token(websocket: WebSocket) -> str | None:
@@ -40,14 +40,10 @@ async def resolve_tenant_context(db: AsyncSession, token: str) -> TenantContext:
     user = result.scalar_one_or_none()
     if not user:
         raise UnauthorizedError("用户不存在、已删除或已禁用")
-    permissions: set[str] = set()
-    for role in user.roles:
-        for perm in role.permissions:
-            permissions.add(perm.code)
     return TenantContext(
         user_id=user.id,
         tenant_id=user.tenant_id,
         username=user.username,
         is_superuser=user.is_superuser,
-        permissions=frozenset(permissions),
+        permissions=collect_permission_codes(user),
     )

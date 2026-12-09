@@ -66,3 +66,21 @@ def tenant_filters(
             return [tenant_column == requested_tenant_id]
         return []
     return [tenant_column == ctx.tenant_id]
+
+
+def collect_permission_codes(user: object) -> frozenset[str]:
+    """聚合用户角色的 permission code，跳过已软删的角色。
+
+    为什么必须过滤软删角色：``User.roles`` 关系不带 ``deleted_at`` 条件，
+    而「删除角色」是软删 —— 不过滤就等于「删了角色但权限还在」，租户管理员
+    以为收回了权限，实际 ``require_permissions`` 照样放行。
+    """
+    codes: set[str] = set()
+    for role in getattr(user, "roles", None) or ():
+        if getattr(role, "deleted_at", None) is not None:
+            continue
+        for perm in getattr(role, "permissions", None) or ():
+            code = getattr(perm, "code", None)
+            if code:
+                codes.add(code)
+    return frozenset(codes)

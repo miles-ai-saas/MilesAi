@@ -54,3 +54,28 @@ async def test_tenant_context_reuses_jti_without_second_decode():
 
     assert ctx.token_jti is not None
     assert len(decode_calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_tenant_context_ignores_soft_deleted_role():
+    """软删角色必须从权限聚合里摘掉：删了角色就该立刻失去其权限。"""
+    from datetime import UTC, datetime
+
+    live_perm = MagicMock(code="flow:read")
+    gone_perm = MagicMock(code="kb:write")
+    live = MagicMock(id=uuid4(), deleted_at=None, permissions=[live_perm])
+    gone = MagicMock(id=uuid4(), deleted_at=datetime(2026, 12, 9, tzinfo=UTC), permissions=[gone_perm])
+
+    user = MagicMock()
+    user.id = uuid4()
+    user.tenant_id = uuid4()
+    user.username = "u"
+    user.is_superuser = False
+    user.roles = [live, gone]
+
+    request = MagicMock(spec=Request)
+    request.state = MagicMock(access_jti=None)
+
+    ctx = await deps.get_tenant_context(user=user, request=request)
+
+    assert ctx.permissions == frozenset({"flow:read"})

@@ -13,6 +13,7 @@ from miles_core.audit import write_tenant_audit_log
 from miles_core.field_crypto import decrypt_secret, encrypt_secret, mask_secret
 from miles_core.infra.storage.resolve import resolve_object_storage_async
 from miles_core.infra.storage.s3 import S3CompatibleObjectStorage
+from miles_core.logging import get_logger
 from miles_core.models.storage.tenant_object_storage import TenantObjectStorageConfig
 from miles_core.service import BaseService
 from miles_core.tenant import TenantContext
@@ -21,6 +22,25 @@ from miles_portal.tenant.system.schemas.tenant_storage import (
     TenantObjectStorageTestResult,
     TenantObjectStorageUpsert,
 )
+
+logger = get_logger(__name__)
+
+
+def _decrypt_or_none(cipher: str | None, tenant_id: object) -> str | None:
+    """解密已存密钥；``SECRET_KEY`` 轮换或密文损坏时返回 None 而不是抛错。
+
+    ``get_config`` 是「对象存储设置页」的唯一读路径：这里抛 ``ValueError`` 会让
+    租户连页面都打不开，也就没法重新填一次密钥自救。返回 None 时页面只显示
+    「未配置密钥」，用户重填即可恢复。
+    """
+    if not cipher:
+        return None
+    try:
+        return decrypt_secret(cipher)
+    except ValueError:
+        # 静默可接受（已记日志）：解密失败等价于「密钥需重填」，由日志留痕。
+        logger.warning("租户对象存储密钥解密失败 tenant_id=%s", tenant_id, exc_info=True)
+        return None
 
 
 class TenantObjectStorageService(BaseService):
@@ -45,12 +65,12 @@ class TenantObjectStorageService(BaseService):
                 endpoint=row.endpoint,
                 bucket=row.bucket,
                 access_key=row.access_key,
-                secret_key_masked=mask_secret(decrypt_secret(row.secret_key_encrypted) if row.secret_key_encrypted else None),
+                secret_key_masked=mask_secret(_decrypt_or_none(row.secret_key_encrypted, self.ctx.tenant_id)),
                 secure=row.secure,
                 region=row.region,
                 source="platform",
             )
-        secret_plain = decrypt_secret(row.secret_key_encrypted) if row.secret_key_encrypted else ""
+        secret_plain = _decrypt_or_none(row.secret_key_encrypted, self.ctx.tenant_id) or ""
         return TenantObjectStorageOut(
             tenant_id=row.tenant_id,
             is_enabled=row.is_enabled,
@@ -91,12 +111,10 @@ class TenantObjectStorageService(BaseService):
         row.bucket = body.bucket.strip()
         row.access_key = body.access_key.strip()
         row.secure = body.secure
-        row.region = body.region.strip() if body.region else None
+        row.region = (body.region or "").strip() or None
 
         if body.secret_key and body.secret_key.strip():
             row.secret_key_encrypted = encrypt_secret(body.secret_key.strip())
-        elif body.is_enabled and not row.secret_key_encrypted:
-            raise BadRequestError("请填写 Secret Key")
 
         await self.db.flush()
         await write_tenant_audit_log(
@@ -116,16 +134,16 @@ class TenantObjectStorageService(BaseService):
             secret = body.secret_key.strip() if body.secret_key else ""
             if not secret:
                 row = await self.db.get(TenantObjectStorageConfig, self.ctx.tenant_id)
-                if row and row.secret_key_encrypted:
-                    secret = decrypt_secret(row.secret_key_encrypted)
-            if not body.endpoint or not body.bucket or not body.access_key or not secret:
+                if row is not None:
+                    secret = _decrypt_or_none(row.secret_key_encrypted, self.ctx.tenant_id) or ""
+            if not body.endpoint.strip() or not body.bucket.strip() or not body.access_key.strip() or not secret:
                 raise BadRequestError("测试连接需填写 endpoint、bucket、access_key 与 secret_key")
             client = S3CompatibleObjectStorage(
                 endpoint=body.endpoint.strip(),
                 access_key=body.access_key.strip(),
                 secret_key=secret,
                 secure=body.secure,
-                region=body.region,
+                region=(body.region or "").strip() or None,
                 default_bucket=body.bucket.strip(),
             )
         else:
