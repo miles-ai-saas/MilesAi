@@ -23,6 +23,25 @@ from miles_portal.tenant.tasks.schemas.task import TaskBatchCancelResult, TaskRe
 
 logger = get_logger(__name__)
 
+#: 终态：再取消只会把「失败原因」抹成 cancelled，故一律拒绝（与生成任务 cancel 口径一致）。
+_TERMINAL_STATUSES = frozenset(
+    {
+        TaskStatus.SUCCESS,
+        TaskStatus.FAILED,
+        TaskStatus.CANCELLED,
+    }
+)
+
+#: Celery 状态 → 本地状态。**不含 PENDING**：Celery 对「排队中」和「查不到」都返回
+#: PENDING（未开 ``task_track_started`` 时运行中也返回 PENDING），采信它会把 RUNNING
+#: 记录回退成 pending，用户于是看到「排队中」而任务其实在跑。
+_CELERY_STATE_MAP = {
+    "STARTED": TaskStatus.RUNNING,
+    "SUCCESS": TaskStatus.SUCCESS,
+    "FAILURE": TaskStatus.FAILED,
+    "REVOKED": TaskStatus.CANCELLED,
+}
+
 
 class TaskService(BaseService):
     """租户可见的 Celery 任务记录 CRUD 与重试/取消。"""
@@ -79,14 +98,7 @@ class TaskService(BaseService):
 
             ar = AsyncResult(record.celery_task_id, app=celery_app)
             if ar.state and record.status in (TaskStatus.PENDING, TaskStatus.RUNNING):
-                state_map = {
-                    "PENDING": TaskStatus.PENDING,
-                    "STARTED": TaskStatus.RUNNING,
-                    "SUCCESS": TaskStatus.SUCCESS,
-                    "FAILURE": TaskStatus.FAILED,
-                    "REVOKED": TaskStatus.CANCELLED,
-                }
-                mapped = state_map.get(ar.state)
+                mapped = _CELERY_STATE_MAP.get(ar.state)
                 if mapped and mapped != record.status:
                     record.status = mapped
                     if ar.failed() and ar.result:
@@ -103,9 +115,9 @@ class TaskService(BaseService):
         return out
 
     async def cancel_task(self, task_id: str) -> TaskRecordOut:
-        """revoke Celery 任务并标记 CANCELLED。"""
+        """revoke Celery 任务并标记 CANCELLED；已结束（含失败）拒绝。"""
         record = await self._get_record_or_raise(task_id)
-        if record.status in (TaskStatus.SUCCESS, TaskStatus.CANCELLED):
+        if record.status in _TERMINAL_STATUSES:
             raise BadRequestError("任务已结束，无法取消")
         await revoke_task(record.celery_task_id, terminate=True)
         record.status = TaskStatus.CANCELLED
@@ -122,7 +134,7 @@ class TaskService(BaseService):
             except NotFoundError:
                 skipped.append(task_id)
                 continue
-            if record.status in (TaskStatus.SUCCESS, TaskStatus.CANCELLED):
+            if record.status in _TERMINAL_STATUSES:
                 skipped.append(task_id)
                 continue
             await revoke_task(record.celery_task_id, terminate=True)
@@ -133,12 +145,16 @@ class TaskService(BaseService):
         return TaskBatchCancelResult(cancelled=cancelled, skipped=skipped)
 
     async def retry_task(self, task_id: str) -> TaskRecordOut:
-        """仅 document 类型：重新 delay ingest 并更新文档 PENDING。"""
+        """仅 document 类型：重新 delay ingest 并更新文档 PENDING。
+
+        排队中（PENDING）与运行中（RUNNING）都拒绝：再投一次会让同一文档出现两个
+        ingest 并行写分片/向量，状态与分片数都可能翻倍。想重投请先取消。
+        """
         record = await self._get_record_or_raise(task_id)
         if record.resource_type != "document" or not record.resource_id:
             raise BadRequestError("仅支持文档入库任务重试")
-        if record.status == TaskStatus.RUNNING:
-            raise BadRequestError("任务运行中，请稍后再试")
+        if record.status in (TaskStatus.PENDING, TaskStatus.RUNNING):
+            raise BadRequestError("任务进行中，请稍后再试")
 
         from miles_core.models.kb import Document, DocumentStatus
         from miles_core.soft_delete import is_marked_deleted

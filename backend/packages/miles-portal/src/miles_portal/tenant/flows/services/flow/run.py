@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from uuid import UUID
 
 from miles_ai.flow_runtime.compiler import validate_graph_for_compile
@@ -9,6 +10,7 @@ from miles_ai.flow_runtime.runtime_factory import get_flow_runtime
 from miles_ai.flow_runtime.subflow.validate import validate_subflow_references
 from miles_ai.flow_runtime.types import RunContext
 from miles_common.exceptions import BadRequestError
+from miles_core.logging import get_logger
 from miles_core.models.compliance.constants import SCAN_MODULE_FLOW_RUN
 from miles_core.models.flow import Flow
 from miles_core.models.hook.models import HookScope, HookTrigger
@@ -28,6 +30,76 @@ from miles_portal.tenant.models.services.generative_model_resolve import (
     resolve_video_gen_model,
 )
 from miles_portal.tenant.models.services.usage import make_flow_usage_sink_factory
+
+logger = get_logger(__name__)
+
+
+def _graph_structure_errors(graph: object) -> list[str]:
+    """画布结构自检：``nodes`` 为「含 ``id`` 的 dict」列表、``edges`` 为 dict 列表。
+
+    编译校验（``validate_graph_for_compile``）假定节点/连线都是 dict，且节点带 ``id``；
+    直接喂结构损坏的画布会抛 ``KeyError`` / ``AttributeError`` —— 而编译预览的用途
+    恰恰是告诉用户画布哪里有问题，不能自己 500。
+    """
+    if not isinstance(graph, dict):
+        return ["画布 graph_json 必须是对象"]
+    errors: list[str] = []
+    nodes = graph.get("nodes")
+    if nodes is not None:
+        if not isinstance(nodes, list):
+            errors.append("画布 nodes 必须是数组")
+        else:
+            for idx, node in enumerate(nodes):
+                if not isinstance(node, dict):
+                    errors.append(f"第 {idx + 1} 个节点不是对象")
+                elif not str(node.get("id") or "").strip():
+                    errors.append(f"第 {idx + 1} 个节点缺少 id")
+    edges = graph.get("edges")
+    if edges is not None:
+        if not isinstance(edges, list):
+            errors.append("画布 edges 必须是数组")
+        else:
+            for idx, edge in enumerate(edges):
+                if not isinstance(edge, dict):
+                    errors.append(f"第 {idx + 1} 条连线不是对象")
+    return errors
+
+
+def _validate_graph_dict(graph: object) -> dict:
+    """子流程依赖遍历前把画布收敛成合法 ``{"nodes": [dict...]}``。"""
+    if not isinstance(graph, dict):
+        return {"nodes": []}
+    nodes = graph.get("nodes")
+    if not isinstance(nodes, list):
+        return {"nodes": []}
+    return {"nodes": [n for n in nodes if isinstance(n, dict)]}
+
+
+def _query_override(value: object, fallback: str) -> str:
+    """钩子 modify 的 ``query`` 只接受非空字符串。
+
+    ``MODIFY_ALLOWLIST`` 允许钩子改 ``query``，但值是钩子返回的任意 JSON
+    （``null`` / 数字 / 列表）。早先 ``str(hook_payload.get("query"))`` 会把
+    ``None`` 变成字面量 ``"None"`` 当成 query 去跑流程与合规扫描。
+    """
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return fallback
+
+
+def _as_scan_text(output: object) -> str:
+    """出站合规扫描只吃字符串：dict/list 输出序列化后再扫，避免结构化输出绕过审核。"""
+    if isinstance(output, str):
+        return output
+    if output is None:
+        return ""
+    if isinstance(output, (dict, list)):
+        try:
+            return json.dumps(output, ensure_ascii=False)
+        except (TypeError, ValueError):
+            # 静默可接受：不可序列化的自定义对象退化为 repr，仍要过一遍扫描。
+            return str(output)
+    return str(output)
 
 
 class FlowRunMixin:
@@ -51,6 +123,9 @@ class FlowRunMixin:
         version = await self.repo.get_version(flow.id, flow.current_version)
         if not version:
             raise BadRequestError("流程无可用版本")
+        structure_errors = _graph_structure_errors(version.graph_json)
+        if structure_errors:
+            raise BadRequestError(f"画布结构非法：{structure_errors[0]}")
 
         query_text = str(body.inputs.get("query") or body.inputs.get("message") or body.inputs.get("input") or "").strip()
         if not query_text and body.media:
@@ -76,13 +151,24 @@ class FlowRunMixin:
                 app_id=app_id,
                 phase="before",
             )
-            hook_payload = before.payload
-            query_text = str(hook_payload.get("query", query_text))
+            hooked = before.payload
+            # 钩子 payload 合约是 dict；异常插件返回其它 JSON 时保留原载荷，别让流程 500。
+            hook_payload = hooked if isinstance(hooked, dict) else hook_payload
+            sent_query = query_text
+            query_text = _query_override(hook_payload.get("query"), sent_query)
+            if query_text == sent_query:
+                # 顶层 query 未被改写 → 再看钩子是否只改了 inputs.query
+                hooked_inputs = hook_payload.get("inputs")
+                if isinstance(hooked_inputs, dict):
+                    query_text = _query_override(hooked_inputs.get("query"), sent_query)
             if query_text:
                 await compliance.check_input(query_text, module=SCAN_MODULE_FLOW_RUN)
             await compliance.check_media_input(body.media, module=SCAN_MODULE_FLOW_RUN)
 
-            run_inputs = dict(body.inputs)
+            # BEFORE_CALL 白名单允许钩子改 inputs：早先这里始终用 body.inputs 重建，
+            # 钩子改写被静默丢弃（如脱敏、补默认变量）。
+            hooked_inputs = hook_payload.get("inputs")
+            run_inputs = dict(hooked_inputs) if isinstance(hooked_inputs, dict) else dict(body.inputs)
             if query_text:
                 run_inputs["query"] = query_text
             hook_payload["inputs"] = run_inputs
@@ -121,8 +207,9 @@ class FlowRunMixin:
             output = result.output
             if not isinstance(output, (str, dict, list)):
                 output = str(output)
-            if isinstance(output, str) and output:
-                await compliance.check_output(output, module=SCAN_MODULE_FLOW_RUN)
+            scan_text = _as_scan_text(output)
+            if scan_text:
+                await compliance.check_output(scan_text, module=SCAN_MODULE_FLOW_RUN)
             await hooks.run_resource(
                 HookTrigger.AFTER_CALL,
                 HookScope.FLOW,
@@ -131,22 +218,48 @@ class FlowRunMixin:
                 app_id=app_id,
                 phase="after",
             )
-            return FlowRunResponse(output=output, steps=result.steps)
+            return FlowRunResponse(output=output, steps=list(result.steps or []))
         except Exception as exc:
-            await hooks.run_resource(
-                HookTrigger.ON_ERROR,
-                HookScope.FLOW,
-                flow_id,
-                {**hook_payload, "error": str(exc)},
-                app_id=app_id,
-                phase="error",
-            )
+            try:
+                await hooks.run_resource(
+                    HookTrigger.ON_ERROR,
+                    HookScope.FLOW,
+                    flow_id,
+                    {**hook_payload, "error": str(exc)},
+                    app_id=app_id,
+                    phase="error",
+                )
+            except Exception:
+                # 静默可接受（已记日志）：错误钩子自身失败不能顶替原始异常返回，
+                # 否则用户看到的是钩子报错，真正跑挂的流程错误被吞掉。
+                logger.warning(
+                    "流程错误钩子执行失败 flow_id=%s",
+                    flow_id,
+                    exc_info=True,
+                )
             raise
 
     async def _compile_report_for_flow(self, flow: Flow) -> dict:
         version = await self.repo.get_version(flow.id, flow.current_version)
         if not version:
             raise BadRequestError("流程无可用版本")
+        structure_errors = _graph_structure_errors(version.graph_json)
+        if structure_errors:
+            # 编译预览的职责是报告画布问题，结构损坏也走报告而不是抛 500。
+            from miles_ai.flow_runtime.compiler import FlowCompileReport, _error_to_str
+
+            details = [{"code": "invalid_graph_structure", "message": msg, "node_id": None} for msg in structure_errors]
+            return FlowCompileReport(
+                compilable=False,
+                engine="builtin",
+                node_order=[],
+                node_types=[],
+                execution_layers=[],
+                parallel_groups=[],
+                conditional_nodes=[],
+                errors=[_error_to_str(d) for d in details],
+                error_details=details,
+            ).to_dict()
         report = validate_graph_for_compile(version.graph_json)
         sub_errors = await validate_subflow_references(
             self.repo,
@@ -181,7 +294,7 @@ class FlowRunMixin:
         from miles_ai.flow_runtime.subflow.resolve import iter_subflow_nodes
 
         depends_on: list[str] = []
-        for _nid, data in iter_subflow_nodes(version.graph_json or {}):
+        for _nid, data in iter_subflow_nodes(_validate_graph_dict(version.graph_json)):
             raw = data.get("sub_flow_id")
             if raw:
                 depends_on.append(str(raw))
