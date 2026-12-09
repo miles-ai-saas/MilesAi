@@ -11,7 +11,7 @@ from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_core.models.agent.chat_call import AgentChatCall
 from miles_core.models.agent.chat_session import AgentChatMessage
 from miles_core.models.eval import EvalCase
-from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
+from miles_core.tenant import TenantContext, assert_tenant_access
 
 
 async def resolve_turn_texts(
@@ -94,9 +94,17 @@ async def promote_case_from_call(
     name: str | None = None,
     expected: dict | None = None,
     prefer_session_text: bool = True,
+    tenant_id: UUID | None = None,
 ) -> EvalCase:
-    """校验 call 归属后写入 EvalCase；成功调用默认 expected.contains=答案全文。"""
-    filters = tenant_filters(ctx, AgentChatCall.tenant_id) + [
+    """校验 call 归属后写入 EvalCase；成功调用默认 expected.contains=答案全文。
+
+    ``tenant_id`` 为目标数据集所属租户（超管代管时与 ``ctx.tenant_id`` 不同）；
+    省略时退化为 ``ctx.tenant_id``。调用记录必须与该租户一致，否则同样拒绝——
+    否则可把他租户的调用内容搬进当前数据集。
+    """
+    target_tenant = tenant_id or ctx.tenant_id
+    filters = [
+        AgentChatCall.tenant_id == target_tenant,
         AgentChatCall.id == call_id,
         AgentChatCall.agent_id == agent_id,
     ]
@@ -126,7 +134,6 @@ async def promote_case_from_call(
             await db.scalar(
                 select(func.coalesce(func.max(EvalCase.sort_index), -1)).where(
                     EvalCase.dataset_id == dataset_id,
-                    EvalCase.tenant_id == ctx.tenant_id,
                 )
             )
             or -1
@@ -150,7 +157,7 @@ async def promote_case_from_call(
     }
 
     row = EvalCase(
-        tenant_id=ctx.tenant_id,
+        tenant_id=target_tenant,
         dataset_id=dataset_id,
         name=case_name,
         query=query,

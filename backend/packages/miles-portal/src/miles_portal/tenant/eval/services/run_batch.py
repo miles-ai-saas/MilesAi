@@ -6,7 +6,7 @@ import time
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import selectinload
 
 from miles_common.trace import get_trace_id
@@ -33,9 +33,6 @@ async def run_eval_batch_async(run_id: UUID) -> None:
         if not run:
             logger.warning("eval run missing: %s", run_id)
             return
-        if run.status == EvalRunStatus.RUNNING.value:
-            logger.warning("eval run already running: %s", run_id)
-            return
         if not run.created_by:
             run.status = EvalRunStatus.FAILED.value
             run.finished_at = datetime.now(UTC)
@@ -43,19 +40,34 @@ async def run_eval_batch_async(run_id: UUID) -> None:
             await db.commit()
             return
 
-        run.status = EvalRunStatus.RUNNING.value
-        run.started_at = datetime.now(UTC)
-        run.error_message = None
+        # 以条件 UPDATE 抢占「待执行」状态：start_run 会先提交 PENDING 再派发，用户双击
+        # 启动或 Celery 重投时会有两个 worker 同时看到 PENDING，若只「读-判-写」两边都会
+        # 跑完整批，重复产生 chat 调用与计费。
+        claimed = await db.execute(
+            update(EvalRun)
+            .where(
+                EvalRun.id == run_id,
+                EvalRun.status.in_([EvalRunStatus.PENDING.value, EvalRunStatus.FAILED.value]),
+            )
+            .values(
+                status=EvalRunStatus.RUNNING.value,
+                started_at=datetime.now(UTC),
+                error_message=None,
+            )
+        )
         await db.commit()
+        if not claimed.rowcount:
+            logger.warning("eval run already running: %s", run_id)
+            return
 
         agent = (await db.execute(select(Agent).where(Agent.id == run.agent_id).options(selectinload(Agent.model_config)))).scalar_one_or_none()
         if not agent or is_marked_deleted(agent):
             run = await db.get(EvalRun, run_id)
-            assert run is not None
-            run.status = EvalRunStatus.FAILED.value
-            run.finished_at = datetime.now(UTC)
-            run.error_message = "智能体不存在或已删除"
-            await db.commit()
+            if run is not None:
+                run.status = EvalRunStatus.FAILED.value
+                run.finished_at = datetime.now(UTC)
+                run.error_message = "智能体不存在或已删除"
+                await db.commit()
             return
 
         user = await db.get(User, run.created_by)
@@ -160,7 +172,10 @@ async def run_eval_batch_async(run_id: UUID) -> None:
 
         # 刷新 run 状态
         run = await db.get(EvalRun, run_id)
-        assert run is not None
+        if run is None:
+            # 批跑途中被物理删除：没有可写的运行记录，只能留日志
+            logger.warning("eval run disappeared during batch: %s", run_id)
+            return
         run.status = EvalRunStatus.SUCCESS.value if errored_n == 0 else EvalRunStatus.FAILED.value
         run.finished_at = datetime.now(UTC)
         run.summary = {
@@ -170,6 +185,7 @@ async def run_eval_batch_async(run_id: UUID) -> None:
             "errored": errored_n,
             "unscored": skipped_n,
         }
-        if errored_n and not passed_n and not failed_n:
-            run.error_message = f"{errored_n} 条用例执行失败"
+        if errored_n:
+            # 部分失败也要给出原因；否则 UI 只看到「failed」而无从判断
+            run.error_message = f"{errored_n}/{len(items)} 条用例执行失败"
         await db.commit()

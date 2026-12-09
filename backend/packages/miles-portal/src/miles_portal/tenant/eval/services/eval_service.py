@@ -94,11 +94,10 @@ class EvalService(BaseService):
     # --- case ---
 
     async def list_cases(self, dataset_id: UUID, params: PageParams) -> PageResult[EvalCaseOut]:
+        # 归属已由 _get_dataset 的 assert_tenant_access 校验；这里只按 dataset 过滤。
+        # 若再加 ``EvalCase.tenant_id == ctx.tenant_id``，超管访问他租户数据集时会拿到空列表。
         await self._get_dataset(dataset_id)
-        filters = [
-            EvalCase.tenant_id == self.ctx.tenant_id,
-            EvalCase.dataset_id == dataset_id,
-        ]
+        filters = [EvalCase.dataset_id == dataset_id]
         total = await self.db.scalar(select(func.count()).select_from(EvalCase).where(*filters))
         rows = (
             (
@@ -121,11 +120,15 @@ class EvalService(BaseService):
         )
 
     async def create_case(self, dataset_id: UUID, body: EvalCaseCreate) -> EvalCaseOut:
-        await self._get_dataset(dataset_id)
+        dataset = await self._get_dataset(dataset_id)
         row = EvalCase(
-            tenant_id=self.ctx.tenant_id,
+            # 子资源租户取自数据集而非 ctx：超管代管他租户数据集时，若写 ctx.tenant_id
+            # 会让用例落在超管自己租户里，数据集属主反而查不到
+            tenant_id=dataset.tenant_id,
             dataset_id=dataset_id,
-            name=(body.name.strip() if body.name else None),
+            # 先 strip 再判空：`body.name.strip() if body.name else None` 会让
+            # 纯空白名落成空字符串而不是 NULL
+            name=(body.name or "").strip() or None,
             query=body.query.strip(),
             expected=body.expected,
             sort_index=body.sort_index,
@@ -139,7 +142,7 @@ class EvalService(BaseService):
         if body.query is not None:
             row.query = body.query.strip()
         if body.name is not None:
-            row.name = body.name.strip() if body.name else None
+            row.name = (body.name or "").strip() or None
         if body.expected is not None:
             row.expected = body.expected
         if body.sort_index is not None:
@@ -157,11 +160,12 @@ class EvalService(BaseService):
         dataset_id: UUID,
         body: EvalCasePromoteFromCallCreate,
     ) -> EvalCaseOut:
-        await self._get_dataset(dataset_id)
+        dataset = await self._get_dataset(dataset_id)
         row = await promote_case_from_call(
             self.db,
             self.ctx,
             dataset_id=dataset_id,
+            tenant_id=dataset.tenant_id,
             agent_id=body.agent_id,
             call_id=body.call_id,
             name=body.name,
@@ -171,13 +175,12 @@ class EvalService(BaseService):
         return EvalCaseOut.model_validate(row)
 
     async def import_cases_csv(self, dataset_id: UUID, body: EvalCaseCsvImport) -> EvalCaseImportResult:
-        await self._get_dataset(dataset_id)
+        dataset = await self._get_dataset(dataset_id)
         drafts = parse_eval_cases_csv(body.csv_text)
         sort_index = int(
             await self.db.scalar(
                 select(func.coalesce(func.max(EvalCase.sort_index), -1)).where(
                     EvalCase.dataset_id == dataset_id,
-                    EvalCase.tenant_id == self.ctx.tenant_id,
                 )
             )
             or -1
@@ -186,7 +189,7 @@ class EvalService(BaseService):
         for draft in drafts:
             sort_index += 1
             row = EvalCase(
-                tenant_id=self.ctx.tenant_id,
+                tenant_id=dataset.tenant_id,
                 dataset_id=dataset_id,
                 name=draft.get("name"),
                 query=draft["query"],
@@ -204,19 +207,16 @@ class EvalService(BaseService):
     # --- run ---
 
     async def create_run(self, body: EvalRunCreate) -> EvalRunOut:
-        await self._get_dataset(body.dataset_id)
+        dataset = await self._get_dataset(body.dataset_id)
+        dataset_tenant_id = dataset.tenant_id
         agent = await self.db.get(Agent, body.agent_id)
         if not agent or is_marked_deleted(agent):
             raise NotFoundError("智能体不存在")
         assert_tenant_access(self.ctx, agent.tenant_id)
-        case_count = await self.db.scalar(
-            select(func.count())
-            .select_from(EvalCase)
-            .where(
-                EvalCase.dataset_id == body.dataset_id,
-                EvalCase.tenant_id == self.ctx.tenant_id,
-            )
-        )
+        if agent.tenant_id != dataset_tenant_id:
+            # 批跑会以 run.tenant_id 构造调用上下文；两者不同租户时 chat 必然找不到智能体
+            raise BadRequestError("智能体与数据集不属于同一租户")
+        case_count = await self.db.scalar(select(func.count()).select_from(EvalCase).where(EvalCase.dataset_id == body.dataset_id))
         if not case_count:
             raise BadRequestError("数据集没有用例")
 
@@ -229,10 +229,12 @@ class EvalService(BaseService):
                 raise NotFoundError("Judge 模型不存在")
             if judge.tenant_id is not None:
                 assert_tenant_access(self.ctx, judge.tenant_id)
+                if judge.tenant_id != dataset_tenant_id:
+                    raise NotFoundError("Judge 模型不存在")
             options["judge_model_config_id"] = str(body.judge_model_config_id)
 
         run = EvalRun(
-            tenant_id=self.ctx.tenant_id,
+            tenant_id=dataset_tenant_id,
             dataset_id=body.dataset_id,
             agent_id=body.agent_id,
             status=EvalRunStatus.PENDING.value,
@@ -244,24 +246,11 @@ class EvalService(BaseService):
         self.db.add(run)
         await self.db.flush()
 
-        cases = (
-            (
-                await self.db.execute(
-                    select(EvalCase)
-                    .where(
-                        EvalCase.dataset_id == body.dataset_id,
-                        EvalCase.tenant_id == self.ctx.tenant_id,
-                    )
-                    .order_by(EvalCase.sort_index.asc())
-                )
-            )
-            .scalars()
-            .all()
-        )
+        cases = (await self.db.execute(select(EvalCase).where(EvalCase.dataset_id == body.dataset_id).order_by(EvalCase.sort_index.asc()))).scalars().all()
         for case in cases:
             self.db.add(
                 EvalRunItem(
-                    tenant_id=self.ctx.tenant_id,
+                    tenant_id=dataset_tenant_id,
                     run_id=run.id,
                     case_id=case.id,
                     status="pending",
