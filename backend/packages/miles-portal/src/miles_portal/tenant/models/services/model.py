@@ -42,6 +42,46 @@ SUPPORTED_VENDORS = (
 )
 
 
+def _validate_embedding_extra(extra: dict) -> None:
+    """校验 embedding 的 ``embedding_dimension`` 与 ``invoke_mode``。
+
+    维度必须与消费方 ``embedding_dimension_from_model`` 同口径（``int`` 且 ``> 0``）：
+    调用方要求 ``int``，仅判真值会把 ``"1024"``（前端输入框直传）、``1024.0``、
+    ``-1`` 一并通过，建 KB 时才报「未配置 extra.embedding_dimension」，把配置期
+    的可读报错推迟成了运行期。
+    """
+    from miles_common.constants.model_extra import EXTRA_INVOKE_MODE
+    from miles_integrations.embeddings import known_invoke_modes
+    from miles_integrations.embeddings.constants import EXTRA_EMBEDDING_DIMENSION
+
+    dim = extra.get(EXTRA_EMBEDDING_DIMENSION)
+    if not isinstance(dim, int) or isinstance(dim, bool) or dim <= 0:
+        raise BadRequestError("向量化模型须在 extra 中配置 embedding_dimension（正整数）")
+    mode = extra.get(EXTRA_INVOKE_MODE)
+    if isinstance(mode, str) and mode.strip():
+        if mode.strip().lower() not in known_invoke_modes():
+            raise BadRequestError(f"不支持的 invoke_mode: {mode}，可选: {', '.join(sorted(known_invoke_modes()))}")
+
+
+def _validate_rerank_extra(extra: dict) -> None:
+    """校验 rerank 模型的 ``invoke_mode``。"""
+    from miles_common.constants.model_extra import EXTRA_INVOKE_MODE
+    from miles_integrations.rerank import known_invoke_modes as rerank_invoke_modes
+
+    mode = extra.get(EXTRA_INVOKE_MODE)
+    if isinstance(mode, str) and mode.strip():
+        if mode.strip().lower() not in rerank_invoke_modes():
+            raise BadRequestError(f"不支持的 rerank invoke_mode: {mode}，可选: {', '.join(sorted(rerank_invoke_modes()))}")
+
+
+def _validate_type_extra(model_type: str, extra: dict) -> None:
+    """按能力类型校验 ``extra``；非 embedding/rerank 直接放行。"""
+    if model_type == ModelCapabilityType.EMBEDDING.value:
+        _validate_embedding_extra(extra)
+    elif model_type == ModelCapabilityType.RERANK.value:
+        _validate_rerank_extra(extra)
+
+
 def _to_out(model: ModelConfig, cred: ModelTenantCredential | None) -> ModelConfigOut:
     cs = credential_status(model, cred)
     return ModelConfigOut(
@@ -144,26 +184,9 @@ class ModelService(BaseService):
         """创建自定义模型配置；embedding/rerank 类型额外校验维度与 invoke_mode。"""
         vendor = body.vendor or ModelVendor.OTHER.value
         provider = body.provider or vendor
-        if body.model_type == ModelCapabilityType.EMBEDDING.value:
-            extra = body.extra or {}
-            if not extra.get("embedding_dimension"):
-                raise BadRequestError("向量化模型须在 extra 中配置 embedding_dimension（整数）")
-            from miles_common.constants.model_extra import EXTRA_INVOKE_MODE
-            from miles_integrations.embeddings import known_invoke_modes
-
-            mode = extra.get(EXTRA_INVOKE_MODE)
-            if isinstance(mode, str) and mode.strip():
-                if mode.strip().lower() not in known_invoke_modes():
-                    raise BadRequestError(f"不支持的 invoke_mode: {mode}，可选: {', '.join(sorted(known_invoke_modes()))}")
-        if body.model_type == ModelCapabilityType.RERANK.value:
-            extra = body.extra or {}
-            from miles_common.constants.model_extra import EXTRA_INVOKE_MODE
-            from miles_integrations.rerank import known_invoke_modes as rerank_invoke_modes
-
-            mode = extra.get(EXTRA_INVOKE_MODE)
-            if isinstance(mode, str) and mode.strip():
-                if mode.strip().lower() not in rerank_invoke_modes():
-                    raise BadRequestError(f"不支持的 rerank invoke_mode: {mode}，可选: {', '.join(sorted(rerank_invoke_modes()))}")
+        _validate_type_extra(body.model_type, body.extra or {})
+        # 与 update_config 同口径：先归一化，纯空白视为未填写而非非法密钥。
+        api_key = normalize_api_key(body.api_key)
         model = await self.repo.create(
             tenant_id=self.ctx.tenant_id,
             name=body.name,
@@ -174,7 +197,7 @@ class ModelService(BaseService):
             model_type=body.model_type,
             description=body.description,
             api_base=body.api_base,
-            api_key_encrypted=validate_api_key(body.api_key, vendor=vendor) if body.api_key else None,
+            api_key_encrypted=validate_api_key(api_key, vendor=vendor) if api_key else None,
             publish_status=ModelPublishStatus.PUBLISHED.value,
             extra=body.extra,
         )
@@ -193,6 +216,12 @@ class ModelService(BaseService):
             model.api_key_encrypted = validate_api_key(normalized, vendor=model.vendor) if normalized else None
         if "vendor" in data and data.get("provider") is None:
             data["provider"] = data["vendor"]
+        # 只在类型/extra 真的被改时校验：否则历史里维度存成字符串的行会因改名被拦，
+        # 而它们本来就跑不起来，应留给运维按需修（与 create 同口径）。
+        if "model_type" in data or "extra" in data:
+            effective_type = data.get("model_type") or model.model_type
+            effective_extra = data["extra"] if data.get("extra") is not None else (model.extra or {})
+            _validate_type_extra(effective_type, effective_extra)
         await self.repo.update_fields(model, data)
         await self.db.refresh(model)
         return _to_out(model, None)
