@@ -169,6 +169,15 @@ async def test_generate_speech_commits_before_vendor_http():
 
     with (
         patch(
+            "miles_portal.tenant.generative.services.orchestration.check_generative_prompt",
+            new_callable=AsyncMock,
+            side_effect=lambda _db, _ctx, p: p,
+        ),
+        patch(
+            "miles_portal.tenant.generative.services.orchestration.assert_generative_quota",
+            new_callable=AsyncMock,
+        ),
+        patch(
             "miles_portal.tenant.generative.services.orchestration.generate_tts_bytes",
             new_callable=AsyncMock,
             side_effect=fake_vendor,

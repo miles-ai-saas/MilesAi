@@ -1,5 +1,6 @@
 """require_agent_chat_auth：JWT 路径需传入 Request。"""
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -27,10 +28,9 @@ async def test_require_agent_chat_auth_jwt_passes_request():
     user.tenant_id = tenant_id
     user.username = "u"
     user.is_superuser = False
-    role = MagicMock()
-    perm = MagicMock()
-    perm.code = "agent:read"
-    role.permissions = [perm]
+    # 必须显式给 deleted_at=None：MagicMock 的未设属性是「真值」，
+    # 会被 collect_permission_codes 判成已软删角色而过滤掉。
+    role = SimpleNamespace(deleted_at=None, permissions=[SimpleNamespace(code="agent:read")])
     user.roles = [role]
 
     request = MagicMock(spec=Request)

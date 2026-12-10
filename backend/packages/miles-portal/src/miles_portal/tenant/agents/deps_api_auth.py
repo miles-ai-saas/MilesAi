@@ -18,7 +18,7 @@ from miles_core.models.platform.role import Role
 from miles_core.models.platform.user import User
 from miles_core.security import safe_decode_token
 from miles_core.soft_delete import not_deleted
-from miles_core.tenant import TenantContext
+from miles_core.tenant import TenantContext, collect_permission_codes
 from miles_portal.tenant.agents.repositories.api_key import AgentApiKeyRepository
 from miles_portal.tenant.agents.services.api_key_crypto import hash_agent_api_key
 
@@ -83,10 +83,10 @@ async def require_agent_chat_auth(
         return await _ctx_from_api_key(api_key=x_api_key, agent_id=agent_id, db=db)
 
     user = await get_current_user(request=request, credentials=credentials, db=db)
-    permissions: set[str] = set()
-    for role in user.roles:
-        for perm in role.permissions:
-            permissions.add(perm.code)
+    # 复用统一收集：``collect_permission_codes`` 会跳过已软删的角色。
+    # 此处曾手写双层循环，删掉的角色仍把 permission 带进 ctx —— 与
+    # ``get_tenant_context`` 的行为分叉，且只在这条对话入口漏。
+    permissions = collect_permission_codes(user)
     token_jti = getattr(request.state, "access_jti", None)
     auth_via = "workbench"
     if credentials:
@@ -98,7 +98,7 @@ async def require_agent_chat_auth(
         tenant_id=user.tenant_id,
         username=user.username,
         is_superuser=user.is_superuser,
-        permissions=frozenset(permissions),
+        permissions=permissions,
         token_jti=str(token_jti) if token_jti else None,
         auth_via=auth_via,
     )

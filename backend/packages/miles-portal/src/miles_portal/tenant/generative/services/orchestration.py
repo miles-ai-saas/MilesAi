@@ -55,6 +55,19 @@ async def check_generative_prompt(
     return await compliance.check_input((prompt or "").strip(), module=SCAN_MODULE_GENERATIVE)
 
 
+def clamp_image_count(n: object) -> int:
+    """把调用方给的生成张数夹到 ``[1, MAX_IMAGES_PER_REQUEST]``。
+
+    ``n`` 来自 LLM 工具参数 / 任务参数 / Agent 配置，类型与取值都不受控：
+    直接 ``int(n)`` 遇到 ``"两张"`` 会抛 ValueError 冒成 500，而这是参数错误。
+    """
+    try:
+        value = int(n) if isinstance(n, (int, float, str)) else 1
+    except (TypeError, ValueError):
+        value = 1
+    return min(max(value, 1), MAX_IMAGES_PER_REQUEST)
+
+
 async def reference_image_data_url(
     db: AsyncSession,
     ctx: TenantContext,
@@ -113,7 +126,7 @@ async def generate_image_for_model(
 
     extra = model.extra or {}
     resolved_size = size or str(extra.get(EXTRA_IMAGE_SIZE) or DEFAULT_IMAGE_SIZE)
-    count = min(max(int(n), 1), MAX_IMAGES_PER_REQUEST)
+    count = clamp_image_count(n)
     await assert_generative_quota(db, ctx.tenant_id, units=count)
 
     job_progress = None
@@ -139,13 +152,19 @@ async def generate_image_for_model(
 
     attachment_ids: list[UUID] = []
     media_asset_ids: list[UUID] = []
-    mime = "image/png"
+    # 逐张记录 mime：一次请求可能混出 PNG 与 JPEG，而结果里的 ``mime_type``
+    # 要被当作 ``attachment_ids[0]`` 的类型使用（见 job.result 的装配），
+    # 用最后一张的类型会与首张对不上。
+    result_mime = "image/png"
     logger.info("生图 → blobs=%d, n=%d", len(blobs), count)
     for i, data in enumerate(blobs):
         ext = "png"
+        mime = "image/png"
         if data[:3] == b"\xff\xd8\xff":
             mime = "image/jpeg"
             ext = "jpg"
+        if i == 0:
+            result_mime = mime
         att_id = await persist_generated_bytes(
             db,
             ctx,
@@ -170,7 +189,7 @@ async def generate_image_for_model(
         attachment_ids.append(att_id)
         media_asset_ids.append(row.id)
 
-    return ImageGenerateResult(attachment_ids=attachment_ids, mime_type=mime, media_asset_ids=media_asset_ids)
+    return ImageGenerateResult(attachment_ids=attachment_ids, mime_type=result_mime, media_asset_ids=media_asset_ids)
 
 
 async def generate_video_for_model(
@@ -276,7 +295,21 @@ async def generate_speech_for_model(
     purpose: str = PURPOSE_CHAT_GENERATED,
     agent_id: UUID | None = None,
 ) -> dict:
-    """调用 TTS 模型生成语音，持久化为附件并返回结果。"""
+    """调用 TTS 模型生成语音，持久化为附件并返回结果。
+
+    朗读文本同样过敏感词扫描：生图/生视频早已在编排层扫 prompt，
+    唯独 TTS 漏了 —— 工具参数由 LLM 生成，绕过扫描就等于「把被拦截的
+    文字用语音念出来」，且附件会正常落库。
+    """
+    text = (text or "").strip()
+    if not text:
+        raise BadRequestError("语音合成文本不能为空")
+    text = await check_generative_prompt(db, ctx, text)
+
+    # TTS 产出同样以 chat_generated/flow_generated 落库，计数口径已包含它；
+    # 这里必须与其他生成一样先校验，否则语音可以绕过日配额。
+    await assert_generative_quota(db, ctx.tenant_id, units=1)
+
     # 释放连接：随后厂商 HTTP 可能长达数十秒
     await db.commit()
     audio_bytes = await generate_tts_bytes(

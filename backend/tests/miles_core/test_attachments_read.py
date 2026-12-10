@@ -211,3 +211,32 @@ async def test_list_attachments_page_passes_filters_and_maps_out(monkeypatch):
     assert captured["page"] == 1 and captured["size"] == 20
     assert out.total == 1 and len(out.items) == 1
     assert out.items[0].filename == "a.png"
+
+
+# ---------- 未覆盖的两条边界 ----------
+
+
+@pytest.mark.asyncio
+async def test_get_attachment_or_raise_returns_row_for_same_tenant():
+    """正常路径必须原样返回行（调用方依赖 ``object_key``/``mime_type``）。"""
+    att = _att(tenant_id=uuid4(), object_key="t/a.png")
+    db = AsyncMock()
+    db.get = AsyncMock(return_value=att)
+
+    row = await get_attachment_or_raise(db, _ctx(att.tenant_id), att.id)
+
+    assert row is att
+
+
+@pytest.mark.asyncio
+async def test_read_image_bytes_raises_when_pending(monkeypatch):
+    """占位 key 不是合法对象：不能拿去调 download_bytes（会掩盖真实状态）。"""
+    att = _att(filename="a.png", mime_type="image/png", object_key="pending")
+    _install(monkeypatch, att)
+    download = AsyncMock()
+    monkeypatch.setattr(attachments_mod, "resolve_object_storage_async", download)
+
+    with pytest.raises(BadRequestError, match="未就绪"):
+        await read_image_bytes(object(), _ctx(att.tenant_id), uuid4())
+
+    download.assert_not_awaited()

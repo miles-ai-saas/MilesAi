@@ -22,7 +22,7 @@ SENSITIVE_ACTION_LABELS: dict[str, tuple[str, str | None]] = {
 SCAN_MODULE_OPTIONS: list[tuple[str, str, str | None]] = [
     (SCAN_MODULE_AGENT_CHAT, "智能体对话", None),
     (SCAN_MODULE_FLOW_RUN, "流程运行", None),
-    (SCAN_MODULE_GENERATIVE, "生图/生视频", "生成类 prompt 与工具调用"),
+    (SCAN_MODULE_GENERATIVE, "生图/生视频/语音", "生成类 prompt、朗读文本与工具调用"),
 ]
 
 
