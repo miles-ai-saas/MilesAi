@@ -295,11 +295,18 @@ async def test_delete_peer_soft_deletes(env) -> None:
     peer = make_peer()
     svc = service(env)
     env.db.get = AsyncMock(return_value=peer)
+    env.db.execute = AsyncMock()
 
     with patch("miles_portal.tenant.a2a.services.peers.mark_deleted", AsyncMock()) as mock_mark:
         await svc.delete_peer(peer.id)
 
     mock_mark.assert_awaited_once_with(env.db, peer)
+
+    # 软删不触发 FK 级联：引用表与宿主绑定表必须显式清，否则留下指向已删 Peer 的悬空行。
+    assert env.db.execute.await_count == 2
+    sql = " | ".join(str(c.args[0]) for c in env.db.execute.await_args_list)
+    assert "agt_agent_a2a_peer_refs" in sql
+    assert "agt_a2a_peer_bindings" in sql
 
 
 # ── Card 同步 ───────────────────────────────────────────────

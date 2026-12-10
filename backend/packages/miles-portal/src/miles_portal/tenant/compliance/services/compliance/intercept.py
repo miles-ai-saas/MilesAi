@@ -95,15 +95,27 @@ class ComplianceInterceptMixin:
         for item in media:
             if isinstance(item, UUID):
                 ids.append(item)
-            else:
-                aid = getattr(item, "attachment_id", None)
-                if aid is not None:
-                    ids.append(aid if isinstance(aid, UUID) else UUID(str(aid)))
+                continue
+            aid = getattr(item, "attachment_id", None)
+            if aid is None:
+                continue
+            if isinstance(aid, UUID):
+                ids.append(aid)
+                continue
+            try:
+                ids.append(UUID(str(aid)))
+            except (TypeError, ValueError) as exc:
+                # 入站附图可能来自 A2A / 脚本拼装的原始 dict，非法 ID 应是 400 而不是 500。
+                raise BadRequestError(f"附件 ID 格式非法: {aid}") from exc
         if not ids:
             return
 
         audited = 0
-        limit = max(0, int(max_images))
+        try:
+            limit = max(0, int(max_images))
+        except (TypeError, ValueError):
+            # 配置/调用方传入脏值时退回默认上限，而不是整条对话链路 500。
+            limit = DEFAULT_MAX_MEDIA_AUDIT
         for aid in ids:
             if audited >= limit:
                 break

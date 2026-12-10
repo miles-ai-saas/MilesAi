@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy import and_, delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from miles_core.models.a2a.models import A2aPeerBinding, AgentA2aPeerRef
 from miles_core.models.agent import Agent, AgentSubAgentBinding, agent_kb_bindings
 from miles_core.models.agent.chat_call import AgentChatCall
 from miles_core.models.agent.chat_session import AgentChatMessage, AgentChatSession
@@ -112,10 +113,45 @@ async def delete_flow_versions(db: AsyncSession, flow_id: UUID) -> None:
     await mark_deleted_where(db, FlowVersion, FlowVersion.flow_id == flow_id)
 
 
+async def unlink_agent_a2a_refs(
+    db: AsyncSession,
+    *,
+    agent_id: UUID | None = None,
+    peer_id: UUID | None = None,
+) -> None:
+    """删除 A2A 引用与宿主绑定行（删 Agent 或 Peer 前调用）。
+
+    ``agt_agent_a2a_peer_refs`` / ``agt_a2a_peer_bindings`` **没有 tenant_id 列**，
+    所以既进不了 ``purge_tenant_data`` 的按租户清理，也躲过了
+    ``test_tenant_purge_coverage`` 的静态守卫（该守卫只比对带 tenant_id 的表）。
+
+    历史实现删 Agent / 软删 Peer 都不碰这两张表，于是留下两类悬空行：
+    - 引用了已删智能体的绑定，``list_host_peer_bindings(agent_id)`` 之外无人清理；
+    - 引用了已软删 Peer 的引用，对话编排仍会按 ``enabled`` 取到 peer 并尝试调用。
+
+    ORM 上虽声明了 ``ondelete=CASCADE``，但项目按「无物理外键」部署（见本包 docstring），
+    且软删不触发级联，故必须在业务层显式清。
+    """
+    if agent_id is None and peer_id is None:
+        return
+
+    ref_stmt = delete(AgentA2aPeerRef)
+    bind_stmt = delete(A2aPeerBinding)
+    if agent_id is not None:
+        ref_stmt = ref_stmt.where(AgentA2aPeerRef.agent_id == agent_id)
+        bind_stmt = bind_stmt.where(A2aPeerBinding.parent_agent_id == agent_id)
+    if peer_id is not None:
+        ref_stmt = ref_stmt.where(AgentA2aPeerRef.peer_id == peer_id)
+        bind_stmt = bind_stmt.where(A2aPeerBinding.peer_id == peer_id)
+    await db.execute(ref_stmt)
+    await db.execute(bind_stmt)
+
+
 async def before_delete_agent(db: AsyncSession, agent_id: UUID) -> None:
-    """删智能体前：子 Agent 绑定、KB 绑定、市场引用、Hook、定时任务。"""
+    """删智能体前：子 Agent 绑定、KB 绑定、A2A 引用、市场引用、Hook、定时任务。"""
     await unlink_sub_agent_bindings(db, parent_agent_id=agent_id, child_agent_id=agent_id)
     await unlink_agent_kb_bindings(db, agent_id=agent_id)
+    await unlink_agent_a2a_refs(db, agent_id=agent_id)
     await nullify_app_install_refs(db, agent_id=agent_id)
     await delete_hook_bindings_for_target(db, HookScope.AGENT, agent_id)
     await mark_deleted_where(

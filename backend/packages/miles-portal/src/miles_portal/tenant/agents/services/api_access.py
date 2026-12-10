@@ -105,6 +105,10 @@ class AgentApiAccessService(BaseService):
         """创建 API Key；超有效上限抛 ``BadRequestError``，明文仅本次返回。"""
         assert self.ctx is not None
         agent = await self._require_agent(agent_id)
+        # schema 的 ``min_length=1`` 拦不住纯空白：strip 后为空会让密钥在列表里显示为无名。
+        name = (body.name or "").strip()
+        if not name:
+            raise BadRequestError("密钥名称不能为空")
         active = await self.keys.count_active(agent.tenant_id, agent_id)
         if active >= MAX_ACTIVE_AGENT_API_KEYS:
             raise BadRequestError(f"每个智能体最多 {MAX_ACTIVE_AGENT_API_KEYS} 个有效密钥，请先吊销后再创建")
@@ -112,7 +116,7 @@ class AgentApiAccessService(BaseService):
         row = await self.keys.create(
             tenant_id=agent.tenant_id,
             agent_id=agent_id,
-            name=body.name.strip(),
+            name=name,
             key_prefix=prefix,
             key_hash=digest,
             created_by=self.ctx.user_id,

@@ -42,6 +42,22 @@ MODERATION_PROMPT = (
 # 单次对话/流程最多审核的图片数（防 Vision 成本爆炸）
 DEFAULT_MAX_MEDIA_AUDIT = 5
 
+#: 模型常把布尔写成字符串，``bool("false")`` 为真 —— 审计链路上这是漏放行而非显示问题。
+_FALSEY = frozenset({"false", "0", "no", "off", "n", "none", "null", "否", "不", "不是", "违规"})
+
+
+def coerce_safe(value: object, *, default: bool = True) -> bool:
+    """把模型返回的 ``safe`` 归一成 bool：字符串 "false"/"0"/"否" 均视为**不安全**。"""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() not in _FALSEY
+    if isinstance(value, (int, float)):
+        return value != 0
+    return default
+
 
 async def _pick_moderation_model(db: AsyncSession, tenant_id: UUID) -> ModelConfig | None:
     """优先 Vision，其次 LLM；限租户可见（本租户自定义 + 已发布内置）。"""
@@ -134,10 +150,17 @@ async def check_media_safety(
         start = raw.find("{")
         end = raw.rfind("}") + 1
         if start >= 0 and end > start:
+            # ``find("{") + rfind("}")`` 切出的片段必然是 JSON 对象（或解码失败），
+            # 因此无需再判列表/标量。
             parsed = json.loads(raw[start:end])
+            safe = coerce_safe(parsed.get("safe"))
+            category = str(parsed.get("category") or "").strip() or "none"
+            if not safe and category == "none":
+                # 判了不安全却没给类型：别让下游把 "none" 当成「无风险」写进拦截日志。
+                category = "违规"
             return {
-                "safe": bool(parsed.get("safe", True)),
-                "category": str(parsed.get("category", "") or "none"),
+                "safe": safe,
+                "category": category,
                 "reason": str(parsed.get("reason", "")),
                 "attachment_id": str(attachment_id),
             }

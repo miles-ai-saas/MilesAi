@@ -175,8 +175,18 @@ class A2aPeerService(BaseService):
         return _peer_out(row)
 
     async def delete_peer(self, peer_id: UUID) -> None:
-        """软删 Peer（绑定表由 FK 级联或业务先解绑）。"""
+        """软删 Peer，并清掉所有指向它的引用/绑定。
+
+        软删不会触发 FK 级联（且项目按无物理外键部署），若不清引用，
+        宿主与自定义智能体的绑定行会一直指向一个已删 Peer：管理页仍显示该条目，
+        对话编排也会按 ``enabled`` 取到它并逐轮尝试调用。
+        """
+        # 延迟导入：deletion 包 __init__ 会带出 document 清理（依赖 miles_ai），
+        # 与本模块的 Peer 登记无关，放在顶层会平白加重导入面。
+        from miles_portal.deletion.cascade import unlink_agent_a2a_refs
+
         row = await self._get_peer_or_raise(peer_id)
+        await unlink_agent_a2a_refs(self.db, peer_id=peer_id)
         await mark_deleted(self.db, row)
 
     async def sync_peer_card(self, peer_id: UUID) -> A2aPeerSyncResult:

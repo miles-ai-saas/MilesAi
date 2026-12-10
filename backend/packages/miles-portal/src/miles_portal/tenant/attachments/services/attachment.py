@@ -33,6 +33,44 @@ from miles_portal.tenant.attachments.schemas.meta import AttachmentMetaOut
 logger = get_logger(__name__)
 settings = get_settings()
 
+#: ``sys_attachments.filename`` 是 ``String(512)``；对象 key 拼接后再受 ``String(1024)``
+#: 约束（``{tenant}/{attachments}/{id}/{filename}``）。文件名是**客户端可控**的
+#: multipart 头部字段，不截断就会在 flush 时以 DataError 变成 500。
+_MAX_FILENAME = 200
+_MAX_MIME = 128
+_FALLBACK_MIME = "application/octet-stream"
+
+
+def sanitize_filename(raw: str | None) -> str | None:
+    """文件名归一：去目录部分与控制字符、限长；空白/无有效字符返回 ``None``。
+
+    客户端可能传 ``../../etc/passwd`` 或含 ``\\`` / 换行 / 超长串。对象存储里
+    ``..`` 只是字面量，但 ``/`` 会切出伪目录层级，且超长会撞列宽 —— 这里一并收口。
+    """
+    if not raw:
+        return None
+    name = raw.replace("\\", "/").split("/")[-1]
+    name = "".join(ch for ch in name if ch.isprintable()).strip().strip(".")
+    if not name:
+        return None
+    if len(name) > _MAX_FILENAME:
+        stem, dot, suffix = name.rpartition(".")
+        if dot and 0 < len(suffix) <= 10:
+            keep = max(1, _MAX_FILENAME - len(suffix) - 1)
+            name = f"{stem[:keep]}.{suffix}"
+        else:
+            name = name[:_MAX_FILENAME]
+    return name
+
+
+def sanitize_mime(raw: str | None) -> str:
+    """MIME 归一：去空白与参数（``; charset=...``）、限长，空白回退 octet-stream。"""
+    value = str(raw or "").split(";")[0].strip().lower()
+    value = "".join(ch for ch in value if ch.isprintable())
+    if not value or "/" not in value:
+        return _FALLBACK_MIME
+    return value[:_MAX_MIME]
+
 
 class AttachmentService(BaseService):
     """通用附件上传/列表/删除；object_key 与 KB 文档路径分离，仍扣 storage 配额。"""
@@ -83,19 +121,23 @@ class AttachmentService(BaseService):
         meta: AttachmentUploadMeta,
     ) -> AttachmentOut:
         """校验类型与配额 → OSS → apply_storage_delta。"""
-        if not file.filename:
+        filename = sanitize_filename(file.filename)
+        if not filename:
             raise BadRequestError("文件名不能为空")
+        if (meta.resource_type is None) != (meta.resource_id is None):
+            # 只给一半会让附件挂在「无从反查」的资源上，列表按资源过滤永远查不到。
+            raise BadRequestError("resource_type 与 resource_id 须同时提供或同时留空")
         content = await file.read()
         await assert_can_upload_bytes(self.db, self.ctx.tenant_id, len(content))
-        mime = file.content_type or "application/octet-stream"
-        if not is_kb_upload_allowed(file.filename, mime):
+        mime = sanitize_mime(file.content_type)
+        if not is_kb_upload_allowed(filename, mime):
             raise BadRequestError(f"不支持的文件类型: {mime}。{kb_upload_allowed_hint()}")
 
         storage = await resolve_object_storage_async(self.ctx.tenant_id, self.db)
         att = await self.repo.create(
             tenant_id=self.ctx.tenant_id,
             uploaded_by=self.ctx.user_id,
-            filename=file.filename,
+            filename=filename,
             mime_type=mime,
             file_size=len(content),
             object_bucket=storage.default_bucket,
@@ -104,7 +146,7 @@ class AttachmentService(BaseService):
             resource_type=meta.resource_type,
             resource_id=meta.resource_id,
         )
-        object_key = build_attachment_object_key(str(self.ctx.tenant_id), str(att.id), file.filename)
+        object_key = build_attachment_object_key(str(self.ctx.tenant_id), str(att.id), filename)
         att.object_key = object_key
         await asyncio.to_thread(storage.storage.upload_bytes, content, object_key, mime)
         await apply_storage_delta(self.db, self.ctx.tenant_id, len(content))

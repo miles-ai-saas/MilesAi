@@ -58,18 +58,23 @@ def _ensure_tenant_custom(model: ModelConfig, tenant_id: UUID) -> ModelConfig:
     return model
 
 
+def _validate_rerank_model(model: ModelConfig) -> None:
+    """同步/异步两条解析路径共用的前置校验（避免两份实现各自漂移）。"""
+    ensure_rerank_model_type(model)
+    if not model.is_active:
+        raise BadRequestError("重排模型已停用")
+    if model.is_builtin and model.publish_status != ModelPublishStatus.PUBLISHED.value:
+        raise BadRequestError("内置重排模型未发布或已下架")
+
+
 async def resolve_rerank_model(
     db: AsyncSession,
     model: ModelConfig,
     tenant_id: UUID,
 ) -> ModelConfig:
     """合并 BYOK 并校验内置/租户自定义 rerank 模型可用性。"""
-    ensure_rerank_model_type(model)
-    if not model.is_active:
-        raise BadRequestError("重排模型已停用")
+    _validate_rerank_model(model)
     if model.is_builtin:
-        if model.publish_status != ModelPublishStatus.PUBLISHED.value:
-            raise BadRequestError("内置重排模型未发布或已下架")
         cred = await load_tenant_credential(db, tenant_id, model.id)
         return _apply_builtin_credential(model, cred)
     return _ensure_tenant_custom(model, tenant_id)
@@ -88,12 +93,8 @@ def resolve_rerank_model_sync(db: Session, model_id: UUID, tenant_id: UUID) -> M
     model = db.execute(select(ModelConfig).where(ModelConfig.id == model_id, not_deleted(ModelConfig))).scalar_one_or_none()
     if not model:
         raise BadRequestError("重排模型不存在")
-    ensure_rerank_model_type(model)
-    if not model.is_active:
-        raise BadRequestError("重排模型已停用")
+    _validate_rerank_model(model)
     if model.is_builtin:
-        if model.publish_status != ModelPublishStatus.PUBLISHED.value:
-            raise BadRequestError("内置重排模型未发布或已下架")
         cred = _load_tenant_credential_sync(db, tenant_id, model.id)
         return _apply_builtin_credential(model, cred)
     return _ensure_tenant_custom(model, tenant_id)
