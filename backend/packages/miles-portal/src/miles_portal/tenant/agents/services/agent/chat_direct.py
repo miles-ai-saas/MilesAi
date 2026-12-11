@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from miles_common.values import cfg_bool, cfg_float, cfg_int
 from miles_core.media_reader import build_flow_media_reader
 from miles_core.models.agent import Agent
 from miles_core.models.compliance.constants import SCAN_MODULE_AGENT_CHAT
@@ -40,7 +41,7 @@ class AgentChatDirectMixin:
         用短会话读取器：本方法只读对象存储，不该借用请求会话——否则对象存储 I/O
         期间请求事务一直开着（两条 RAG 路径与直连路径都会调用本方法）。
         """
-        max_media = int((agent.config or {}).get("max_media_per_turn", 10))
+        max_media = cfg_int(agent.config, "max_media_per_turn", 10, minimum=0, maximum=50)
         parts: list = []
         if body.media:
             parts = await resolve_media_refs(
@@ -103,7 +104,7 @@ class AgentChatDirectMixin:
                     *history,
                     user_msg,
                 ],
-                temperature=float((agent.config or {}).get("temperature", 0.7)),
+                temperature=cfg_float(agent.config, "temperature", 0.7, minimum=0.0, maximum=2.0),
                 usage_sink=usage_sink,
                 on_delta=on_delta,
             )
@@ -159,7 +160,7 @@ class AgentChatDirectMixin:
 
         cfg = agent.config if isinstance(agent.config, dict) else {}
         hint = _knowledge_tools_system_hint(list(kb_ids)) if kb_ids else ""
-        if cfg.get("enable_generative_tools"):
+        if cfg_bool(cfg, "enable_generative_tools"):
             hint += _generative_tools_system_hint(
                 image_n=body.generative_image_n,
                 video_duration=body.generative_video_duration,

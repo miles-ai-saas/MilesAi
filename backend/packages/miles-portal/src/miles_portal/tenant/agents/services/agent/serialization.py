@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from miles_common.values import cfg_bool
 from miles_core.models.agent import Agent, AgentType
 from miles_portal.tenant.a2a.services.host_bindings import list_host_peer_bindings
 from miles_portal.tenant.a2a.services.peer_refs import list_all_agent_a2a_peer_refs
@@ -25,7 +26,7 @@ def should_use_tools_with_kb(agent: Agent, kb_ids: list[str]) -> bool:
     内置工具 ``knowledge_search`` 交由 LLM 自行决定是否调用，不再强制走线性 RAG。
     """
     cfg = agent.config if isinstance(agent.config, dict) else {}
-    tools_on = bool(cfg.get("enable_tool_calling") or cfg.get("enable_generative_tools"))
+    tools_on = cfg_bool(cfg, "enable_tool_calling") or cfg_bool(cfg, "enable_generative_tools")
     return bool(kb_ids and agent.model_config_id and tools_on)
 
 

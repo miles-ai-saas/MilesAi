@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel
 
+from miles_common.values import cfg_bool
 from miles_core.models.tool.parameters import parameters_to_pydantic
 
 from .inputs import (
@@ -258,7 +259,7 @@ def build_platform_tools(
     tools = [*get_platform_tools(), *select_opt_in_builtin_tools(cfg)]
     if bound_skill_ids(cfg):
         tools = [*tools, *get_skill_bound_tools()]
-    if cfg.get("enable_generative_tools"):
+    if cfg_bool(cfg, "enable_generative_tools"):
         tools = [*tools, *get_generative_tools()]
     for spec in custom_specs or []:
         if spec.tool_type == "http":

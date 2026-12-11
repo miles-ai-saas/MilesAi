@@ -77,6 +77,24 @@ async def emit_answer_deltas(ws: WebSocket, text: str, *, chunk_size: int = 32) 
         await asyncio.sleep(0)
 
 
+def error_payload(exc: BaseException) -> dict[str, Any]:
+    """``chat.error`` 的 payload：业务异常带业务码与 retry_after，其余脱敏。
+
+    WS 与 SSE 共用同一份：直接回 ``str(exc)`` 会把 SQL 片段、对象存储路径、
+    厂商响应体透给客户端 —— 与 HTTP 路径 ``public_error_message`` 口径不一致。
+    """
+    from miles_common.exceptions import AppError
+    from miles_core.web.handlers import public_error_message
+
+    if isinstance(exc, AppError):
+        payload: dict[str, Any] = {"message": exc.message, "code": exc.code}
+        retry_after = getattr(exc, "retry_after", None)
+        if retry_after:
+            payload["retry_after"] = int(retry_after)
+        return payload
+    return {"message": public_error_message(exc), "code": 500}
+
+
 def parse_client_frame(raw: str) -> tuple[str, dict[str, Any]]:
     """解析客户端帧为 ``(type, payload)``；结构非法时抛 ``ValueError``。"""
     data = json.loads(raw)

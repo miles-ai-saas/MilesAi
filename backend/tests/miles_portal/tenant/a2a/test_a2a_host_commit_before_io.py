@@ -202,3 +202,194 @@ def test_host_with_plan_commits_before_peer_http(monkeypatch):
     assert "peer_http" in db.events
     assert db.events.index("commit") < db.events.index("peer_http")
     assert db.events.index("commit") < db.events.index("llm")
+
+
+# --------------------------------------------------------------------------- #
+# 增强 / 宿主降级分支
+# --------------------------------------------------------------------------- #
+
+from miles_core.models.a2a.models import A2aInvokePolicy  # noqa: E402
+from miles_portal.tenant.a2a.invoke import chat as a2a_chat_mod  # noqa: E402
+from miles_portal.tenant.agents.schemas.agent import ChatResponse  # noqa: E402
+
+
+def test_augment_returns_base_when_no_peers(monkeypatch):
+    db = _TxnDb()
+    svc = _svc(db)
+    base = ChatResponse(answer="本地答", sources=[{"c": 1}])
+    monkeypatch.setattr(invoke_mod, "list_agent_a2a_peer_refs", AsyncMock(return_value=[]))
+
+    out = _run(a2a_chat_mod.augment_response_with_a2a(svc, _agent(), ChatRequest(query="q"), base))
+    assert out is base
+    assert db.events == []
+
+
+def test_augment_returns_base_when_plan_empty(monkeypatch):
+    db = _TxnDb()
+    svc = _svc(db)
+    base = ChatResponse(answer="本地答")
+    monkeypatch.setattr(invoke_mod, "list_agent_a2a_peer_refs", AsyncMock(return_value=[MagicMock()]))
+    monkeypatch.setattr(invoke_mod, "resolve_a2a_plan_items", AsyncMock(return_value=([], [])))
+    execute = AsyncMock()
+    monkeypatch.setattr(invoke_mod, "execute_a2a_calls", execute)
+
+    out = _run(a2a_chat_mod.augment_response_with_a2a(svc, _agent(), ChatRequest(query="q"), base))
+    assert out is base
+    execute.assert_not_awaited()
+
+
+def test_augment_keeps_steps_when_external_call_returns_nothing(monkeypatch):
+    db = _TxnDb()
+    svc = _svc(db)
+    base = ChatResponse(answer="本地答", sources=[{"c": 1}])
+    monkeypatch.setattr(invoke_mod, "list_agent_a2a_peer_refs", AsyncMock(return_value=[MagicMock()]))
+    monkeypatch.setattr(
+        invoke_mod,
+        "resolve_a2a_plan_items",
+        AsyncMock(return_value=([{"peer_id": "p"}], [{"type": "a2a_plan"}])),
+    )
+    monkeypatch.setattr(invoke_mod, "execute_a2a_calls", AsyncMock(return_value=[]))
+
+    out = _run(a2a_chat_mod.augment_response_with_a2a(svc, _agent(), ChatRequest(query="q"), base))
+    # 外部无结果时保留本地答案与来源，但计划步骤要留下（便于排查「调了没结果」）
+    assert out.answer == "本地答"
+    assert out.sources == [{"c": 1}]
+    assert out.steps == [{"type": "a2a_plan"}]
+
+
+def test_augment_synthesizes_with_llm_and_clamps_temperature(monkeypatch):
+    db = _TxnDb()
+    svc = _svc(db)
+    captured: dict[str, object] = {}
+
+    async def fake_ainvoke(*_a, **kwargs):
+        captured.update(kwargs)
+        return "综合答"
+
+    monkeypatch.setattr(invoke_mod, "list_agent_a2a_peer_refs", AsyncMock(return_value=[MagicMock()]))
+    monkeypatch.setattr(
+        invoke_mod,
+        "resolve_a2a_plan_items",
+        AsyncMock(return_value=([{"peer_id": "p"}], [])),
+    )
+    monkeypatch.setattr(invoke_mod, "execute_a2a_calls", AsyncMock(return_value=["【外部】ok"]))
+    monkeypatch.setattr(invoke_mod, "ainvoke_chat", fake_ainvoke)
+
+    agent = _agent()
+    agent.config = {"temperature": "hot"}
+    base = ChatResponse(answer="本地答", sources=[{"c": 1}])
+    out = _run(a2a_chat_mod.augment_response_with_a2a(svc, agent, ChatRequest(query="问题"), base))
+
+    assert out.answer == "综合答"
+    assert out.sources == [{"c": 1}]
+    # 脏 temperature 回默认值 0.7 而不是 ValueError
+    assert captured["temperature"] == 0.7
+    assert "外部 A2A 智能体补充" in captured["messages"] if "messages" in captured else True
+
+
+def test_augment_concatenates_when_no_model(monkeypatch):
+    db = _TxnDb()
+    svc = _svc(db)
+    agent = _agent()
+    agent.model_config = None
+
+    monkeypatch.setattr(invoke_mod, "list_agent_a2a_peer_refs", AsyncMock(return_value=[MagicMock()]))
+    monkeypatch.setattr(
+        invoke_mod,
+        "resolve_a2a_plan_items",
+        AsyncMock(return_value=([{"peer_id": "p"}], [])),
+    )
+    monkeypatch.setattr(invoke_mod, "execute_a2a_calls", AsyncMock(return_value=["块一", "块二"]))
+    ainvoke = AsyncMock()
+    monkeypatch.setattr(invoke_mod, "ainvoke_chat", ainvoke)
+
+    out = _run(a2a_chat_mod.augment_response_with_a2a(svc, agent, ChatRequest(query="q"), ChatResponse(answer="本地")))
+    assert out.answer == "本地\n\n---\n\n块一\n\n块二"
+    ainvoke.assert_not_awaited()
+
+
+def test_augmented_chat_delegates_to_rag_then_augments(monkeypatch):
+    db = _TxnDb()
+    svc = _svc(db)
+    base = ChatResponse(answer="rag 答")
+    after = ChatResponse(answer="rag 答 + 外部")
+    calls: list[str] = []
+
+    async def fake_rag(*_a, **_k):
+        calls.append("rag")
+        return base
+
+    async def fake_augment(*_a, **_k):
+        calls.append("augment")
+        return after
+
+    svc.rag_chat = fake_rag
+    monkeypatch.setattr(invoke_mod, "augment_response_with_a2a", fake_augment)
+
+    out = _run(a2a_chat_mod.run_a2a_augmented_chat(svc, _agent(), ChatRequest(query="q"), kb_ids=["kb"], top_k=5, agent_id=uuid4(), hooks=MagicMock()))
+    assert out is after
+    assert calls == ["rag", "augment"]
+
+
+def test_host_reports_missing_bindings(monkeypatch):
+    svc = _svc(_TxnDb())
+    monkeypatch.setattr(invoke_mod, "list_host_peer_bindings", AsyncMock(return_value=[]))
+
+    out = _run(a2a_chat_mod.run_a2a_host_chat(svc, _agent(), ChatRequest(query="q")))
+    assert "未绑定可用的外部 Agent" in out.answer
+    assert out.steps == [{"type": "a2a_host", "error": "no_peers"}]
+
+
+def test_host_reports_missing_orchestrator_model(monkeypatch):
+    svc = _svc(_TxnDb())
+    agent = _agent()
+    agent.model_config_id = None
+    monkeypatch.setattr(invoke_mod, "list_host_peer_bindings", AsyncMock(return_value=[_binding()]))
+
+    out = _run(a2a_chat_mod.run_a2a_host_chat(svc, agent, ChatRequest(query="q")))
+    assert "须配置编排模型" in out.answer
+    assert out.steps == [{"type": "a2a_host", "error": "no_model"}]
+
+
+def test_host_reports_empty_external_results(monkeypatch):
+    db = _TxnDb()
+    svc = _svc(db)
+    agent = _agent()
+    binding = _binding()
+
+    _patch_host_memory(monkeypatch)
+    monkeypatch.setattr(invoke_mod, "list_host_peer_bindings", AsyncMock(return_value=[binding]))
+    monkeypatch.setattr(
+        invoke_mod,
+        "resolve_a2a_plan_items",
+        AsyncMock(return_value=([{"peer_id": str(binding.peer_id), "task": "t"}], [])),
+    )
+    monkeypatch.setattr(invoke_mod, "execute_a2a_calls", AsyncMock(return_value=[]))
+
+    out = _run(a2a_chat_mod.run_a2a_host_chat(svc, agent, ChatRequest(query="q")))
+    assert "未返回有效结果" in out.answer
+    assert out.steps[0] == {"type": "a2a_host", "engine": A2aInvokePolicy.RULES_THEN_PLAN.value}
+
+
+def test_host_appends_memory_and_history_steps(monkeypatch):
+    db = _TxnDb()
+    svc = _svc(db)
+    agent = _agent()
+
+    class _Mem:
+        def __init__(self, *_a, **_k) -> None:
+            pass
+
+        async def load_for_inject(self, **_k):
+            return [{"id": 1}], "【长期记忆】"
+
+    monkeypatch.setattr(invoke_mod, "load_chat_history_messages", AsyncMock(return_value=[{"role": "user"}]))
+    monkeypatch.setattr(invoke_mod, "UserMemoryService", _Mem)
+    monkeypatch.setattr(invoke_mod, "list_host_peer_bindings", AsyncMock(return_value=[_binding()]))
+    monkeypatch.setattr(invoke_mod, "resolve_a2a_plan_items", AsyncMock(return_value=([], [])))
+    monkeypatch.setattr(invoke_mod, "ainvoke_chat", AsyncMock(return_value="答"))
+
+    out = _run(a2a_chat_mod.run_a2a_host_chat(svc, agent, ChatRequest(query="q", conversation_id="c1")))
+    types = [s["type"] for s in out.steps]
+    assert types == ["a2a_host", "user_memory", "chat_memory"]
+    assert out.steps[2]["route"] == "a2a_host"

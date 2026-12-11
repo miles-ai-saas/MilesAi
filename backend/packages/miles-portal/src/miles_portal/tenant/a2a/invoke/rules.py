@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from miles_common.values import cfg_int
 from miles_core.models.a2a.models import (
     A2aInvokePolicy,
     A2aPeerBinding,
@@ -21,8 +22,8 @@ def _policy(agent: Agent) -> A2aInvokePolicy:
 
 
 def _max_calls(agent: Agent) -> int:
-    """单轮最多调用的外部 peer 数。"""
-    return int((agent.config or {}).get("max_a2a_calls_per_turn", 2))
+    """单轮最多调用的外部 peer 数（配置写错时回退 2，夹取到 0..20）。"""
+    return cfg_int(agent.config, "max_a2a_calls_per_turn", 2, minimum=0, maximum=20)
 
 
 def _query_matches_keywords(query: str, keywords: list[str]) -> bool:

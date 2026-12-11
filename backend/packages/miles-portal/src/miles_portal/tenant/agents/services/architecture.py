@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_ai.rag.graph.runner import should_use_langgraph_rag
 from miles_common.exceptions import NotFoundError
+from miles_common.values import cfg_bool
 from miles_core.models.agent import Agent, AgentType
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted
@@ -74,7 +75,7 @@ def _resolve_primary_path(
     kb_ids = [str(kb.id) for kb in agent.knowledge_bases or []]
     cfg = agent.config or {}
     if not kb_ids:
-        if cfg.get("enable_tool_calling") and agent.model_config_id:
+        if cfg_bool(cfg, "enable_tool_calling") and agent.model_config_id:
             return "tool_calling"
         return "direct"
 

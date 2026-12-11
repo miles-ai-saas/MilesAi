@@ -18,11 +18,12 @@ from __future__ import annotations
 
 import math
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 from miles_common.exceptions import RateLimitError
+from miles_common.values import as_config, as_int
 from miles_core.infra.redis import get_redis
 from miles_core.logging import get_logger
 from miles_core.models.agent import Agent
@@ -30,25 +31,24 @@ from miles_core.tenant import TenantContext
 
 logger = get_logger(__name__)
 
+#: ``limits.max_tool_iterations`` 的硬上界；防止误配把工具循环拉到失控轮次。
+MAX_TOOL_ITERATIONS = 20
+
 
 def _limits_cfg(agent_or_config: Agent | dict | None) -> dict:
     if agent_or_config is None:
         return {}
-    if isinstance(agent_or_config, dict):
-        cfg = agent_or_config
-    else:
-        cfg = agent_or_config.config if isinstance(agent_or_config.config, dict) else {}
-    raw = cfg.get("limits")
-    return raw if isinstance(raw, dict) else {}
+    cfg = as_config(agent_or_config if isinstance(agent_or_config, dict) else getattr(agent_or_config, "config", None))
+    return as_config(cfg.get("limits"))
 
 
 def _positive_int(value: Any) -> int:
-    if value is None:
-        return 0
-    try:
-        return max(0, int(value))
-    except (TypeError, ValueError):
-        return 0
+    """非负整数；``None`` / 非数字串 / 容器 / 布尔一律 0（= 不限）。
+
+    ``bool`` 必须排除：``int(True) == 1`` 会让 ``chat_per_minute: true`` 静默变成
+    「每分钟只允许 1 次」，而不是按「配置写错」处理。
+    """
+    return as_int(value, 0, minimum=0)
 
 
 def agent_chat_per_minute(agent: Agent) -> int:
@@ -67,23 +67,33 @@ def resolve_max_tool_iterations(config: dict | None, *, default: int = 5) -> int
     """读 ``limits.max_tool_iterations``；``0`` / 非正数 / 缺省一律回 ``default``。
 
     根 ``max_tool_iterations`` 不再读取 —— 迁移 008 已把它搬进 ``limits``。
+    上界 ``MAX_TOOL_ITERATIONS`` 必需：配置写错（如 ``8`` 打成 ``800``）会让
+    tool_agent 循环跑到真正的超时/费用爆炸才停。
     """
     n = _positive_int(_limits_cfg(config).get("max_tool_iterations"))
-    return n if n > 0 else default
+    return min(n, MAX_TOOL_ITERATIONS) if n > 0 else default
 
 
 async def _incr_fixed_window(key: str, *, limit: int, window_sec: int) -> tuple[bool, int]:
-    """返回 ``(allowed, retry_after_seconds)``。limit<=0 视为不限。"""
+    """返回 ``(allowed, retry_after_seconds)``。limit<=0 视为不限。
+
+    每次自增后都确认键上有 TTL，而不是只在 ``count == 1`` 时 EXPIRE：
+    ``INCR`` 与 ``EXPIRE`` 不是原子操作，任何一次「已自增但未落地过期」
+    （进程被 kill、连接中断、或历史版本留下的无 TTL 脏键）都会留下永不过期的
+    计数键 —— 落在日窗口上就是该用户当天配额被**永久**耗尽，且无自愈路径。
+    """
     if limit <= 0:
         return True, 0
     try:
         redis = get_redis()
         count = await redis.incr(key)
-        if count == 1:
-            await redis.expire(key, window_sec + 5)
+        ttl = await redis.ttl(key)
+        if ttl is None or ttl < 0:
+            # 新键 / 脏键（``-1`` 无过期、``-2`` 已消失）：补过期时间，回填窗口值
+            ttl = window_sec + 5
+            await redis.expire(key, ttl)
         if count > limit:
-            ttl = await redis.ttl(key)
-            retry = ttl if ttl and ttl > 0 else window_sec
+            retry = ttl if ttl > 0 else window_sec
             return False, max(1, int(retry))
         return True, 0
     except Exception:
@@ -99,7 +109,8 @@ async def assert_agent_chat_limits(agent: Agent, ctx: TenantContext) -> None:
         return
     uid = ctx.user_id
     aid = agent.id
-    now = time.time()
+    now_dt = datetime.now(UTC)
+    now = now_dt.timestamp()
     if rpm > 0:
         bucket = int(now // 60)
         key = f"agent_limit:chat_m:{aid}:{uid}:{bucket}"
@@ -110,12 +121,13 @@ async def assert_agent_chat_limits(agent: Agent, ctx: TenantContext) -> None:
                 retry_after=retry,
             )
     if rpd > 0:
-        day = datetime.now(UTC).strftime("%Y%m%d")
+        # 日窗键与窗口长度取自同一个 ``now_dt``：分两次取时间会在 UTC 零点前后
+        # 得到「今天的键 + 明天的窗口」，配额跨日不重置或提前重置。
+        day = now_dt.strftime("%Y%m%d")
         key = f"agent_limit:chat_d:{aid}:{uid}:{day}"
         # 日窗 TTL：到次日 UTC 0 点的秒数 + 缓冲
-        now_dt = datetime.now(UTC)
-        tomorrow = (now_dt.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()) + 86400
-        window = max(60, math.ceil(tomorrow - now))
+        midnight = now_dt.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        window = max(60, math.ceil((midnight - now_dt).total_seconds()))
         ok, retry = await _incr_fixed_window(key, limit=rpd, window_sec=window)
         if not ok:
             raise RateLimitError(

@@ -6,6 +6,7 @@ from uuid import UUID
 
 from miles_ai.flow_runtime.runtime_factory import get_flow_runtime
 from miles_common.exceptions import BadRequestError
+from miles_common.values import as_config, cfg_bool, cfg_int
 from miles_core.logging import get_logger
 from miles_core.models.agent import Agent, AgentStatus, AgentType
 from miles_core.models.compliance.constants import SCAN_MODULE_AGENT_CHAT
@@ -117,8 +118,8 @@ class AgentChatEntryMixin:
 
             # KB / top_k 对 a2a_augmented、flow、rag 三条路由相同，提前算一次
             kb_ids = [str(kb.id) for kb in agent.knowledge_bases]
-            top_k = int((agent.config or {}).get("top_k", 5))
-            cfg = agent.config or {}
+            top_k = cfg_int(agent.config, "top_k", 5, minimum=1, maximum=50)
+            cfg = as_config(agent.config)
 
             if agent.agent_type == AgentType.A2A:
                 from miles_portal.tenant.a2a.invoke import run_a2a_host_chat
@@ -142,7 +143,7 @@ class AgentChatEntryMixin:
             )
 
             if chat_intent_router_enabled(agent):
-                tools_on = bool(cfg.get("enable_tool_calling") or cfg.get("enable_generative_tools"))
+                tools_on = cfg_bool(cfg, "enable_tool_calling") or cfg_bool(cfg, "enable_generative_tools")
                 catalog = build_capability_catalog(
                     has_model=bool(agent.model_config_id),
                     has_kb=bool(kb_ids),

@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from miles_common.values import cfg_bool
 from miles_core.models.mcp.models import McpService
 from miles_core.models.skill.models import SkillPackage
 from miles_core.models.tool.models import Tool
@@ -45,7 +46,7 @@ async def _append_platform_tools_block(
     parts: list[str],
 ) -> None:
     """enable_tool_calling 时，将可选平台工具摘要写入 prompt（与 function schema 互补）。"""
-    if not config.get("enable_tool_calling"):
+    if not cfg_bool(config, "enable_tool_calling"):
         return
     raw_slugs = config.get("tool_slugs") or []
     if isinstance(raw_slugs, str):
@@ -54,7 +55,7 @@ async def _append_platform_tools_block(
 
     lines: list[str] = []
     skill_bound = bool(bound_skill_ids(config))
-    generative_on = bool(config.get("enable_generative_tools"))
+    generative_on = cfg_bool(config, "enable_generative_tools")
     for t in BUILTIN_REGISTRY:
         slug = t["slug"]
         if t.get("skill_bound_only") and not skill_bound:
@@ -163,7 +164,7 @@ async def build_skill_mcp_prompt_block(
         filters = tenant_filters(ctx, McpService.tenant_id)
         stmt = select(McpService).where(McpService.id.in_(mcp_ids), *filters)
         services = (await db.execute(stmt)).scalars().all()
-        callable_hint = bool(config.get("enable_tool_calling") or config.get("enable_generative_tools"))
+        callable_hint = cfg_bool(config, "enable_tool_calling") or cfg_bool(config, "enable_generative_tools")
         for svc in services:
             tools = [
                 t for t in (svc.tools_cache or []) if isinstance(t, dict) and str(t.get("name") or "").strip() and not str(t["name"]).endswith("_placeholder")

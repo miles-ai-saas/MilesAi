@@ -8,7 +8,7 @@
 - ``chat.step``：步骤对象
 - ``tool.confirm_required``：待确认工具
 - ``chat.done``：完整 ``ChatResponse`` JSON
-- ``chat.error``：``{"message": "...", "code": optional}``
+- ``chat.error``：``{"message": "...", "code": <业务码>, "retry_after": 秒（可选）}``
 """
 
 from __future__ import annotations
@@ -67,11 +67,11 @@ async def iter_agent_chat_sse(
                 await queue.put(("done", response))
             except AppError as exc:
                 await db.rollback()
-                await queue.put(("error", {"message": exc.message, "code": exc.status_code}))
+                await queue.put(("error", proto.error_payload(exc)))
             except Exception as exc:
                 await db.rollback()
                 logger.exception("agent chat sse failed agent_id=%s", agent_id)
-                await queue.put(("error", {"message": str(exc)}))
+                await queue.put(("error", proto.error_payload(exc)))
             finally:
                 await queue.put(None)
 
@@ -99,13 +99,37 @@ async def iter_agent_chat_sse(
                             "params": pt.params,
                         },
                     )
+                # ``ChatResponse.steps`` 契约即 ``list[dict]``（pydantic 已校验），无需再过滤
                 for step in response.steps or []:
-                    if isinstance(step, dict):
-                        yield format_sse(proto.CHAT_STEP, step)
+                    yield format_sse(proto.CHAT_STEP, step)
                 if not streamed:
                     for chunk in _chunk_text(response.answer or ""):
                         yield format_sse(proto.CHAT_DELTA, {"text": chunk})
                         await asyncio.sleep(0)
                 yield format_sse(proto.CHAT_DONE, response.model_dump(mode="json"))
-    finally:
-        await task
+    except GeneratorExit:
+        # 客户端断开（流被 close）：等本轮对话落库再退，否则留下扣费/审计写了一半
+        # 的回合。这里只等待、不再 yield，符合 close 语义。
+        await _drain_turn(task)
+        raise
+    except BaseException:
+        # 服务端取消/关停：不把在途回合一起取消（扣费与审计仍需完整），但也不让
+        # 关停路径卡在一次 LLM 调用上 —— 解除等待，回合跑完后结果直接丢弃。
+        task.add_done_callback(_discard_task_result)
+        raise
+
+
+async def _drain_turn(task: asyncio.Task[None]) -> None:
+    """等对话任务收尾且不连带取消它；自身被取消时转为「脱管」。"""
+    if task.done():
+        return
+    try:
+        await asyncio.shield(task)
+    except asyncio.CancelledError:
+        task.add_done_callback(_discard_task_result)
+
+
+def _discard_task_result(task: asyncio.Task[None]) -> None:
+    """取走脱离等待的任务结果，避免 ``Task exception was never retrieved``。"""
+    if not task.cancelled():
+        task.exception()

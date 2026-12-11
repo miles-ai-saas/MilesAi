@@ -10,6 +10,7 @@ from uuid import UUID
 from miles_ai.flow_runtime.types import RunContext
 from miles_ai.rag.generate import build_rag_prompt, format_hits_context, generate_rag_answer, retrieve_hits
 from miles_ai.rag.graph.runner import run_rag_workflow, should_use_langgraph_rag
+from miles_common.values import cfg_bool, cfg_float
 from miles_core.infra.db import AsyncSessionLocal
 from miles_core.media_reader import build_flow_media_reader
 from miles_core.models.agent import Agent
@@ -128,7 +129,7 @@ class AgentChatRagMixin(AgentChatDirectMixin):
         kb_bindings = build_kb_retrieval_bindings()
         if not kb_ids:
             cfg = agent.config if isinstance(agent.config, dict) else {}
-            if (cfg.get("enable_tool_calling") or cfg.get("enable_generative_tools")) and agent.model_config_id:
+            if (cfg_bool(cfg, "enable_tool_calling") or cfg_bool(cfg, "enable_generative_tools")) and agent.model_config_id:
                 base = await self.resolve_system_prompt(agent)
                 return await self._run_tool_agent(agent, body, agent_id=agent_id, system_prompt=base, on_delta=on_delta)
             return await self.direct_chat(agent, body, agent_id, hooks, on_delta=on_delta)
@@ -166,7 +167,7 @@ class AgentChatRagMixin(AgentChatDirectMixin):
                 retrieve_query = "用户附图提问"
             chat_query, _ = await self.resolve_chat_media_parts(agent, body)
             prompt_query = reasoning_query.strip() or chat_query
-            temperature = float((agent.config or {}).get("temperature", 0.7))
+            temperature = cfg_float(agent.config, "temperature", 0.7, minimum=0.0, maximum=2.0)
             history = await load_chat_history_messages(
                 self.db,
                 tenant_id=self.ctx.tenant_id,
@@ -250,8 +251,11 @@ class AgentChatRagMixin(AgentChatDirectMixin):
             if long_term:
                 steps = [*list(steps or []), {"type": "user_memory", "items": len(memory_rows), "chars": len(long_term)}]
         else:
+            # 无模型路径同样要兜住「只发图不写字」：空串检索会白跑一次 embedding，
+            # 且命中必然为空，用户拿不到任何摘要。
+            summary_query = body.query.strip() or ("用户附图提问" if body.media else body.query)
             all_hits = await retrieve_hits(
-                body.query,
+                summary_query,
                 tenant_id=agent.tenant_id,
                 kb_ids=kb_ids,
                 db=self.db,

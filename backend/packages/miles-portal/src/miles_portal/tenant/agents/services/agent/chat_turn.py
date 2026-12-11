@@ -5,6 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from miles_ai.rag.graph.runner import should_use_langgraph_rag
+from miles_common.values import cfg_bool
 from miles_core.models.agent import Agent
 from miles_core.models.compliance.constants import SCAN_MODULE_AGENT_CHAT
 from miles_core.models.hook.models import HookScope, HookTrigger
@@ -43,7 +44,7 @@ class AgentChatTurnMixin:
     def _resolve_rag_route(self, agent: Agent, kb_ids: list[str]) -> str:
         cfg = agent.config if isinstance(agent.config, dict) else {}
         if not kb_ids:
-            if (cfg.get("enable_tool_calling") or cfg.get("enable_generative_tools")) and agent.model_config_id:
+            if (cfg_bool(cfg, "enable_tool_calling") or cfg_bool(cfg, "enable_generative_tools")) and agent.model_config_id:
                 return "tool_agent"
             return "direct_llm"
         if should_use_tools_with_kb(agent, kb_ids):

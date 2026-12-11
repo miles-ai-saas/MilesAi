@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from miles_common.values import cfg_float
 from miles_core.models.a2a.models import A2aInvokePolicy
 from miles_core.models.agent import Agent
 from miles_portal.tenant.agents.schemas.agent import ChatRequest, ChatResponse
@@ -54,7 +55,7 @@ async def augment_response_with_a2a(
         final = await invoke_mod.ainvoke_chat(
             model,
             [{"role": "user", "content": synth}],
-            temperature=float((agent.config or {}).get("temperature", 0.7)),
+            temperature=cfg_float(agent.config, "temperature", 0.7, minimum=0.0, maximum=2.0),
             usage_sink=usage_sink,
         )
     else:
@@ -130,7 +131,7 @@ async def run_a2a_host_chat(
     system_prompt = f"{system_prompt}{long_term}{history_block}"
     model = await svc.resolve_invoke_model(agent.model_config)
     usage_sink = svc.chat_usage_sink(model, source_id=agent.id)
-    temperature = float((agent.config or {}).get("temperature", 0.7))
+    temperature = cfg_float(agent.config, "temperature", 0.7, minimum=0.0, maximum=2.0)
     # 释放请求事务：Peer HTTP / 编排 LLM 期间不长时间占连接（对齐 RAG）。
     await svc.db.commit()
 

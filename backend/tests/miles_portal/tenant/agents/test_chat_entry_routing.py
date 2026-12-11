@@ -569,3 +569,90 @@ async def test_on_delta_is_forwarded_to_rag_chat(monkeypatch):
     sentinel = object()
     await _bind(entry)(AGENT_ID, ChatRequest(query="q"), on_delta=sentinel)
     assert entry.on_delta is sentinel
+
+
+async def test_hook_payload_carries_marketplace_app_id(monkeypatch):
+    """市场应用外层存在时，Hook payload 带上 app_id（AFTER/ON_ERROR 才能归因到应用）。"""
+    app_id = uuid4()
+    monkeypatch.setattr(entry_mod, "resolve_install_app_id", _async_ret(app_id))
+    entry = _entry()
+
+    await _bind(entry)(AGENT_ID, ChatRequest(query="hi"))
+
+    payload = _Hooks.last.calls[0][3]
+    assert payload["app_id"] == str(app_id)
+
+
+def test_resolve_rag_route_with_kb_prefers_tool_agent(monkeypatch):
+    from miles_portal.tenant.agents.services.agent import chat_turn as chat_turn_mod
+
+    entry = _entry()
+    agent = _agent(knowledge_bases=[SimpleNamespace(id=uuid4())])
+    monkeypatch.setattr(chat_turn_mod, "should_use_tools_with_kb", lambda *a, **k: True)
+    assert AgentChatTurnMixin._resolve_rag_route(entry, agent, ["kb1"]) == "tool_agent"
+
+
+def test_resolve_rag_route_with_kb_falls_back_to_rag(monkeypatch):
+    from miles_portal.tenant.agents.services.agent import chat_turn as chat_turn_mod
+
+    entry = _entry()
+    agent = _agent(knowledge_bases=[SimpleNamespace(id=uuid4())])
+    monkeypatch.setattr(chat_turn_mod, "should_use_tools_with_kb", lambda *a, **k: False)
+    monkeypatch.setattr(chat_turn_mod, "should_use_langgraph_rag", lambda *a, **k: False)
+    assert AgentChatTurnMixin._resolve_rag_route(entry, agent, ["kb1"]) == "rag"
+
+
+async def test_complete_chat_turn_records_failure_and_reraises(monkeypatch):
+    """收尾失败（如出站合规拦截）必须落 failed 记录再抛出，不能静默吞掉。"""
+    entry = _entry()
+    recorder = _Recorder(None, None, agent_id=AGENT_ID, body=None, user_query="q")
+
+    class _Boom:
+        async def check_output(self, *_a, **_k):
+            raise BadRequestError("出站命中敏感词")
+
+        async def check_input(self, *_a, **_k):
+            return None
+
+    with pytest.raises(BadRequestError, match="敏感词"):
+        await AgentChatTurnMixin._complete_chat_turn(
+            entry,
+            recorder,
+            "rag",
+            compliance=_Boom(),
+            hooks=_Hooks(None, None),
+            agent_id=AGENT_ID,
+            hook_payload={},
+            response=SimpleNamespace(answer="答"),
+        )
+
+    assert recorder.failures
+    assert recorder.failures[0][0] == "rag"
+
+
+async def test_intent_step_prepends_to_real_chat_response(monkeypatch):
+    """响应是真实 pydantic ``ChatResponse`` 时走 model_copy，不原地改对象。"""
+    import miles_portal.tenant.agents.services.intent_router as intent_mod
+    from miles_common.schemas.chat_io import ChatResponse
+
+    async def fake_recognize(agent, query, *, catalog, db, tenant_id, model_override=None):  # noqa: ANN001, ARG001
+        return "rag", {"engine": "intent_llm", "intent": "rag", "latency_ms": 1}
+
+    monkeypatch.setattr(intent_mod, "recognize_chat_intent", fake_recognize)
+    monkeypatch.setattr(intent_mod, "resolve_intent_model", _async_ret(None))
+
+    original = ChatResponse(answer="本地答", steps=[{"type": "retrieve"}])
+    entry = _entry(
+        agent=_agent(
+            knowledge_bases=[SimpleNamespace(id=uuid4())],
+            model_config_id=uuid4(),
+            config={"chat_intent_router": {"enabled": True}},
+        ),
+        rag_response=original,
+    )
+
+    resp = await _bind(entry)(AGENT_ID, ChatRequest(query="查知识库"))
+
+    assert [s["type"] for s in resp.steps] == ["intent_router", "retrieve"]
+    # model_copy 生成新对象：原响应不被就地改写（多路由共享同一响应时避免串味）
+    assert original.steps == [{"type": "retrieve"}]

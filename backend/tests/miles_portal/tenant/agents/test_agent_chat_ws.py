@@ -10,9 +10,9 @@ from uuid import uuid4
 import pytest
 from fastapi import WebSocketDisconnect
 
-from miles_common.exceptions import UnauthorizedError
+from miles_common.exceptions import RateLimitError, UnauthorizedError
 from miles_core.config import get_settings
-from miles_portal.tenant.agents.schemas.agent import ChatRequest, ChatResponse
+from miles_portal.tenant.agents.schemas.agent import ChatRequest, ChatResponse, PendingToolCall
 from miles_portal.tenant.agents.services.agent import AgentService
 from miles_portal.tenant.agents.ws import protocol as proto
 from miles_portal.tenant.agents.ws.auth import extract_bearer_token
@@ -488,10 +488,15 @@ async def test_ws_job_cancel_failure_rolls_back_and_reports_error():
             "miles_portal.tenant.agents.ws.chat.cancel_generative_job_ws",
             AsyncMock(side_effect=RuntimeError("取消失败")),
         ),
+        patch("miles_core.web.handlers.get_settings", return_value=SimpleNamespace(debug=False)),
     ):
         await agent_chat_websocket(ws, uuid4(), conversation_id="c1")
 
-    assert ws.payloads(proto.CHAT_ERROR)[0]["message"] == "取消失败"
+    # 内部异常文案不外泄（SQL 片段/路径/厂商响应体），只回脱敏后的 500。
+    # 脱敏只在生产口径生效（debug 下按设计保留细节），故这里固定 debug=False。
+    error = ws.payloads(proto.CHAT_ERROR)[0]
+    assert error["code"] == 500
+    assert error["message"] == "服务器内部错误"
     session.db.rollback.assert_awaited()
     session.db.commit.assert_not_awaited()
 
@@ -515,3 +520,152 @@ async def test_ws_disconnect_cancels_spawned_job_tasks():
 
     assert len(created) == 1
     assert created[0].cancelled()
+
+
+# --------------------------------------------------------------------------- #
+# 帧解析 / 错误载荷 / turn 分支
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    ("raw", "reason"),
+    [
+        ("[1, 2]", "帧须为 JSON 对象"),
+        ('{"payload": {}}', "缺少 type"),
+        ('{"type": "   "}', "缺少 type"),
+        ('{"type": "chat.send", "payload": []}', "payload 须为对象"),
+    ],
+)
+def test_parse_client_frame_rejects_bad_shapes(raw, reason):
+    with pytest.raises(ValueError, match=reason):
+        proto.parse_client_frame(raw)
+
+
+def test_parse_client_frame_defaults_missing_payload():
+    assert proto.parse_client_frame('{"type":" ping "}') == ("ping", {})
+
+
+def test_error_payload_keeps_business_code_and_retry_after():
+    from miles_common.exceptions import RateLimitError
+
+    payload = proto.error_payload(RateLimitError("太频繁", retry_after=12))
+    assert payload == {"message": "太频繁", "code": 429, "retry_after": 12}
+
+    # 无 retry_after 的业务异常不带空字段
+    assert proto.error_payload(UnauthorizedError("没登录")) == {"message": "没登录", "code": 401}
+
+
+def test_error_payload_masks_unexpected_error(monkeypatch):
+    monkeypatch.setattr("miles_core.web.handlers.get_settings", lambda: SimpleNamespace(debug=False))
+    payload = proto.error_payload(RuntimeError("dsn=postgres://u:p@h/db"))
+    assert payload == {"message": "服务器内部错误", "code": 500}
+
+
+@pytest.mark.asyncio
+async def test_send_json_prefers_bound_outbound():
+    out = SimpleNamespace(send=AsyncMock())
+    with patch("miles_portal.tenant.agents.ws.outbound.get_outbound", return_value=out):
+        await proto.send_json(AsyncMock(), proto.CHAT_STEP, {"type": "x"})
+    out.send.assert_awaited_once()
+    assert out.send.await_args.kwargs["record"] is True
+
+
+@pytest.mark.asyncio
+async def test_run_chat_turn_reports_app_error_payload():
+    sent: list[tuple[str, dict]] = []
+
+    async def fake_send_json(_ws, event_type, payload):
+        sent.append((event_type, payload))
+
+    async def mock_chat(_self, _agent_id, _body, *, on_delta=None):
+        raise RateLimitError("该智能体每秒次数已达上限", retry_after=7)
+
+    with (
+        patch("miles_portal.tenant.agents.ws.chat.AsyncSessionLocal", _FakeAsyncSession),
+        patch.object(AgentService, "chat", mock_chat),
+        patch("miles_portal.tenant.agents.ws.chat.proto.send_json", side_effect=fake_send_json),
+    ):
+        await _run_chat_turn(AsyncMock(), make_tenant_ctx(), uuid4(), ChatRequest(query="hi"), set())
+
+    assert sent == [(proto.CHAT_ERROR, {"message": "该智能体每秒次数已达上限", "code": 429, "retry_after": 7})]
+
+
+@pytest.mark.asyncio
+async def test_run_chat_turn_masks_unexpected_error():
+    sent: list[tuple[str, dict]] = []
+
+    async def fake_send_json(_ws, event_type, payload):
+        sent.append((event_type, payload))
+
+    async def mock_chat(_self, _agent_id, _body, *, on_delta=None):
+        raise RuntimeError("SELECT * FROM users -- boom")
+
+    with (
+        patch("miles_portal.tenant.agents.ws.chat.AsyncSessionLocal", _FakeAsyncSession),
+        patch.object(AgentService, "chat", mock_chat),
+        patch("miles_portal.tenant.agents.ws.chat.proto.send_json", side_effect=fake_send_json),
+        patch("miles_core.web.handlers.get_settings", lambda: SimpleNamespace(debug=False)),
+    ):
+        await _run_chat_turn(AsyncMock(), make_tenant_ctx(), uuid4(), ChatRequest(query="hi"), set())
+
+    assert sent[0][0] == proto.CHAT_ERROR
+    assert "SELECT" not in str(sent[0][1])
+
+
+@pytest.mark.asyncio
+async def test_run_chat_turn_emits_pending_tool_steps_and_answer_deltas():
+    sent: list[tuple[str, dict]] = []
+
+    async def fake_send_json(_ws, event_type, payload):
+        sent.append((event_type, payload))
+
+    pending = PendingToolCall(slug="code_execution", name="代码执行", description="跑代码", params={"code": "1"})
+
+    async def mock_chat(_self, _agent_id, _body, *, on_delta=None):
+        return ChatResponse(
+            answer="请确认后执行",
+            steps=[{"type": "tool_call"}],
+            pending_tool=pending,
+        )
+
+    with (
+        patch("miles_portal.tenant.agents.ws.chat.AsyncSessionLocal", _FakeAsyncSession),
+        patch.object(AgentService, "chat", mock_chat),
+        patch("miles_portal.tenant.agents.ws.chat.proto.send_json", side_effect=fake_send_json),
+        patch("miles_portal.tenant.agents.ws.chat.proto.emit_answer_deltas", new_callable=AsyncMock) as emit_mock,
+        patch("miles_portal.tenant.agents.ws.chat.spawn_job_watchers"),
+    ):
+        await _run_chat_turn(AsyncMock(), make_tenant_ctx(), uuid4(), ChatRequest(query="hi"), set())
+
+    events = [t for t, _ in sent]
+    assert proto.TOOL_CONFIRM_REQUIRED in events
+    confirm = dict(sent)[proto.TOOL_CONFIRM_REQUIRED]
+    assert confirm["slug"] == "code_execution"
+    assert confirm["params"] == {"code": "1"}
+    assert [p for t, p in sent if t == proto.CHAT_STEP] == [{"type": "tool_call"}]
+    emit_mock.assert_awaited_once()
+    assert emit_mock.await_args.args[1] == "请确认后执行"
+
+
+@pytest.mark.asyncio
+async def test_emit_answer_deltas_skips_empty_answer():
+    ws = AsyncMock()
+    await proto.emit_answer_deltas(ws, "")
+    ws.send_json.assert_not_awaited()
+
+
+def test_pending_job_ids_filters_bad_rows():
+    from miles_portal.tenant.agents.ws.chat import _pending_job_ids
+
+    good = uuid4()
+    response = ChatResponse(
+        answer="",
+        generative_jobs=[
+            {"id": str(good), "status": "pending"},
+            {"id": str(good)},  # 无 status 视为待处理
+            {"id": str(good), "status": "success"},  # 已完成的不要再监听
+            {"id": "not-a-uuid", "status": "pending"},
+            {"status": "pending"},
+        ],
+    )
+    assert _pending_job_ids(response) == [good, good]

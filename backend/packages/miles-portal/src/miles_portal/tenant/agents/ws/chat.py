@@ -31,9 +31,8 @@ router = APIRouter()
 
 def _pending_job_ids(response: ChatResponse) -> list[UUID]:
     ids: list[UUID] = []
+    # ``generative_jobs`` 契约即 ``list[dict]``（pydantic 已校验）
     for row in response.generative_jobs or []:
-        if not isinstance(row, dict):
-            continue
         status = str(row.get("status") or "")
         if status and status != GenerativeJobStatus.PENDING.value:
             continue
@@ -121,16 +120,12 @@ async def _run_chat_turn(
             await db.commit()
         except AppError as exc:
             await db.rollback()
-            await proto.send_json(
-                ws,
-                proto.CHAT_ERROR,
-                {"message": exc.message, "code": exc.status_code},
-            )
+            await proto.send_json(ws, proto.CHAT_ERROR, proto.error_payload(exc))
             return
         except Exception as exc:
             await db.rollback()
             logger.exception("agent chat ws failed agent_id=%s", agent_id)
-            await proto.send_json(ws, proto.CHAT_ERROR, {"message": str(exc)})
+            await proto.send_json(ws, proto.CHAT_ERROR, proto.error_payload(exc))
             return
 
     if response.pending_tool:
@@ -146,9 +141,9 @@ async def _run_chat_turn(
             },
         )
 
+    # ``ChatResponse.steps`` 契约即 ``list[dict]``（pydantic 已校验），无需再过滤
     for step in response.steps or []:
-        if isinstance(step, dict):
-            await proto.send_json(ws, proto.CHAT_STEP, step)
+        await proto.send_json(ws, proto.CHAT_STEP, step)
 
     if not streamed:
         await proto.emit_answer_deltas(ws, response.answer)
@@ -197,7 +192,8 @@ async def _handle_job_cancel(websocket: WebSocket, ctx: TenantContext, payload: 
             )
         except Exception as exc:
             await db.rollback()
-            await proto.send_json(websocket, proto.CHAT_ERROR, {"message": str(exc)})
+            logger.exception("generative job cancel failed job_id=%s", job_id)
+            await proto.send_json(websocket, proto.CHAT_ERROR, proto.error_payload(exc))
 
 
 async def _cancel_job_tasks(job_tasks: set[asyncio.Task]) -> None:

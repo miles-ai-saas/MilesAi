@@ -151,3 +151,44 @@ async def test_outbound_buffers_even_when_send_fails():
     assert out.alive is False
     assert len(buf.events) == 1
     assert buf.events[0]["payload"]["text"] == "z"
+
+
+@pytest.mark.asyncio
+async def test_replay_missed_pushes_buffered_events_without_resync():
+    """断线重连按 last_event_id 补齐缺口：先 chat.sync（不入环缓），再逐条重放。"""
+    from miles_portal.tenant.agents.ws.chat import _replay_missed
+
+    buf = SessionEventBuffer(max_size=8)
+    first = proto.envelope(proto.CHAT_DELTA, {"text": "a"})
+    second = proto.envelope(proto.CHAT_DELTA, {"text": "b"})
+    buf.append(first)
+    buf.append(second)
+
+    outbound = WsOutbound(__import__("unittest.mock", fromlist=["AsyncMock"]).AsyncMock(), buf)
+    outbound.send = AsyncMock()
+    outbound.send_recorded = AsyncMock()
+
+    await _replay_missed(outbound, last_event_id=first["id"])
+
+    sync_payload = outbound.send.await_args.args[1]
+    assert sync_payload["replayed"] == 1
+    assert sync_payload["gap"] is False
+    assert outbound.send.await_args.kwargs["record"] is False
+    outbound.send_recorded.assert_awaited_once_with(second)
+
+
+@pytest.mark.asyncio
+async def test_replay_missed_skips_when_gap():
+    """环缓已被挤出（gap）时不再逐条重放，只发 chat.sync 让前端整体刷新。"""
+    from miles_portal.tenant.agents.ws.chat import _replay_missed
+
+    buf = SessionEventBuffer(max_size=2)
+    buf.append(proto.envelope(proto.CHAT_DELTA, {"text": "a"}))
+    outbound = WsOutbound(__import__("unittest.mock", fromlist=["AsyncMock"]).AsyncMock(), buf)
+    outbound.send = AsyncMock()
+    outbound.send_recorded = AsyncMock()
+
+    await _replay_missed(outbound, last_event_id="evicted-id")
+
+    assert outbound.send.await_args.args[1]["gap"] is True
+    outbound.send_recorded.assert_not_awaited()
