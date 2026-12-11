@@ -22,14 +22,30 @@ from miles_integrations.generative.dashscope_client import (
     poll_dashscope_task,
     require_api_key,
 )
+from miles_integrations.generative.vendor_http import positive_float
 from miles_integrations.http_constants import HTTP_DEFAULT_TIMEOUT_SEC
+
+
+def _positive_int(value: object, default: int) -> int:
+    """把配置里的时长/间隔解析成正整数；脏值（``"5s"`` / ``None`` / 0）回退 default。
+
+    ``extra`` 是运营在后台填的 JSON，``video_duration`` 写成 ``"5s"`` 时直接
+    ``int()`` 会 ValueError，在派发厂商之前就把请求打成 500。
+    """
+    if value is None or value == "":
+        return default
+    try:
+        parsed = int(value)  # type: ignore[call-overload]  # value 来自运营后台 JSON，类型不可控
+    except (TypeError, ValueError):
+        return default
+    return parsed if parsed > 0 else default
 
 
 def _video_parameters(model: ModelConfig, *, duration: int, resolution: str) -> dict[str, Any]:
     extra = model.extra or {}
     return {
         "resolution": resolution or str(extra.get("video_resolution") or DEFAULT_VIDEO_RESOLUTION),
-        "duration": int(extra.get("video_duration") or duration or DEFAULT_VIDEO_DURATION_SEC),
+        "duration": _positive_int(extra.get("video_duration"), duration or DEFAULT_VIDEO_DURATION_SEC),
         "prompt_extend": True,
         "watermark": False,
     }
@@ -85,19 +101,26 @@ async def generate_dashscope_video(
     }
 
     extra = model.extra or {}
-    poll_interval = float(extra.get("poll_interval_sec") or DEFAULT_POLL_INTERVAL_SEC)
-    poll_timeout = float(extra.get("poll_timeout_sec") or DEFAULT_POLL_TIMEOUT_SEC)
+    poll_interval = positive_float(extra.get("poll_interval_sec"), DEFAULT_POLL_INTERVAL_SEC)
+    poll_timeout = positive_float(extra.get("poll_timeout_sec"), DEFAULT_POLL_TIMEOUT_SEC)
 
     async with httpx.AsyncClient(timeout=HTTP_DEFAULT_TIMEOUT_SEC) as client:
         submit = await client.post(url, headers=dashscope_headers(api_key), json=body)
     if submit.status_code >= 400:
         raise AppError(f"万相生视频提交失败 ({submit.status_code}): {submit.text[:500]}", status_code=502)
 
-    task = submit.json()
-    output = task.get("output") or task
+    try:
+        task = submit.json()
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise AppError(f"万相生视频提交返回非 JSON: {submit.text[:200]}", status_code=502) from exc
+    if not isinstance(task, dict):
+        raise AppError("万相生视频提交返回结构异常", status_code=502)
+    # 厂商出错时 ``output`` 可能是字符串，此时退回整个 body（task_id 也可能在顶层）
+    output = task.get("output")
+    output = output if isinstance(output, dict) else task
     task_id = output.get("task_id") or task.get("task_id")
     if not task_id:
-        video_url = output.get("video_url")
+        video_url = output.get("video_url") or task.get("video_url")
         if video_url:
             return await download_remote_bytes(str(video_url))
         raise AppError("万相生视频未返回 task_id", status_code=502)

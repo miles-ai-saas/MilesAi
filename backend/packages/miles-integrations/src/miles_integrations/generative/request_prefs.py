@@ -56,4 +56,8 @@ def resolve_image_n(llm_n: object | None, *, fallback: int = 1) -> int:
     except (TypeError, ValueError):
         # 静默可接受：LLM 传入值不可控；非法即回退 fallback。
         pass
-    return min(max(int(fallback), 1), 4)
+    try:
+        return min(max(int(fallback), 1), 4)  # type: ignore[call-overload]
+    except (TypeError, ValueError):
+        # 静默可接受：fallback 由调用方给定，非法时退到 1 张，不能把生图打成 500。
+        return 1

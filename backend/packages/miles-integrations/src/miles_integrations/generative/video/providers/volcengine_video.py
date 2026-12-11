@@ -26,6 +26,7 @@ from miles_integrations.generative.constants import (
     EXTRA_WATERMARK,
 )
 from miles_integrations.generative.dashscope_client import download_remote_bytes
+from miles_integrations.generative.vendor_http import parse_json_response, positive_float
 from miles_integrations.generative.volcengine_client import (
     extract_volcengine_video_url,
     normalize_volcengine_resolution,
@@ -35,6 +36,17 @@ from miles_integrations.generative.volcengine_client import (
     volcengine_submit_url,
 )
 from miles_integrations.http_constants import HTTP_DEFAULT_TIMEOUT_SEC
+
+
+def _positive_int(value: object, default: int) -> int:
+    """``extra.video_duration`` 由运营填写，``"5s"`` 之类脏值回退 default。"""
+    if value is None or value == "":
+        return default
+    try:
+        parsed = int(value)  # type: ignore[call-overload]  # 后台 JSON，类型不可控
+    except (TypeError, ValueError):
+        return default
+    return parsed if parsed > 0 else default
 
 
 def _build_content(
@@ -84,7 +96,7 @@ def _build_request_body(
     body: dict[str, Any] = {
         "model": ep_model,
         "content": _build_content(prompt, first_frame_data_url, last_frame_data_url),
-        "duration": int(extra.get(EXTRA_VIDEO_DURATION) or duration or DEFAULT_VIDEO_DURATION_SEC),
+        "duration": _positive_int(extra.get(EXTRA_VIDEO_DURATION), duration or DEFAULT_VIDEO_DURATION_SEC),
         "resolution": normalize_volcengine_resolution(resolution or str(extra.get(EXTRA_VIDEO_RESOLUTION) or DEFAULT_VIDEO_RESOLUTION)),
         "ratio": ratio,
         "watermark": bool(extra.get(EXTRA_WATERMARK, False)),
@@ -107,8 +119,8 @@ async def generate_volcengine_video(
     """提交方舟视频任务并轮询，返回 mp4 字节。"""
     api_key = require_volcengine_api_key(model)
     extra = model.extra or {}
-    poll_interval = float(extra.get("poll_interval_sec") or DEFAULT_POLL_INTERVAL_SEC)
-    poll_timeout = float(extra.get("poll_timeout_sec") or DEFAULT_POLL_TIMEOUT_SEC)
+    poll_interval = positive_float(extra.get("poll_interval_sec"), DEFAULT_POLL_INTERVAL_SEC)
+    poll_timeout = positive_float(extra.get("poll_timeout_sec"), DEFAULT_POLL_TIMEOUT_SEC)
 
     ratio = str(extra.get(EXTRA_VIDEO_RATIO) or "").strip()
     if not ratio:
@@ -130,7 +142,7 @@ async def generate_volcengine_video(
     if submit.status_code >= 400:
         raise AppError(f"豆包生视频提交失败 ({submit.status_code}): {submit.text[:500]}", status_code=502)
 
-    payload = submit.json()
+    payload = parse_json_response(submit, label="生视频提交", vendor="豆包")
     task_id = payload.get("id") or payload.get("task_id")
     if not task_id:
         raise AppError("豆包生视频未返回任务 id", status_code=502)

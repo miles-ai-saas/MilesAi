@@ -15,6 +15,10 @@ logger = get_logger(__name__)
 def extract_video_cover_jpeg(video_bytes: bytes) -> bytes | None:
     """
     使用 ffmpeg 抽取首帧为 JPEG；未安装 ffmpeg 或失败时返回 None（不阻塞主流程）。
+
+    整个临时目录流程都在 ``try`` 内：``TemporaryDirectory()`` 与 ``write_bytes``
+    同样可能在磁盘满 / 权限不足 / TMPDIR 只读时抛 ``OSError``。封面只是展示用，
+    不能让抽帧失败把已经生成好的视频打成 500。
     """
     if not video_bytes or len(video_bytes) < 32:
         return None
@@ -23,12 +27,12 @@ def extract_video_cover_jpeg(video_bytes: bytes) -> bytes | None:
         logger.debug("ffmpeg not found, skip video cover extraction")
         return None
 
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        inp = tmp_path / "input.mp4"
-        out = tmp_path / "cover.jpg"
-        inp.write_bytes(video_bytes)
-        try:
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            inp = tmp_path / "input.mp4"
+            out = tmp_path / "cover.jpg"
+            inp.write_bytes(video_bytes)
             proc = subprocess.run(
                 [
                     ffmpeg,
@@ -55,6 +59,6 @@ def extract_video_cover_jpeg(video_bytes: bytes) -> bytes | None:
                 return None
             data = out.read_bytes()
             return data if len(data) > 100 else None
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            logger.debug("ffmpeg cover extraction error: %s", exc)
-            return None
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        logger.debug("ffmpeg cover extraction error: %s", exc)
+        return None

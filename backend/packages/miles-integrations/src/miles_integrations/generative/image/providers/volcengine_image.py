@@ -10,6 +10,7 @@ from miles_common.exceptions import AppError, BadRequestError
 from miles_core.models.model import ModelConfig
 from miles_integrations.generative.constants import DEFAULT_IMAGE_SIZE
 from miles_integrations.generative.image.providers._decoding import decode_b64_image
+from miles_integrations.generative.vendor_http import coerce_int, image_result_items, parse_json_response
 from miles_integrations.generative.volcengine_client import (
     require_volcengine_api_key,
     volcengine_api_base,
@@ -25,23 +26,23 @@ def _volcengine_image_size(size: str | None, *, has_reference: bool) -> str:
         return "adaptive"
     if "x" in raw.lower():
         return "2K"
-    return raw or "2K"
+    return raw
 
 
 async def _decode_image_items(items: list[dict], client: httpx.AsyncClient) -> list[bytes]:
-    """从响应 data 数组中解码 b64_json / url 为 bytes（脏 base64 跳过）。"""
+    """从响应 data 数组中解码 b64_json / url 为 bytes（脏 base64 / 空体跳过）。"""
     out: list[bytes] = []
     for item in items:
         b64 = item.get("b64_json")
         if b64:
-            blob = decode_b64_image(b64)
+            blob = decode_b64_image(str(b64))
             if blob is not None:
                 out.append(blob)
             continue
         img_url = item.get("url")
         if img_url:
-            img_resp = await client.get(img_url)
-            if img_resp.status_code < 400:
+            img_resp = await client.get(str(img_url))
+            if img_resp.status_code < 400 and img_resp.content:
                 out.append(img_resp.content)
     return out
 
@@ -71,7 +72,7 @@ async def generate_volcengine_image(
     if is_seededit and not reference_image_data_url:
         raise BadRequestError(f"模型「{model.name}」为图生图，需提供参考图 attachment")
 
-    n = min(max(n, 1), 4)
+    n = min(max(coerce_int(n, 1), 1), 4)
 
     async with httpx.AsyncClient(timeout=HTTP_DEFAULT_TIMEOUT_SEC) as client:
         req_headers = volcengine_headers(api_key)
@@ -107,8 +108,8 @@ async def generate_volcengine_image(
                     raise AppError(f"豆包生图失败 ({resp.status_code}): {resp.text[:500]}", status_code=502)
                 continue
 
-            payload = resp.json()
-            items = payload.get("data") or []
+            payload = parse_json_response(resp, label="生图", vendor="豆包")
+            items = image_result_items(payload)
             _log.info("豆包生图响应（%d/%d）→ data 条目数=%d", call_idx + 1, n, len(items))
             if not items:
                 _log.warning("豆包生图返回 data 为空（%d/%d）", call_idx + 1, n)

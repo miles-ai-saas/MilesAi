@@ -17,6 +17,7 @@ from miles_integrations.generative.constants import (
     EXTRA_VIDEO_POLL_PATH,
     EXTRA_VIDEO_SUBMIT_PATH,
 )
+from miles_integrations.generative.vendor_http import coerce_dict, parse_json_response, positive_float
 from miles_integrations.http_constants import HTTP_DEFAULT_TIMEOUT_SEC
 
 DEFAULT_VIDEO_SUBMIT_PATH = "/contents/generations/tasks"
@@ -89,7 +90,9 @@ async def poll_volcengine_video_task(
 ) -> dict[str, Any]:
     """轮询 ``GET .../tasks/{id}`` 直至 succeeded 或失败/超时。"""
     url = volcengine_poll_url(model, task_id)
-    max_attempts = max(1, int(poll_timeout_sec / poll_interval_sec))
+    interval = positive_float(poll_interval_sec, DEFAULT_POLL_INTERVAL_SEC)
+    timeout = positive_float(poll_timeout_sec, DEFAULT_POLL_TIMEOUT_SEC)
+    max_attempts = max(1, int(timeout / interval))
     async with httpx.AsyncClient(timeout=HTTP_DEFAULT_TIMEOUT_SEC) as client:
         for attempt in range(max_attempts):
             if should_cancel and await should_cancel():
@@ -99,24 +102,24 @@ async def poll_volcengine_video_task(
             if on_poll:
                 pct = min(90, 10 + int((attempt / max_attempts) * 80))
                 await on_poll(pct, "豆包生视频生成中…")
-            await asyncio.sleep(poll_interval_sec)
+            await asyncio.sleep(interval)
             poll = await client.get(url, headers=volcengine_headers(api_key))
             if poll.status_code >= 400:
                 raise AppError(f"豆包生视频查询失败 ({poll.status_code}): {poll.text[:300]}", status_code=502)
-            data = poll.json()
+            data = parse_json_response(poll, label="生视频查询", vendor="豆包")
             status = str(data.get("status") or "").lower()
             if status == "succeeded":
                 return data
             if status in _TERMINAL_FAIL:
                 err = data.get("error") or data.get("message") or status
                 raise AppError(f"豆包生视频失败: {err}", status_code=502)
-    raise AppError(f"豆包生视频超时（>{int(poll_timeout_sec)}s）", status_code=504)
+    raise AppError(f"豆包生视频超时（>{int(timeout)}s）", status_code=504)
 
 
 def extract_volcengine_video_url(payload: dict[str, Any]) -> str:
     """从任务响应解析 ``content.video_url``（回退顶层 ``video_url``）；缺失时抛 ``AppError``（502）。"""
-    content = payload.get("content") or {}
-    url = content.get("video_url") if isinstance(content, dict) else None
+    content = coerce_dict(payload.get("content"))
+    url = content.get("video_url")
     if not url:
         url = payload.get("video_url")
     if not url:

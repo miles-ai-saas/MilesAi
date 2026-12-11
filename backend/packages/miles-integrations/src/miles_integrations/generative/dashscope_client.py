@@ -11,6 +11,7 @@ import httpx
 from miles_common.exceptions import AppError, BadRequestError
 from miles_core.models.model import ModelConfig
 from miles_core.models.model.catalog import DEFAULT_API_BASES, ModelVendor
+from miles_integrations.generative.vendor_http import coerce_dict, parse_json_response
 from miles_integrations.http_constants import HTTP_DEFAULT_TIMEOUT_SEC
 
 
@@ -47,7 +48,7 @@ async def poll_dashscope_task(
 ) -> dict[str, Any]:
     """轮询 ``GET /tasks/{task_id}`` 直至 SUCCEEDED / FAILED。"""
     task_url = f"{api_base}/tasks/{task_id}"
-    max_attempts = max(1, int(poll_timeout_sec / poll_interval_sec))
+    max_attempts = max(1, int(poll_timeout_sec / poll_interval_sec)) if poll_interval_sec > 0 else 1
     async with httpx.AsyncClient(timeout=HTTP_DEFAULT_TIMEOUT_SEC) as client:
         for attempt in range(max_attempts):
             if should_cancel and await should_cancel():
@@ -64,8 +65,8 @@ async def poll_dashscope_task(
             )
             if poll.status_code >= 400:
                 raise AppError(f"万相{success_label}查询失败: {poll.text[:300]}", status_code=502)
-            data = poll.json()
-            output = data.get("output") or data
+            data = parse_json_response(poll, label=f"{success_label}查询", vendor="万相")
+            output = coerce_dict(data.get("output")) or data
             status = output.get("task_status") or data.get("task_status")
             if status == "SUCCEEDED":
                 return data
@@ -77,7 +78,7 @@ async def poll_dashscope_task(
 
 def extract_video_url(payload: dict[str, Any]) -> str:
     """从轮询完成后的 task 响应解析 ``output.video_url``。"""
-    output = payload.get("output") or payload
+    output = coerce_dict(payload.get("output")) or payload
     url = output.get("video_url") or payload.get("video_url")
     if not url:
         raise AppError("万相未返回 video_url", status_code=502)
