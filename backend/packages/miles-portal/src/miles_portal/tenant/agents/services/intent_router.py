@@ -9,11 +9,11 @@
 from __future__ import annotations
 
 import json
-import re
 import time
 from typing import Any
 from uuid import UUID
 
+from miles_common.exceptions import BadRequestError
 from miles_core.logging import get_logger
 from miles_core.models.agent import Agent
 from miles_core.models.model import ModelConfig
@@ -26,7 +26,7 @@ logger = get_logger(__name__)
 #: 意图枚举（与路由能力对齐）。
 CHAT_INTENTS = frozenset({"auto", "direct", "rag", "tools", "flow", "subagent", "a2a"})
 
-_JSON_RE = re.compile(r"\{[\s\S]*\}")
+_JSON_DECODER = json.JSONDecoder()
 
 
 def chat_intent_router_enabled(agent: Agent) -> bool:
@@ -77,17 +77,16 @@ def build_capability_catalog(
 
 
 def parse_chat_intent(raw: str) -> tuple[str, str | None]:
-    """解析 LLM 输出为 ``(intent, reason)``；非法时回落 ``auto``。"""
+    """解析 LLM 输出为 ``(intent, reason)``；非法时回落 ``auto``。
+
+    按 ``{`` 位置逐个 ``raw_decode``：早先用贪婪正则取「第一个 ``{`` 到最后一个 ``}``」，
+    模型先复述一遍目录再给结论（两个 JSON 对象）时会截出非法片段，整段解析失败。
+    """
     text = (raw or "").strip()
     if not text:
         return "auto", None
-    m = _JSON_RE.search(text)
-    blob = m.group(0) if m else text
-    try:
-        data = json.loads(blob)
-    except json.JSONDecodeError:
-        return "auto", None
-    if not isinstance(data, dict):
+    data = _pick_intent_object(text)
+    if data is None:
         return "auto", None
     intent = str(data.get("intent") or "auto").strip().lower()
     if intent not in CHAT_INTENTS:
@@ -95,6 +94,30 @@ def parse_chat_intent(raw: str) -> tuple[str, str | None]:
     reason = data.get("reason")
     reason_s = str(reason).strip() if reason is not None else None
     return intent, reason_s or None
+
+
+def _pick_intent_object(text: str) -> dict[str, Any] | None:
+    """挑出文本里代表结论的 JSON 对象；找不到返回 ``None``。
+
+    模型常先复述能力目录、再给结论。偏好「同时含 ``intent`` 与 ``reason``」的对象
+    （复述只有 intent），同类多个时取最后一个（结论在各分支里最后给出）。
+    """
+    with_reason: dict[str, Any] | None = None
+    bare: dict[str, Any] | None = None
+    start = text.find("{")
+    while start != -1:
+        try:
+            obj, _end = _JSON_DECODER.raw_decode(text, start)
+        except ValueError:
+            start = text.find("{", start + 1)
+            continue
+        if isinstance(obj, dict) and "intent" in obj:
+            if "reason" in obj:
+                with_reason = obj
+            else:
+                bare = obj
+        start = text.find("{", start + 1)
+    return with_reason if with_reason is not None else bare
 
 
 def pick_top_level_route(
@@ -140,16 +163,22 @@ async def recognize_chat_intent(
     失败 / 无模型 / 空目录时 intent=``auto``，不抛错（回落默认路由）。
     """
     started = time.perf_counter()
+    # 目录由调用方组装，脏项（非 dict / 缺 intent）会让后面的 key 访问抛 KeyError。
+    entries = [c for c in catalog if isinstance(c, dict) and c.get("intent")]
     meta: dict[str, Any] = {
         "engine": "intent_llm",
         "intent": "auto",
         "reason": None,
         "latency_ms": 0,
         "empty_reason": None,
-        "available": [c["intent"] for c in catalog if c["intent"] != "auto"],
+        "available": [str(c["intent"]) for c in entries if c["intent"] != "auto"],
     }
-    allowed = {c["intent"] for c in catalog}
-    model_row = model_override or agent.model_config
+    allowed = {str(c["intent"]) for c in entries}
+    if db is None:
+        # 模型解析依赖会话；没有会话时无从调用 LLM，直接回落默认路由。
+        meta["empty_reason"] = "no_db"
+        return "auto", meta
+    model_row = model_override or getattr(agent, "model_config", None)
     if model_row is None:
         meta["empty_reason"] = "no_model"
         meta["latency_ms"] = int((time.perf_counter() - started) * 1000)
@@ -159,7 +188,7 @@ async def recognize_chat_intent(
         meta["latency_ms"] = int((time.perf_counter() - started) * 1000)
         return "auto", meta
 
-    lines = "\n".join(f"- {c['intent']}: {c['desc']}" for c in catalog)
+    lines = "\n".join(f"- {c['intent']}: {c['desc']}" for c in entries)
     prompt = (
         "你是企业智能体的意图识别器。根据用户问题，从下列「可用能力」中选一个 intent。\n"
         "规则：\n"
@@ -171,8 +200,7 @@ async def recognize_chat_intent(
     try:
         model = await resolve_model_for_invoke(db, model_row, tenant_id)
         usage_sink = ChatUsageSink(tenant_id=tenant_id, model=model, source_id=agent.id)
-        if db is not None:
-            await db.commit()
+        await db.commit()
         raw = await ainvoke_chat(
             model,
             [{"role": "user", "content": prompt}],
@@ -185,6 +213,11 @@ async def recognize_chat_intent(
             intent = "auto"
         meta["intent"] = intent
         meta["reason"] = reason
+    except BadRequestError:
+        # 模型停用 / 未发布 / 非本租户：属配置问题，与 LLM 故障分开记录，便于排查。
+        logger.debug("chat intent model unavailable agent_id=%s", getattr(agent, "id", None), exc_info=True)
+        meta["empty_reason"] = "model_unavailable"
+        intent = "auto"
     except Exception:
         logger.debug("chat intent recognize failed agent_id=%s", getattr(agent, "id", None), exc_info=True)
         meta["empty_reason"] = "llm_error"
@@ -199,16 +232,28 @@ async def resolve_intent_model(
     *,
     tenant_id: UUID,
 ) -> ModelConfig | None:
-    """解析意图识别所用模型：优先配置的 ``model_config_id``，否则主模型。"""
+    """解析意图识别所用模型：优先配置的 ``model_config_id``，否则主模型。
+
+    配置的模型必须是「平台内置」或「本租户自定义」且未软删：``db.get`` 按主键直取，
+    不加这两道校验就会把**别家租户**的配置（含加密 Key）读进内存，再由下游
+    ``resolve_model_for_invoke`` 拒绝——表现为难查的 llm_error。
+    """
     cfg = chat_intent_router_config(agent)
     mid = cfg.get("model_config_id")
-    if mid:
+    if mid and db is not None:
         try:
             uid = UUID(str(mid))
-        except ValueError:
+        except (ValueError, AttributeError, TypeError):
             uid = None
         if uid is not None:
             row = await db.get(ModelConfig, uid)
-            if row is not None:
-                return row
-    return agent.model_config
+            if row is not None and getattr(row, "deleted_at", None) is None:
+                owner = getattr(row, "tenant_id", None)
+                if owner is None or owner == tenant_id:
+                    return row
+                logger.warning(
+                    "chat intent model %s belongs to another tenant, fallback to agent model agent_id=%s",
+                    uid,
+                    getattr(agent, "id", None),
+                )
+    return getattr(agent, "model_config", None)

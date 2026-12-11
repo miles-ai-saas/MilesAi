@@ -34,6 +34,34 @@ def _day_range(days: int) -> list[str]:
     return out
 
 
+def _day_key(value: object) -> str | None:
+    """把 DB 返回的日桶转成 ``YYYY-MM-DD``；``None`` 表示该行无法归类。
+
+    ``cast(created_at, Date)`` 在 PG 下返回 ``date``，但驱动/方言（测试里的 SQLite、
+    某些 asyncpg 版本）可能回字符串；早先直接 ``row.day.isoformat()`` 会
+    ``AttributeError``，把整张统计表打成 500。
+    """
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return value[:10] or None
+    isoformat = getattr(value, "isoformat", None)
+    if callable(isoformat):
+        return str(isoformat())
+    return None
+
+
+def _grouped_counts(rows: list) -> dict[str, int]:
+    """把 ``(day, count)`` 行聚合成 ``{day: count}``；脏行跳过而不是抛异常。"""
+    out: dict[str, int] = {}
+    for row in rows:
+        key = _day_key(getattr(row, "day", row[0]))
+        if key is None:
+            continue
+        out[key] = out.get(key, 0) + int(row[1] or 0)
+    return out
+
+
 def _series_from_map(day_labels: list[str], values: dict[str, float | int]) -> list[AgentStatsPoint]:
     return [AgentStatsPoint(date=d, value=float(values.get(d, 0))) for d in day_labels]
 
@@ -95,19 +123,19 @@ class AgentStatsService(BaseService):
 
         day_col = cast(AgentChatCall.created_at, Date)
         msg_rows = await self.db.execute(select(day_col.label("day"), func.count(AgentChatCall.id)).where(*base_filters).group_by(day_col))
-        messages_by_day = {row.day.isoformat(): int(row[1]) for row in msg_rows.all()}
+        messages_by_day = _grouped_counts(msg_rows.all())
 
         sess_rows = await self.db.execute(
             select(day_col.label("day"), func.count(func.distinct(AgentChatCall.conversation_id))).where(*session_filters).group_by(day_col)
         )
-        sessions_by_day = {row.day.isoformat(): int(row[1]) for row in sess_rows.all()}
+        sessions_by_day = _grouped_counts(sess_rows.all())
 
         user_rows = await self.db.execute(
             select(day_col.label("day"), func.count(func.distinct(AgentChatCall.actor_user_id)))
             .where(*base_filters, AgentChatCall.actor_user_id.isnot(None))
             .group_by(day_col)
         )
-        active_users_by_day = {row.day.isoformat(): int(row[1]) for row in user_rows.all()}
+        active_users_by_day = _grouped_counts(user_rows.all())
 
         avg_rounds_by_day = {d: _avg_rounds(int(messages_by_day.get(d, 0)), int(sessions_by_day.get(d, 0))) for d in day_labels}
 

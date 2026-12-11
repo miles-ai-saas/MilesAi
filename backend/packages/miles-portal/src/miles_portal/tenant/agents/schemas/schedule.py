@@ -65,10 +65,22 @@ class AgentScheduleOut(BaseModel):
             agent_id=entity.agent_id,
             content=entity.content,
             cron=entity.cron,
-            cron_description=describe_cron(entity.cron),
+            cron_description=_safe_cron_description(entity.cron),
             enabled=entity.enabled,
             last_run_at=entity.last_run_at,
             next_run_at=entity.next_run_at,
             created_at=entity.created_at,
             updated_at=entity.updated_at,
         )
+
+
+def _safe_cron_description(cron: str) -> str:
+    """Cron 可读说明；库里遗留的非法表达式降级为原样展示。
+
+    ``describe_cron`` 会走 ``validate_cron`` 并抛 ``ValueError``，而在 ``from_model``
+    里抛出会让整个列表接口 500——一条脏数据打挂整页。
+    """
+    try:
+        return describe_cron(cron)
+    except ValueError:
+        return f"Cron: {cron}"
