@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from miles_ai.flow_runtime.nodes.coerce import as_bool, as_float
 from miles_ai.flow_runtime.types import RunContext
 from miles_ai.rag.graph.grading import evaluate_relevance
 from miles_common.exceptions import BadRequestError
@@ -29,8 +30,9 @@ async def relevance_grade(
     if not isinstance(hits, list):
         hits = []
 
-    threshold = float(node_data.get("relevance_threshold", 0.35))
-    use_llm = bool(node_data.get("use_llm_grade", False))
+    # 画布阈值可能是 null/"0.35"；float() 直转会 500。
+    threshold = as_float(node_data.get("relevance_threshold"), 0.35)
+    use_llm = as_bool(node_data.get("use_llm_grade"), False)
     query = str(inputs.get("query") or ctx.inputs.get("query", ""))
 
     model = None

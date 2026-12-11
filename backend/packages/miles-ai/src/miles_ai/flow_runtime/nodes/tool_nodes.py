@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from miles_ai.flow_runtime.nodes.coerce import as_bool, as_dict, as_key
 from miles_ai.flow_runtime.types import RunContext
 from miles_common.exceptions import BadRequestError
 
@@ -19,17 +20,22 @@ def _build_invoke_params(
     ctx: RunContext,
 ) -> dict[str, Any]:
     """合并节点固定 params、param_from_input 映射与上游 inputs；按 slug 注入默认值。"""
-    params = dict(node_data.get("params") or {})
-    if not isinstance(params, dict):
+    raw_params = node_data.get("params")
+    if raw_params is not None and not isinstance(raw_params, dict):
+        # 早先先 ``dict(raw_params)`` 再判类型：params 写成字符串/数组时 ``dict()``
+        # 自己就抛 ValueError，那句校验永远走不到。
         raise BadRequestError("params 须为对象")
+    params = dict(as_dict(raw_params))
 
-    param_map = node_data.get("param_from_input") or {}
-    if isinstance(param_map, dict):
+    param_map = as_dict(node_data.get("param_from_input"))
+    if param_map:
         for param_name, input_key in param_map.items():
-            if input_key in inputs:
-                params[param_name] = inputs[input_key]
+            # input_key 写成数组/对象时 ``in`` 会抛 TypeError: unhashable。
+            key = as_key(input_key, "")
+            if key and key in inputs:
+                params[param_name] = inputs[key]
 
-    if node_data.get("merge_input", True):
+    if as_bool(node_data.get("merge_input"), True):
         for key, val in inputs.items():
             if key in ("input", "true", "false"):
                 continue
@@ -58,6 +64,6 @@ async def platform_tool(
     invoker = ctx.invoke_platform_tool
     if invoker is None:
         raise BadRequestError("平台工具执行回调未装配（RunContext.invoke_platform_tool）")
-    confirmed = bool(node_data.get("confirmed", True))
+    confirmed = as_bool(node_data.get("confirmed"), True)
     output = await invoker(slug, params, ctx, confirmed=confirmed)
     return {"output": output, "tool_slug": slug}

@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 
@@ -514,4 +514,6 @@ async def test_hydrate_queries_each_job_id_once_across_messages() -> None:
     flat: list = []
     for value in params.values():
         flat.extend(value if isinstance(value, (list, tuple, set)) else [value])
-    assert [v for v in flat if isinstance(v, UUID)] == [jid]
+    # job_id 只出现一次（跨消息去重）；租户过滤参数也一并存在，避免把别家任务渲染进来。
+    assert [v for v in flat if v == jid] == [jid]
+    assert TENANT in flat

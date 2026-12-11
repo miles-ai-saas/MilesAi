@@ -65,8 +65,7 @@ async def execute_node(
     ctx: RunContext,
 ) -> Any:
     """按节点类型分发到已注册 handler（LangGraph 编译图内调用）。"""
-    parse_canvas_node_type(node_type)
-    handler = NODE_REGISTRY.get(node_type)
-    if not handler:
-        raise ValueError(f"未知节点类型: {node_type}")
-    return await handler(node_data, inputs, ctx)
+    # 先做枚举校验：未注册的类型在这里就是 ValueError，故下方无需再判空
+    # （NODE_REGISTRY 覆盖全部 CanvasNodeType，由 test_node_param_hardening 守护）。
+    parsed = parse_canvas_node_type(node_type)
+    return await NODE_REGISTRY[parsed](node_data, inputs, ctx)

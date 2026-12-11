@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID
 
 from miles_ai.flow_runtime.context_utils import tenant_context_from_run
+from miles_ai.flow_runtime.nodes.coerce import as_int, as_optional_uuid
 from miles_ai.flow_runtime.types import RunContext
 from miles_common.exceptions import BadRequestError
 from miles_common.trace import get_trace_id
@@ -21,10 +22,8 @@ from miles_integrations.generative.constants import PURPOSE_FLOW_GENERATED
 
 
 def _optional_uuid(raw: Any) -> UUID | None:
-    """将节点/入边中的 attachment id 转为 UUID，空值返回 None。"""
-    if not raw:
-        return None
-    return UUID(str(raw))
+    """将节点/入边中的 attachment id 转为 UUID；非法格式抛 400 而不是 ValueError 500。"""
+    return as_optional_uuid(raw, label="attachment_id")
 
 
 async def video_generate(
@@ -43,11 +42,12 @@ async def video_generate(
         raise BadRequestError("生视频节点缺少 prompt")
 
     raw_model = node_data.get("model_config_id")
-    model_id: UUID | None = UUID(str(raw_model)) if raw_model else None
+    model_id: UUID | None = as_optional_uuid(raw_model, label="生视频节点 model_config_id") if raw_model else None
 
     first_att = _optional_uuid(inputs.get("image_attachment_id") or node_data.get("image_attachment_id"))
     last_att = _optional_uuid(inputs.get("last_frame_attachment_id") or node_data.get("last_frame_attachment_id"))
-    duration = int(node_data.get("duration") or inputs.get("duration") or 5)
+    # 画布里的 duration 可能是 "5s"/"五秒"；int() 直转会 ValueError，夹取到 1..60。
+    duration = as_int(node_data.get("duration") or inputs.get("duration"), 5, minimum=1, maximum=60)
     resolution = node_data.get("resolution") or inputs.get("resolution")
 
     submit = ctx.submit_generative_video

@@ -122,3 +122,36 @@ async def test_load_orders_and_truncates(monkeypatch):
         {"role": "assistant", "content": "bbbb"},
         {"role": "user", "content": "cccc"},
     ]
+
+
+def test_format_history_block_skips_non_chat_and_empty():
+    """非 user/assistant 角色与空正文都不进文本块；整块为空时返回空串。"""
+    assert format_history_block([{"role": "system", "content": "指令"}]) == ""
+    assert format_history_block([{"role": "user", "content": "   "}]) == ""
+    block = format_history_block([{"role": "system", "content": "指令"}, {"role": "user", "content": "问"}])
+    assert "指令" not in block
+    assert "用户：问" in block
+
+
+def test_truncate_edge_budgets():
+    """预算 <= 0 或没有消息时返回空；正文为空的消息不占预算。"""
+    assert truncate_messages_by_chars([{"role": "user", "content": "x"}], max_chars=0) == []
+    assert truncate_messages_by_chars([], max_chars=10) == []
+    assert truncate_messages_by_chars([{"role": "user", "content": ""}], max_chars=10) == []
+
+
+@pytest.mark.asyncio
+async def test_load_returns_empty_when_budget_or_limit_non_positive(monkeypatch):
+    db = AsyncMock()
+    for kwargs in ({"max_chars": 0}, {"max_messages": 0}):
+        assert (
+            await load_chat_history_messages(
+                db,
+                tenant_id=uuid4(),
+                agent_id=uuid4(),
+                conversation_id="conv-1",
+                **kwargs,
+            )
+            == []
+        )
+    db.get.assert_not_awaited()

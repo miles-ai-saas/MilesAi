@@ -19,15 +19,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from miles_ai.flow_runtime.nodes.coerce import as_float, hit_score
 from miles_ai.flow_runtime.types import RunContext
-
-
-def _norm_branch(value: str) -> str:
-    """将条件边返回值规范为 true/false 字符串。"""
-    v = (value or "").strip().lower()
-    if v in ("true", "yes", "1", "branch_true"):
-        return "true"
-    return "false"
 
 
 async def condition_branch(
@@ -37,7 +30,8 @@ async def condition_branch(
 ) -> dict[str, Any]:
     """根据上游结果选择 true/false 分支（由 LangGraph 条件边路由）。"""
     mode = str(node_data.get("mode") or "has_hits")
-    threshold = float(node_data.get("threshold", 0.35))
+    # 画布里的 threshold 可能是 "0.5"、null 或写错；float() 直转会把节点打成 500。
+    threshold = as_float(node_data.get("threshold"), 0.35)
     keyword = str(node_data.get("keyword") or "")
 
     hits = inputs.get("hits")
@@ -55,9 +49,11 @@ async def condition_branch(
         branch = "true" if len(hit_list) > 0 else "false"
         detail = len(hit_list)
     elif mode == "score_above":
-        hit_list = hits if isinstance(hits, list) else []
-        if hit_list:
-            top = max(h.get("score", 0) for h in hit_list if isinstance(h, dict))
+        # 只统计 dict 命中：早先 max() 的生成器在没有 dict 元素时为空 → ValueError，
+        # 且 score 可能是字符串/None，与 float 比较会 TypeError。
+        scores = [hit_score(h) for h in (hits if isinstance(hits, list) else []) if isinstance(h, dict)]
+        if scores:
+            top = max(scores)
             branch = "true" if top >= threshold else "false"
             detail = top
         else:

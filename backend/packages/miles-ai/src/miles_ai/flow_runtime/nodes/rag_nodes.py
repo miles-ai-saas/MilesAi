@@ -19,6 +19,7 @@ tenant 模板模型。会话：KnowledgeSearch 节点内每调用新开一个会
 from typing import Any
 from uuid import UUID
 
+from miles_ai.flow_runtime.nodes.coerce import as_int
 from miles_ai.flow_runtime.types import RunContext
 from miles_ai.rag.generate import format_hits_context, retrieve_hits
 from miles_common.exceptions import BadRequestError
@@ -37,7 +38,8 @@ async def knowledge_search(
     if not query:
         return []
     kb_id = node_data.get("kb_id")
-    top_k = int(node_data.get("top_k") or 5)
+    # 画布里的 top_k 可能是 "5条"/-1；收敛后夹取到 1..50，避免把检索打爆。
+    top_k = as_int(node_data.get("top_k"), 5, minimum=1, maximum=50)
     retrieval_mode = str(node_data.get("retrieval_mode") or "default").strip() or "default"
     kb_ids = [str(kb_id)] if kb_id else ctx.kb_ids
 

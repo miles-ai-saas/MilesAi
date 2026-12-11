@@ -17,6 +17,7 @@
 from typing import Any
 
 from miles_ai.flow_runtime.context_utils import media_refs_from_run
+from miles_ai.flow_runtime.nodes.coerce import as_bool, as_float, as_int
 from miles_ai.flow_runtime.types import RunContext
 from miles_common.exceptions import BadRequestError
 from miles_common.schemas.media import MediaRefIn
@@ -31,7 +32,7 @@ async def llm_call(
 ) -> str:
     """画布 LLMCall：经 ``ctx.resolve_model`` 解析模型后 ainvoke_chat（可选多模态 user content）。"""
     prompt = str(inputs.get("prompt") or inputs.get("input") or "").strip()
-    include_run_media = node_data.get("include_run_media", True)
+    include_run_media = as_bool(node_data.get("include_run_media"), True)
     media_refs: list[MediaRefIn] = []
     if include_run_media:
         media_refs = media_refs_from_run(ctx)
@@ -48,11 +49,14 @@ async def llm_call(
         raise BadRequestError("运行上下文未提供模型解析回调")
     model = await ctx.resolve_model(str(model_id))
 
-    temperature = float(node_data.get("temperature") or 0.7)
-    max_tokens_raw = node_data.get("max_tokens")
-    max_tokens = int(max_tokens_raw) if max_tokens_raw is not None else 2048
+    # 画布里的 temperature 可能是 "0.7"/null；且 temperature=0 是合法值，
+    # 早先 `or 0.7` 会把 0 静默改成 0.7，令确定性输出变得不确定。
+    temperature = as_float(node_data.get("temperature"), 0.7)
+    max_tokens = as_int(node_data.get("max_tokens"), 2048, minimum=1, maximum=200_000)
 
-    max_media = int((ctx.agent_config or {}).get("max_media_per_turn", 10))
+    # agent_config 里 max_media_per_turn 为 null 时 `.get(..., 10)` 仍返回 None，
+    # int(None) 会 TypeError；统一走 as_int。
+    max_media = as_int((ctx.agent_config or {}).get("max_media_per_turn"), 10, minimum=0)
     media_parts: list[dict[str, Any]] = []
     if media_refs:
         if ctx.media_reader is None:

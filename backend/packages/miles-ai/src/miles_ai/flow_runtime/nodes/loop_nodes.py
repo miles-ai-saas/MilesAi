@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from miles_ai.flow_runtime.constants import MAX_SUBFLOW_DEPTH
+from miles_ai.flow_runtime.nodes.coerce import as_bool, as_int
 from miles_ai.flow_runtime.subflow.resolve import (
     build_child_context,
     pick_subflow_output,
@@ -38,14 +39,11 @@ async def loop_node(
     if not sub_flow_id:
         raise BadRequestError("LoopNode 须配置 sub_flow_id")
 
-    max_iterations = int(node_data.get("max_iterations") or 10)
-    if max_iterations < 1:
-        max_iterations = 1
-    if max_iterations > 100:
-        max_iterations = 100
+    max_iterations = as_int(node_data.get("max_iterations"), 10, minimum=1, maximum=100)
 
     condition_field = str(node_data.get("condition_field") or "").strip() or None
-    carry_output = node_data.get("carry_output", True)
+    # ``"false"`` 字符串在 Python 里是 truthy，画布写成字符串时曾静默继续 carry。
+    carry_output = as_bool(node_data.get("carry_output"), True)
 
     parent_flow_id = ctx.current_flow_id or ctx.parent_flow_id
     parent_node_id = ctx.executing_node_id or ""
@@ -106,5 +104,5 @@ async def loop_node(
         "iterations": len(all_steps),
         "max_iterations": max_iterations,
         "all_steps": all_steps,
-        "early_exit": condition_field and len(all_steps) < max_iterations,
+        "early_exit": bool(condition_field) and len(all_steps) < max_iterations,
     }

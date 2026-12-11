@@ -36,7 +36,9 @@ def artifacts_payload_from_job(job: GenerativeJob) -> list[dict]:
         return [{**base, "status": str(getattr(job.status, "value", job.status))}]
 
     result = job.result if isinstance(job.result, dict) else {}
-    result_kind = str(result.get("kind") or kind)
+    raw_kind = str(result.get("kind") or kind)
+    # result.kind 由任务 side 写入，历史数据里出现过任意字符串；限定成前端认识的两种。
+    result_kind = raw_kind if raw_kind in ("image", "video") else kind
     mime = result.get("mime_type")
     raw_ids = result.get("attachment_ids")
     ids = [str(i) for i in raw_ids] if isinstance(raw_ids, list) and raw_ids else ([str(result["attachment_id"])] if result.get("attachment_id") else [])
@@ -115,6 +117,9 @@ async def sync_job_result_to_chat_messages(db: AsyncSession, job: GenerativeJob)
     next_arts = artifacts_payload_from_job(job)
     patched = 0
 
+    # 不加 LIMIT：这条 SQL 已经按「artifacts/steps 里出现该 job_id」过滤，命中行数是个位数。
+    # 早先的 ``order_by(created_at.desc()).limit(40)`` 会让长会话里的目标消息滑出窗口 →
+    # patched=0 → 走下面的补写分支，于是同一条助手消息在会话里出现两次。
     stmt = (
         select(AgentChatMessage)
         .where(
@@ -125,7 +130,6 @@ async def sync_job_result_to_chat_messages(db: AsyncSession, job: GenerativeJob)
             ),
         )
         .order_by(AgentChatMessage.created_at.desc())
-        .limit(40)
     )
     rows = list((await db.scalars(stmt)).all())
     for row in rows:
@@ -212,7 +216,13 @@ async def hydrate_chat_messages_artifacts(db: AsyncSession, messages: list[Agent
     if not job_ids:
         return False
 
-    jobs = list((await db.scalars(select(GenerativeJob).where(GenerativeJob.id.in_(job_ids)))).all())
+    # 只认本批消息所属租户的任务：artifact 里的 job_id 属于外部写入的历史数据，
+    # 不加租户过滤时会把别家租户的生成结果渲染进本会话。
+    tenant_ids = {msg.tenant_id for msg in messages if msg.tenant_id is not None}
+    job_stmt = select(GenerativeJob).where(GenerativeJob.id.in_(job_ids))
+    if tenant_ids:
+        job_stmt = job_stmt.where(GenerativeJob.tenant_id.in_(tenant_ids))
+    jobs = list((await db.scalars(job_stmt)).all())
     by_id = {str(j.id): j for j in jobs}
     changed = False
     for msg in messages:

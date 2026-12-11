@@ -28,11 +28,32 @@ _GRADE_JSON_RE = re.compile(
 )
 
 
+def _hit_score(hit: object) -> float:
+    """取单条命中的 score；非 dict / 缺失 / 非数字（``None``、``"0.8"``、对象）一律 0.0。
+
+    向量库 payload 与画布节点输出都不保证 score 是数字：``None >= float`` 与
+    ``str >= float`` 都会 TypeError，一条脏命中就能把整次 RAG 打成 500。
+    """
+    if not isinstance(hit, dict):
+        return 0.0
+    raw = hit.get("score")
+    if isinstance(raw, bool):
+        return 0.0
+    if isinstance(raw, (int, float)):
+        return float(raw)
+    if isinstance(raw, str):
+        try:
+            return float(raw.strip())
+        except ValueError:
+            return 0.0
+    return 0.0
+
+
 def _score_grade(hits: list[dict[str, Any]], threshold: float) -> tuple[str, float]:
     """按 top hit 分数与阈值映射 good/poor/none。"""
     if not hits:
         return RELEVANCE_NONE, 0.0
-    top_score = max(h.get("score", 0) for h in hits)
+    top_score = max(_hit_score(h) for h in hits)
     if top_score >= threshold:
         return RELEVANCE_GOOD, top_score
     return RELEVANCE_POOR, top_score

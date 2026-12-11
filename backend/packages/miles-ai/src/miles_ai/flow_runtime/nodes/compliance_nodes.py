@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from miles_ai.flow_runtime.nodes.coerce import as_key
 from miles_ai.flow_runtime.types import RunContext
 from miles_common.exceptions import BadRequestError
 from miles_core.models.compliance.pipeline import CompliancePipeline
@@ -27,7 +28,8 @@ async def compliance_check(
         input_key: 从 inputs 中取哪个 key（默认 "input"）
     """
     text = ""
-    input_key = node_data.get("input_key") or "input"
+    # 画布把 input_key 写成数组/对象时，``in`` 判断会抛 TypeError: unhashable。
+    input_key = as_key(node_data.get("input_key"), "input")
 
     if input_key in inputs:
         val = inputs[input_key]
@@ -50,7 +52,7 @@ async def compliance_check(
     pipeline = CompliancePipeline(words)
     result = pipeline.scan(text)
 
-    hits = [{"word": m.word, "action": m.action.value} for m in result.matches]
+    hits = [{"word": m.word, "action": str(getattr(m.action, "value", m.action))} for m in result.matches]
     passed = len(hits) == 0
 
     return {

@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID
 
 from miles_ai.flow_runtime.context_utils import tenant_context_from_run
+from miles_ai.flow_runtime.nodes.coerce import as_int, as_optional_uuid, as_required_uuid
 from miles_ai.flow_runtime.types import RunContext
 from miles_common.exceptions import BadRequestError
 from miles_common.trace import get_trace_id
@@ -21,10 +22,8 @@ from miles_integrations.generative.constants import PURPOSE_FLOW_GENERATED
 
 
 def _optional_uuid(raw: Any) -> UUID | None:
-    """将节点/入边中的 attachment id 转为 UUID，空值返回 None。"""
-    if not raw:
-        return None
-    return UUID(str(raw))
+    """将节点/入边中的 attachment id 转为 UUID；非法格式抛 400 而不是 ValueError 500。"""
+    return as_optional_uuid(raw, label="image_attachment_id")
 
 
 async def image_generate(
@@ -47,8 +46,10 @@ async def image_generate(
         raise BadRequestError("生图节点未配置 image_gen 模型")
 
     image_att = _optional_uuid(inputs.get("image_attachment_id") or node_data.get("image_attachment_id"))
-    n = int(node_data.get("n") or inputs.get("n") or 1)
+    # 画布里的 n 可能是 "两张"/true；int() 直转会 ValueError，夹取到 1..4。
+    n = as_int(node_data.get("n") or inputs.get("n"), 1, minimum=1, maximum=4)
     size = node_data.get("size") or inputs.get("size")
+    model_uuid = as_required_uuid(model_id, label="生图节点 model_config_id")
 
     submit = ctx.submit_generative_image
     if ctx.generative_image_async and submit is not None:
@@ -61,7 +62,7 @@ async def image_generate(
                 size=str(size) if size else None,
                 n=n,
                 image_attachment_id=image_att,
-                model_config_id=UUID(str(model_id)),
+                model_config_id=model_uuid,
                 agent_id=_optional_uuid(ctx.agent_id),
                 agent_config=ctx.agent_config,
             )
@@ -86,7 +87,7 @@ async def image_generate(
         model = await resolver(
             db,
             tenant_ctx,
-            model_config_id=UUID(str(model_id)),
+            model_config_id=model_uuid,
             agent_config=ctx.agent_config,
         )
         result = await generate(
@@ -102,10 +103,13 @@ async def image_generate(
             trace_id=get_trace_id(),
         )
         await db.commit()
-        primary = result.attachment_ids[0]
+        attachment_ids = list(result.attachment_ids or [])
+        if not attachment_ids:
+            # 编排层正常会抛错；这里兜住空列表，避免 ``[0]`` 让整次运行 IndexError。
+            return {"kind": "image", "attachment_ids": [], "mime_type": result.mime_type}
         return {
             "kind": "image",
-            "attachment_id": str(primary),
-            "attachment_ids": [str(i) for i in result.attachment_ids],
+            "attachment_id": str(attachment_ids[0]),
+            "attachment_ids": [str(i) for i in attachment_ids],
             "mime_type": result.mime_type,
         }

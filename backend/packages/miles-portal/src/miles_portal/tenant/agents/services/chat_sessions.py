@@ -146,11 +146,14 @@ class AgentChatSessionService(BaseService):
                 raise BadRequestError("会话 ID 已被其他智能体使用")
             return await self._session_out(existing)
         now = datetime.now(UTC)
+        # 只写空格的标题在 schema 里能过（min_length 按字符数算），但会顶掉后续
+        # ``_derive_title`` 的「新对话」判定，让会话永久停在空白标题。
+        title = (body.title or "").strip()[:MAX_SESSION_TITLE] or "新对话"
         row = AgentChatSession(
             id=session_id,
             tenant_id=self.ctx.tenant_id,
             agent_id=agent_id,
-            title=body.title[:MAX_SESSION_TITLE] or "新对话",
+            title=title,
             created_by=self.ctx.user_id,
             created_at=now,
             updated_at=now,
@@ -203,7 +206,8 @@ class AgentChatSessionService(BaseService):
         if not row or row.agent_id != agent_id:
             raise NotFoundError("会话不存在")
         assert_tenant_access(self.ctx, row.tenant_id)
-        row.title = body.title.strip()[:MAX_SESSION_TITLE]
+        # 空白标题会让会话列表显示为空行，且会顶掉 ``_derive_title`` 的兜底，故回落到「新对话」。
+        row.title = body.title.strip()[:MAX_SESSION_TITLE] or "新对话"
         row.updated_at = datetime.now(UTC)
         await self.db.flush()
         return await self._session_out(row)
