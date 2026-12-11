@@ -121,3 +121,116 @@ async def test_handler_dispatches(monkeypatch):  # noqa: ANN001
     ctx = _ctx()
     out = await h.handle_redis_kv({"op": "get", "key": "a"}, ctx=ctx)
     assert out["tenant"] == str(ctx.tenant_id)
+
+
+# --------------------------------------------------------------------------- #
+# 参数护栏与故障收敛
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize("raw", [None, "", "   "])
+def test_normalize_key_requires_value(raw):  # noqa: ANN001
+    with pytest.raises(BadRequestError, match="需要 key"):
+        mod.normalize_relative_key(raw)
+
+
+@pytest.mark.parametrize("raw", ["../x", "/etc/x", "a b", "a\nb", "a" * 129, "中文"])
+def test_normalize_key_rejects_illegal(raw):  # noqa: ANN001
+    with pytest.raises(BadRequestError):
+        mod.normalize_relative_key(raw)
+
+
+@pytest.mark.asyncio
+async def test_ttl_must_be_int_and_in_range(redis):  # noqa: ANN001
+    for bad in ("abc", 0, mod.MAX_TTL_SEC + 1):
+        with pytest.raises(BadRequestError, match="ttl_sec"):
+            await mod.run_redis_kv(uuid4(), {"op": "set", "key": "k", "value": "v", "ttl_sec": bad})
+
+
+@pytest.mark.asyncio
+async def test_incr_amount_validation(redis):  # noqa: ANN001
+    with pytest.raises(BadRequestError, match="amount 须为整数"):
+        await mod.run_redis_kv(uuid4(), {"op": "incr", "key": "n", "amount": "abc"})
+    with pytest.raises(BadRequestError, match="amount 过大"):
+        await mod.run_redis_kv(uuid4(), {"op": "incr", "key": "n", "amount": mod.MAX_INCR_AMOUNT + 1})
+
+
+@pytest.mark.asyncio
+async def test_incr_on_non_numeric_value_is_readable(redis):  # noqa: ANN001
+    ctx = _ctx()
+    await mod.run_redis_kv(ctx.tenant_id, {"op": "set", "key": "s", "value": "text"})
+
+    with pytest.raises(BadRequestError, match="须为整数"):
+        await mod.run_redis_kv(ctx.tenant_id, {"op": "incr", "key": "s"})
+
+
+@pytest.mark.asyncio
+async def test_set_requires_value_and_rejects_container(redis):  # noqa: ANN001
+    with pytest.raises(BadRequestError, match="需要 value"):
+        await mod.run_redis_kv(uuid4(), {"op": "set", "key": "k"})
+    with pytest.raises(BadRequestError, match="标量"):
+        await mod.run_redis_kv(uuid4(), {"op": "set", "key": "k", "value": {"a": 1}})
+
+
+@pytest.mark.asyncio
+async def test_set_none_value_becomes_empty_string(redis):  # noqa: ANN001
+    out = await mod.run_redis_kv(uuid4(), {"op": "set", "key": "k", "value": None})
+    assert out["ok"] is True
+
+
+@pytest.mark.asyncio
+async def test_set_value_length_limit(redis):  # noqa: ANN001
+    with pytest.raises(BadRequestError, match="最长"):
+        await mod.run_redis_kv(uuid4(), {"op": "set", "key": "k", "value": "x" * (mod.MAX_VALUE_CHARS + 1)})
+
+
+@pytest.mark.asyncio
+async def test_get_reports_no_ttl_for_missing_key(redis):  # noqa: ANN001
+    out = await mod.run_redis_kv(uuid4(), {"op": "get", "key": "missing"})
+    assert out["exists"] is False
+    assert out["ttl_sec"] is None
+
+
+@pytest.mark.asyncio
+async def test_none_params_is_rejected_with_op_error() -> None:
+    """``params`` 缺失时不能 AttributeError → 500。"""
+    with pytest.raises(BadRequestError, match="op"):
+        await mod.run_redis_kv(uuid4(), None)
+
+
+@pytest.mark.asyncio
+async def test_redis_failure_becomes_readable_error(monkeypatch):  # noqa: ANN001
+    class _Broken:
+        async def get(self, key):  # noqa: ANN001, ANN202
+            raise ConnectionError("redis://10.0.0.9:6379 连接被拒绝")
+
+    monkeypatch.setattr(mod, "get_redis", lambda: _Broken())
+
+    with pytest.raises(BadRequestError, match="暂不可用") as excinfo:
+        await mod.run_redis_kv(uuid4(), {"op": "get", "key": "k"})
+    assert "10.0.0.9" not in excinfo.value.message
+
+
+@pytest.mark.asyncio
+async def test_bad_request_is_not_rewritten(monkeypatch):  # noqa: ANN001
+    """参数错误必须原样返回（不能被「暂不可用」盖子盖掉）。"""
+    with pytest.raises(BadRequestError, match="需要 key"):
+        await mod.run_redis_kv(uuid4(), {"op": "get"})
+
+
+@pytest.mark.asyncio
+async def test_incr_with_ttl_sets_expiration(redis):  # noqa: ANN001
+    ctx = _ctx()
+    out = await mod.run_redis_kv(ctx.tenant_id, {"op": "incr", "key": "n", "amount": 1, "ttl_sec": 60})
+
+    assert out["value"] == 1
+    assert redis.ttls[RedisKeys.agent_kv(ctx.tenant_id, "n")] == 60
+
+
+@pytest.mark.asyncio
+async def test_set_default_ttl(redis):  # noqa: ANN001
+    ctx = _ctx()
+    out = await mod.run_redis_kv(ctx.tenant_id, {"op": "set", "key": "k", "value": "v"})
+
+    assert out["ttl_sec"] == mod.DEFAULT_TTL_SEC
+    assert redis.ttls[RedisKeys.agent_kv(ctx.tenant_id, "k")] == mod.DEFAULT_TTL_SEC

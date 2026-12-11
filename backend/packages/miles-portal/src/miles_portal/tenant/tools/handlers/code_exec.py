@@ -6,10 +6,20 @@
 """
 
 from miles_common.exceptions import BadRequestError
+from miles_core.logging import get_logger
 from miles_exec.sandbox.script_exec import run_python_script
+
+logger = get_logger(__name__)
 
 DEFAULT_TIMEOUT_SEC = 30
 DEFAULT_MAX_MEMORY_MB = 256
+#: 沙箱硬上限（与 Runner 侧限制一致，避免传 0 / 负数 / 超大值）。
+MAX_TIMEOUT_SEC = 120
+MAX_MEMORY_MB = 512
+MIN_TIMEOUT_SEC = 1
+MIN_MEMORY_MB = 64
+MAX_STDOUT_CHARS = 8000
+MAX_STDERR_CHARS = 2000
 
 
 async def execute_code(
@@ -22,6 +32,8 @@ async def execute_code(
     if not code or not code.strip():
         raise BadRequestError("code_execution 需要 code 参数")
 
+    timeout = min(max(int(timeout_sec), MIN_TIMEOUT_SEC), MAX_TIMEOUT_SEC)
+    memory = min(max(int(max_memory_mb), MIN_MEMORY_MB), MAX_MEMORY_MB)
     wrapper = f"""
 def run(params):
 {chr(10).join("    " + line for line in code.strip().splitlines())}
@@ -30,24 +42,27 @@ def run(params):
         result = await run_python_script(
             wrapper,
             params={},
-            max_runtime_sec=min(timeout_sec, 120),
-            max_memory_mb=min(max_memory_mb, 512),
+            max_runtime_sec=timeout,
+            max_memory_mb=memory,
         )
     except TimeoutError:
         return {
             "exit_code": -1,
             "stdout": "",
-            "stderr": f"执行超时（{timeout_sec}s）",
+            "stderr": f"执行超时（{timeout}s）",
         }
     except Exception as exc:
+        # 沙箱不可用、镜像缺失等内部故障会把 Runner 地址/路径写进异常原文，
+        # 工具输出会被回填进对话（模型可见、可复述），故只留可读结论。
+        logger.warning("code_execution 沙箱执行失败", exc_info=True)
         return {
             "exit_code": -1,
             "stdout": "",
-            "stderr": str(exc),
+            "stderr": f"沙箱执行失败：{type(exc).__name__}",
         }
 
     return {
         "exit_code": result.exit_code,
-        "stdout": (result.stdout or "")[:8000],
-        "stderr": (result.stderr or "")[:2000],
+        "stdout": (result.stdout or "")[:MAX_STDOUT_CHARS],
+        "stderr": (result.stderr or "")[:MAX_STDERR_CHARS],
     }

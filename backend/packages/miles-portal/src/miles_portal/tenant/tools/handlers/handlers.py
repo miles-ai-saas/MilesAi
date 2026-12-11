@@ -17,12 +17,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_ai.rag.generate import retrieve_hits
 from miles_common.exceptions import BadRequestError
+from miles_common.values import as_float, as_int
 from miles_core.models.compliance.pipeline import CompliancePipeline
 from miles_core.tenant import TenantContext
 from miles_core.url_security import validate_outbound_url
 from miles_portal.tenant.compliance.services.word_resolve import load_tenant_scan_words
 from miles_portal.tenant.kb.services.embeddings import build_kb_retrieval_bindings
 from miles_portal.tenant.skills.runtime import skill_read_reference, skill_run_script
+from miles_portal.tenant.tools.errors import outbound_error
 from miles_portal.tenant.tools.handlers.code_exec import DEFAULT_MAX_MEMORY_MB, DEFAULT_TIMEOUT_SEC, execute_code
 from miles_portal.tenant.tools.handlers.generative import handle_generate_image, handle_generate_speech, handle_generate_video
 from miles_portal.tenant.tools.handlers.web_search import clamp_max_results, search
@@ -30,13 +32,27 @@ from miles_portal.tenant.tools.primitives import safe_calculate
 
 BuiltinHandler = Callable[..., Awaitable[dict]]
 
+#: ``http_request`` 允许的 method。模型会写出 ``"GET /etc/passwd"`` 这类脏值，
+#: 交给 httpx 会抛 ``LocalProtocolError`` → 500，故先做白名单。
+_ALLOWED_HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"})
+#: 出站请求超时上下限（秒）。``0`` 会让 httpx 立即超时，超大值会长期占用连接。
+MIN_HTTP_TIMEOUT_SEC = 1.0
+MAX_HTTP_TIMEOUT_SEC = 60.0
+#: ``knowledge_search`` 单次检索条数上限，防止模型传 999999 打爆向量库。
+MAX_KNOWLEDGE_TOP_K = 50
+
 
 async def handle_calculator(params: dict, **_: Any) -> dict:
     """安全计算数学表达式；委托 ``primitives.safe_calculate``。"""
     expr = params.get("expression") or params.get("expr") or params.get("query", "")
     if not expr:
         raise BadRequestError("calculator 需要 expression 参数")
-    return {"result": safe_calculate(str(expr))}
+    try:
+        return {"result": safe_calculate(str(expr))}
+    except (SyntaxError, ValueError, TypeError, ZeroDivisionError, OverflowError) as exc:
+        # ``1+``（语法错）、``10 % 3``（未收录运算符）、``1/0`` 都是参数问题，
+        # 必须回 400 让模型改参数重试，而不是冒成 500 中断整轮对话。
+        raise BadRequestError(f"calculator 表达式无效: {str(expr)[:100]}") from exc
 
 
 async def handle_http_request(params: dict, **_: Any) -> dict:
@@ -44,10 +60,21 @@ async def handle_http_request(params: dict, **_: Any) -> dict:
     url = params.get("url")
     if not url:
         raise BadRequestError("http_request 需要 url 参数")
-    validate_outbound_url(str(url))
-    method = str(params.get("method", "GET")).upper()
-    async with httpx.AsyncClient(timeout=float(params.get("timeout", 10))) as client:
-        resp = await client.request(method, url, json=params.get("json"), params=params.get("params"))
+    url_text = str(url).strip()
+    validate_outbound_url(url_text)
+    method = str(params.get("method") or "GET").strip().upper()
+    if method not in _ALLOWED_HTTP_METHODS:
+        raise BadRequestError(f"http_request 不支持 method: {method[:20]}")
+    timeout = as_float(params.get("timeout"), 10.0, minimum=MIN_HTTP_TIMEOUT_SEC, maximum=MAX_HTTP_TIMEOUT_SEC)
+    query = params.get("params")
+    if query is not None and not isinstance(query, dict):
+        raise BadRequestError("http_request 的 params 须为对象")
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.request(method, url_text, json=params.get("json"), params=query)
+    except httpx.HTTPError as exc:
+        # 目标不可达属上游故障：转 502 可读错误，别把 httpx 原文冒成 500。
+        raise outbound_error("http_request ", exc) from exc
     return {"status_code": resp.status_code, "body": resp.text[:4000]}
 
 
@@ -74,10 +101,8 @@ async def handle_knowledge_search(
     if not kb_ids:
         raise BadRequestError("knowledge_search 需要 kb_id / kb_ids，或智能体需绑定知识库")
 
-    try:
-        top_k = int(params.get("limit") or bound_top_k or 5)
-    except (TypeError, ValueError):
-        top_k = 5
+    default_top_k = as_int(bound_top_k, 5, minimum=1, maximum=MAX_KNOWLEDGE_TOP_K)
+    top_k = as_int(params.get("limit"), default_top_k, minimum=1, maximum=MAX_KNOWLEDGE_TOP_K)
     hits = await retrieve_hits(
         str(query),
         tenant_id=ctx.tenant_id,
@@ -128,13 +153,13 @@ async def _bound_kb_config(db: AsyncSession, agent_id: UUID | None) -> tuple[lis
     raw = cfg.get("_bound_kb_ids") or []
     if isinstance(raw, str):
         raw = [raw]
+    if not isinstance(raw, (list, tuple)):
+        raw = []
     kb_ids = [str(i) for i in raw if str(i).strip()]
     if not kb_ids:
         kb_ids = [str(kb.id) for kb in agent.knowledge_bases]
-    try:
-        top_k = int(cfg.get("_bound_kb_top_k")) if cfg.get("_bound_kb_top_k") else None
-    except (TypeError, ValueError):
-        top_k = None
+    # ``0`` 表示「未设置」，不能当成条数传给向量库。
+    top_k = as_int(cfg.get("_bound_kb_top_k"), 0, minimum=0, maximum=MAX_KNOWLEDGE_TOP_K) or None
     return kb_ids, top_k
 
 
@@ -219,9 +244,10 @@ async def handle_compliance_check_text(
 
 async def handle_code_execution(params: dict, **_: Any) -> dict:
     """Runner 沙箱执行 Python；委托 ``code_exec.execute_code``。"""
-    code = params.get("code") or ""
-    timeout = int(params.get("timeout", DEFAULT_TIMEOUT_SEC))
-    memory = int(params.get("memory", DEFAULT_MAX_MEMORY_MB))
+    # LLM 常把 ``timeout`` 写成 ``"30s"`` / ``"30秒"``；裸 int() 会 ValueError → 500。
+    code = str(params.get("code") or "")
+    timeout = as_int(params.get("timeout"), DEFAULT_TIMEOUT_SEC, minimum=1, maximum=120)
+    memory = as_int(params.get("memory"), DEFAULT_MAX_MEMORY_MB, minimum=64, maximum=512)
     return await execute_code(code, timeout_sec=timeout, max_memory_mb=memory)
 
 

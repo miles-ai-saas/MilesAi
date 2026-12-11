@@ -16,6 +16,9 @@ from uuid import UUID
 from miles_common.exceptions import BadRequestError
 from miles_common.redis_keys import RedisKeys
 from miles_core.infra.redis import get_redis
+from miles_core.logging import get_logger
+
+logger = get_logger(__name__)
 
 ALLOWED_OPS = frozenset({"get", "set", "delete", "exists", "incr"})
 _KEY_RE = re.compile(r"^[A-Za-z0-9._:/-]{1,128}$")
@@ -23,6 +26,8 @@ MAX_VALUE_CHARS = 64 * 1024
 MIN_TTL_SEC = 1
 MAX_TTL_SEC = 30 * 24 * 3600
 DEFAULT_TTL_SEC = 24 * 3600
+MAX_INCR_AMOUNT = 1_000_000
+REDIS_KV_UNAVAILABLE = "redis_kv 暂不可用，请稍后重试"
 
 
 def normalize_relative_key(raw: object) -> str:
@@ -63,6 +68,17 @@ def _parse_ttl(raw: object) -> int | None:
 
 async def run_redis_kv(tenant_id: UUID, params: dict) -> dict[str, Any]:
     """执行一次 KV 操作；返回结构化结果（不含其它租户信息）。"""
+    try:
+        return await _run_ops(tenant_id, params if isinstance(params, dict) else {})
+    except BadRequestError:
+        raise
+    except Exception as exc:
+        # Redis 抖动/未配置时，原始异常含内网地址与连接串，且会冒成 500 中断对话。
+        logger.exception("redis_kv 执行失败 tenant_id=%s", tenant_id)
+        raise BadRequestError(REDIS_KV_UNAVAILABLE) from exc
+
+
+async def _run_ops(tenant_id: UUID, params: dict) -> dict[str, Any]:
     op = _parse_op(params.get("op") or params.get("operation"))
     relative = normalize_relative_key(params.get("key"))
     full_key = resolve_full_key(tenant_id, relative)
@@ -92,7 +108,7 @@ async def run_redis_kv(tenant_id: UUID, params: dict) -> dict[str, Any]:
             amount = int(params.get("amount", 1))
         except (TypeError, ValueError) as exc:
             raise BadRequestError("amount 须为整数") from exc
-        if abs(amount) > 1_000_000:
+        if abs(amount) > MAX_INCR_AMOUNT:
             raise BadRequestError("amount 过大")
         # incrby 要求值已是整数或键不存在
         try:
