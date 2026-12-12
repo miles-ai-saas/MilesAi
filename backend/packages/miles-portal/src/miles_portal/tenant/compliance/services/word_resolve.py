@@ -11,9 +11,10 @@
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_common.exceptions import BadRequestError
+from miles_common.exceptions import BadRequestError, ConflictError
 from miles_core.models.compliance.models import (
     COMPLIANCE_SCOPE_TENANT,
     ComplianceLibraryBinding,
@@ -22,7 +23,7 @@ from miles_core.models.compliance.models import (
     SensitiveWordEntry,
     WordLibrary,
 )
-from miles_core.soft_delete import not_deleted
+from miles_core.soft_delete import is_marked_deleted, not_deleted
 
 
 def merge_scan_words(pairs: list[tuple[str, SensitiveAction]]) -> list[tuple[str, SensitiveAction]]:
@@ -100,6 +101,9 @@ async def get_or_create_entry(
 
     空白词直接 400：``word`` 是 NOT NULL，但空白串能落库，之后扫描侧
     ``if not w: continue`` 会静默跳过，留下一条「永远不生效」的脏词条。
+
+    软删行也会被复活：``un_cmp_sensitive_word_entries_tenant_word`` 不含
+    ``deleted_at``，直接插新行会撞唯一约束冒 500。
     """
     normalized = str(word or "").strip()
     if not normalized:
@@ -109,14 +113,31 @@ async def get_or_create_entry(
             select(SensitiveWordEntry).where(
                 SensitiveWordEntry.tenant_id == tenant_id,
                 SensitiveWordEntry.word == normalized,
-                not_deleted(SensitiveWordEntry),
             )
         )
     ).scalar_one_or_none()
     if existing:
+        if is_marked_deleted(existing):
+            existing.deleted_at = None
+            await db.flush()
         return existing
     row = SensitiveWordEntry(tenant_id=tenant_id, word=normalized)
     db.add(row)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        # 并发添加同一个词：查重与插入之间的窗口由唯一约束兜底，回读已存在行。
+        await db.rollback()
+        again = (
+            await db.execute(
+                select(SensitiveWordEntry).where(
+                    SensitiveWordEntry.tenant_id == tenant_id,
+                    SensitiveWordEntry.word == normalized,
+                )
+            )
+        ).scalar_one_or_none()
+        if again is None:
+            raise ConflictError("敏感词并发创建失败，请重试") from exc
+        return again
     await db.refresh(row)
     return row

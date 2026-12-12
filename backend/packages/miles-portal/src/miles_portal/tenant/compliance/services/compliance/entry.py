@@ -3,8 +3,9 @@
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
-from miles_common.exceptions import BadRequestError, NotFoundError
+from miles_common.exceptions import BadRequestError, ConflictError, NotFoundError
 from miles_core.models.compliance.models import LibraryWordBinding, SensitiveWordEntry, WordLibrary
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
 from miles_core.tenant import assert_tenant_access
@@ -44,14 +45,17 @@ class WordEntryMixin:
             if len(found) != len(wanted):
                 raise BadRequestError("部分词库不存在")
         existing = (
-            (await self.db.execute(select(LibraryWordBinding).where(LibraryWordBinding.entry_id == entry_id, not_deleted(LibraryWordBinding)))).scalars().all()
+            # 含软删绑定：``un_cmp_library_word_bindings_lib_entry`` 不含 deleted_at，
+            # 之前删过又勾回来的词库必须原地复活，否则插入新行会撞唯一约束冒 500。
+            (await self.db.execute(select(LibraryWordBinding).where(LibraryWordBinding.entry_id == entry_id))).scalars().all()
         )
         by_lib = {b.library_id: b for b in existing}
         for lib_id, binding in list(by_lib.items()):
-            if lib_id not in wanted:
+            if lib_id not in wanted and not is_marked_deleted(binding):
                 await mark_deleted(self.db, binding)
         for lib_id in wanted:
-            if lib_id not in by_lib:
+            binding = by_lib.get(lib_id)
+            if binding is None:
                 self.db.add(
                     LibraryWordBinding(
                         library_id=lib_id,
@@ -60,7 +64,15 @@ class WordEntryMixin:
                         is_active=True,
                     )
                 )
-        await self.db.flush()
+            elif is_marked_deleted(binding):
+                binding.deleted_at = None
+                binding.action = body.default_action
+                binding.is_active = True
+        try:
+            await self.db.flush()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            raise ConflictError("词条词库关联并发更新冲突，请重试") from exc
         return await self.entry_out(entry)
 
     async def get_entry_or_raise(self, entry_id: UUID) -> SensitiveWordEntry:

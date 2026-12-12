@@ -14,8 +14,9 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
-from miles_common.exceptions import BadRequestError
+from miles_common.exceptions import BadRequestError, ConflictError
 from miles_core.models.compliance.constants import SensitiveAction
 from miles_portal.tenant.compliance.services.word_resolve import (
     get_or_create_entry,
@@ -163,3 +164,56 @@ async def test_get_or_create_inserts_trimmed_word():
     assert db.added == [out]
     assert db.flushed == 1
     assert db.refreshed == [out]
+
+
+@pytest.mark.asyncio
+async def test_get_or_create_revives_soft_deleted_entry():
+    """``un_..._tenant_word`` 不含 deleted_at：软删行必须复活，否则插入撞约束。"""
+    dead = SimpleNamespace(id=uuid4(), word="退款", tenant_id=TENANT, deleted_at=object())
+    db = _FakeDB([dead])
+
+    out = await get_or_create_entry(db, tenant_id=TENANT, word="退款")
+
+    assert out is dead
+    assert dead.deleted_at is None
+    assert db.added == []
+    assert db.flushed == 1, "复活后要 flush，否则下一句查重仍看到已删"
+
+
+class _FlakyDB(_FakeDB):
+    """第一次 insert flush 撞唯一约束，回读时拿到并发方插入的行。"""
+
+    def __init__(self, existing_after_conflict) -> None:  # noqa: ANN001
+        super().__init__([], [existing_after_conflict])
+        self.rolled_back = 0
+
+    async def flush(self) -> None:
+        if not self.added:
+            return
+        raise IntegrityError("INSERT", "", Exception("duplicate key"))
+
+    async def rollback(self) -> None:
+        self.rolled_back += 1
+
+
+@pytest.mark.asyncio
+async def test_get_or_create_recovers_from_concurrent_insert():
+    winner = SimpleNamespace(id=uuid4(), word="退款", tenant_id=TENANT, deleted_at=None)
+    db = _FlakyDB(winner)
+
+    out = await get_or_create_entry(db, tenant_id=TENANT, word="退款")
+
+    assert out is winner
+    assert db.rolled_back == 1
+
+
+class _DeadFlakyDB(_FlakyDB):
+    def __init__(self) -> None:
+        super().__init__(None)
+
+
+@pytest.mark.asyncio
+async def test_get_or_create_conflicts_when_row_still_missing():
+    """回读也拿不到行（对方已回滚）时给出 409，而不是把 IntegrityError 冒成 500。"""
+    with pytest.raises(ConflictError, match="并发"):
+        await get_or_create_entry(_DeadFlakyDB(), tenant_id=TENANT, word="退款")

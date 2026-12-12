@@ -3,8 +3,9 @@
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
-from miles_common.exceptions import NotFoundError
+from miles_common.exceptions import BadRequestError, ConflictError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.models.compliance.models import (
     DEFAULT_WORD_LIBRARY_NAME,
@@ -20,6 +21,9 @@ from miles_portal.tenant.compliance.schemas.compliance import (
     WordLibraryOut,
     WordLibraryUpdate,
 )
+
+#: ``cmp_word_libraries`` 中 NOT NULL 的列；更新时显式传 null 直接忽略。
+_LIBRARY_NON_NULLABLE_FIELDS = ("name", "is_active", "sort_order")
 
 
 class WordLibraryMixin:
@@ -95,16 +99,39 @@ class WordLibraryMixin:
         )
 
     async def create_library(self, body: WordLibraryCreate) -> WordLibraryOut:
-        """创建词库。"""
+        """创建词库。
+
+        ``un_cmp_word_libraries_tenant_name`` 是**不带** ``deleted_at`` 条件的普通
+        唯一约束：删掉「政策词库」再建同名库，插入会撞约束冒 500。故同名软删行
+        直接复活（原地重置字段），既不 500 也不会出现两个同名库。
+        """
+        name = _clean_name(body.name)
+        existing = await self._find_library_by_name(name)
+        if existing is not None:
+            if not is_marked_deleted(existing):
+                raise ConflictError(f"词库「{name}」已存在")
+            existing.deleted_at = None
+            existing.description = body.description
+            existing.is_active = body.is_active
+            existing.sort_order = body.sort_order
+            await self.db.flush()
+            await self.db.refresh(existing)
+            return await self.library_out(existing)
+
         row = WordLibrary(
             tenant_id=self.ctx.tenant_id,
-            name=body.name.strip(),
+            name=name,
             description=body.description,
             is_active=body.is_active,
             sort_order=body.sort_order,
         )
         self.db.add(row)
-        await self.db.flush()
+        try:
+            await self.db.flush()
+        except IntegrityError as exc:
+            # 并发建同名库：查重与插入之间的窗口由唯一约束兜底。
+            await self.db.rollback()
+            raise ConflictError(f"词库「{name}」已存在") from exc
         await self.db.refresh(row)
         return await self.library_out(row)
 
@@ -116,12 +143,28 @@ class WordLibraryMixin:
     async def update_library(self, library_id: UUID, body: WordLibraryUpdate) -> WordLibraryOut:
         """更新词库字段。"""
         row = await self.get_library_or_raise(library_id)
-        for k, v in body.model_dump(exclude_unset=True).items():
-            if k == "name" and v is not None:
-                setattr(row, k, v.strip())
-            else:
-                setattr(row, k, v)
-        await self.db.flush()
+        data = body.model_dump(exclude_unset=True)
+        # NOT NULL 列显式传 null 时忽略：透传到 flush 会炸成 500。
+        for key in _LIBRARY_NON_NULLABLE_FIELDS:
+            if key in data and data[key] is None:
+                data.pop(key)
+        if "name" in data:
+            name = _clean_name(data["name"])
+            if name != row.name:
+                clash = await self._find_library_by_name(name, exclude_id=row.id)
+                if clash is not None and not is_marked_deleted(clash):
+                    raise ConflictError(f"词库「{name}」已存在")
+                # 同名软删行同样占着唯一约束，改成它会让改名直接撞约束。
+                if clash is not None:
+                    raise ConflictError(f"词库「{name}」与已删除的同名词库重名，请换一个名称")
+            data["name"] = name
+        for k, v in data.items():
+            setattr(row, k, v)
+        try:
+            await self.db.flush()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            raise ConflictError(f"词库「{data.get('name') or row.name}」已存在") from exc
         await self.db.refresh(row)
         return await self.library_out(row)
 
@@ -173,3 +216,25 @@ class WordLibraryMixin:
         if existing:
             return await self.library_out(existing)
         return await self.create_library(WordLibraryCreate(name=DEFAULT_WORD_LIBRARY_NAME, description="系统迁移/种子默认词库"))
+
+    async def _find_library_by_name(self, name: str, *, exclude_id: UUID | None = None) -> WordLibrary | None:
+        """按租户 + 名称找词库（**含软删行**，唯一约束对它们同样生效）。"""
+        stmt = select(WordLibrary).where(
+            WordLibrary.tenant_id == self.ctx.tenant_id,
+            WordLibrary.name == name,
+        )
+        if exclude_id is not None:
+            stmt = stmt.where(WordLibrary.id != exclude_id)
+        return (await self.db.execute(stmt)).scalars().first()
+
+
+def _clean_name(raw: object) -> str:
+    """名称去空白并拒绝空名。
+
+    ``WordLibraryCreate.name`` 只有 ``min_length=1``：``"   "`` 能过校验，
+    strip 之后落库就是一条无名词库，列表里显示为空白行。
+    """
+    name = str(raw or "").strip()
+    if not name:
+        raise BadRequestError("词库名称不能为空")
+    return name
