@@ -24,7 +24,7 @@ class MarketplaceRollbackMixin:
 
         无历史快照时抛 ``BadRequestError``；仅构造差异，不落库。
         """
-        install, app = await self._get_install_for_upgrade(app_id)
+        install, app = await self._get_install_for_upgrade(app_id, require_published=False)
         snap = await self._get_latest_snapshot(install.id)
         if not snap:
             raise BadRequestError("没有可回滚的历史版本")
@@ -101,7 +101,7 @@ class MarketplaceRollbackMixin:
 
     async def rollback_app(self, app_id: UUID) -> AppRollbackResult:
         """执行回滚：恢复最近快照并刷新安装记录，返回前后版本信息。"""
-        install, app = await self._get_install_for_upgrade(app_id)
+        install, app = await self._get_install_for_upgrade(app_id, require_published=False)
         prev = install.installed_version
         snap = await self._restore_latest_snapshot(install)
         await self.db.refresh(install)

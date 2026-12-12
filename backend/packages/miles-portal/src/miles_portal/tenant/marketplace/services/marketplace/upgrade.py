@@ -34,8 +34,12 @@ def _preview_to_schema(data) -> AppUpgradePreview:
 class MarketplaceUpgradeMixin:
     """升级预览与执行。"""
 
-    async def _get_install_for_upgrade(self, app_id: UUID) -> tuple[AppInstall, object]:
-        """校验已安装且应用仍 published，返回 (install, app)。"""
+    async def _get_install_for_upgrade(self, app_id: UUID, *, require_published: bool = True) -> tuple[AppInstall, object]:
+        """校验已安装，返回 (install, app)。
+
+        ``require_published=False`` 供回滚使用：应用被发布方下架/归档后，租户仍应
+        能把资源恢复到升级前的快照（否则资源被新 manifest 覆盖后就永久卡住）。
+        """
         stmt = (
             select(AppInstall)
             .where(
@@ -48,7 +52,7 @@ class MarketplaceUpgradeMixin:
         if not install:
             raise BadRequestError("未安装该应用")
         app = install.app or await self.get_app_or_raise(app_id)
-        if app.status != MarketplaceAppStatus.PUBLISHED:
+        if require_published and app.status != MarketplaceAppStatus.PUBLISHED:
             raise BadRequestError("应用未发布，无法升级")
         return install, app
 

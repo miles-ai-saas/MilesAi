@@ -3,8 +3,9 @@
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
-from miles_common.exceptions import BadRequestError, NotFoundError
+from miles_common.exceptions import BadRequestError, ConflictError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_common.schemas.marketplace import AppRatingCreate, AppRatingOut
 from miles_core.models.marketplace.models import AppRating, MarketplaceAppStatus
@@ -70,7 +71,12 @@ class MarketplaceRatingsMixin:
                 comment=body.comment,
             )
             self.db.add(rating)
-        await self.db.flush()
+        try:
+            await self.db.flush()
+        except IntegrityError as exc:
+            # 同用户并发提交：两个请求都判定「无既有评分」→ 撞唯一约束。
+            await self.db.rollback()
+            raise ConflictError("评分提交冲突，请稍后重试") from exc
         await self.refresh_rating_stats(app_id)
         return AppRatingOut.model_validate(rating)
 

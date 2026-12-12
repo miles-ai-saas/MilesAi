@@ -7,6 +7,7 @@ Flow 默认 auto_publish；Agent 可按 manifest 绑定 kb_ids / published_flow_
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from miles_common.exceptions import BadRequestError, ConflictError
@@ -15,6 +16,7 @@ from miles_common.schemas.marketplace import (
     AppInstallOut,
     AppInstallResult,
 )
+from miles_common.values import as_bool, as_config
 from miles_core.models.marketplace.models import AppInstall, MarketplaceAppStatus, MarketplaceAppVisibility
 from miles_core.tenant import tenant_filters
 from miles_portal.tenant.agents.schemas.agent import AgentCreate
@@ -24,6 +26,19 @@ from miles_portal.tenant.flows.services.flow import FlowService
 from miles_portal.tenant.kb.schemas.kb import KnowledgeBaseCreate
 from miles_portal.tenant.kb.services.kb import KnowledgeBaseService
 from miles_portal.tenant.marketplace.util import load_flow_template_graph, manifest_resources, spec_of
+
+
+def _spec_text(spec: dict, key: str, default: str | None) -> str | None:
+    """取 manifest 里的文本字段；``None`` / 空白 / 非字符串一律回落默认值。
+
+    manifest 是发布方手写/模型生成的自由 JSON：``"name": null`` 直接进
+    ``KnowledgeBaseCreate(name=None)`` 会 Pydantic 校验失败，冒成 500。
+    """
+    value = spec.get(key)
+    if value is None:
+        return default
+    text = str(value).strip()
+    return text or default
 
 
 class MarketplaceInstallMixin:
@@ -74,8 +89,8 @@ class MarketplaceInstallMixin:
         if kb_spec:
             kb = await kb_svc.create_kb(
                 KnowledgeBaseCreate(
-                    name=kb_spec.get("name", f"{app.name} 知识库"),
-                    description=kb_spec.get("description", f"来自应用市场：{app.name}"),
+                    name=_spec_text(kb_spec, "name", f"{app.name} 知识库"),
+                    description=_spec_text(kb_spec, "description", f"来自应用市场：{app.name}"),
                 )
             )
             kb_id = kb.id
@@ -87,30 +102,31 @@ class MarketplaceInstallMixin:
             graph = raw_graph if isinstance(raw_graph, dict) and raw_graph else load_flow_template_graph("rag")
             flow = await flow_svc.create_flow(
                 FlowCreate(
-                    name=flow_spec.get("name", f"{app.name} 流程"),
-                    description=flow_spec.get("description"),
+                    name=_spec_text(flow_spec, "name", f"{app.name} 流程"),
+                    description=_spec_text(flow_spec, "description", None),
                     graph_json=graph,
                 )
             )
             flow_id = flow.id
-            if flow_spec.get("auto_publish", True):
+            if as_bool(flow_spec.get("auto_publish"), True):
                 await flow_svc.publish(flow_id)
 
         agent_spec = spec_of(resources, "agent")
         if agent_spec:
-            bind_kb = agent_spec.get("bind_kb", True) and kb_id is not None
-            bind_flow = agent_spec.get("bind_flow", True) and flow_id is not None
+            bind_kb = as_bool(agent_spec.get("bind_kb"), True) and kb_id is not None
+            bind_flow = as_bool(agent_spec.get("bind_flow"), True) and flow_id is not None
             agent = await agent_svc.create_agent(
                 AgentCreate(
-                    name=agent_spec.get("name", f"{app.name} 助手"),
-                    description=agent_spec.get("description", app.description),
-                    system_prompt=agent_spec.get(
+                    name=_spec_text(agent_spec, "name", f"{app.name} 助手"),
+                    description=_spec_text(agent_spec, "description", app.description),
+                    system_prompt=_spec_text(
+                        agent_spec,
                         "system_prompt",
                         "你是企业知识库助手，请基于检索内容准确回答用户问题。",
                     ),
                     published_flow_id=flow_id if bind_flow else None,
                     kb_ids=[kb_id] if bind_kb else [],
-                    config=agent_spec.get("config") or {},
+                    config=as_config(agent_spec.get("config")),
                 )
             )
             agent_id = agent.id
@@ -129,7 +145,13 @@ class MarketplaceInstallMixin:
         )
         self.db.add(install)
         app.install_count += 1
-        await self.db.flush()
+        try:
+            await self.db.flush()
+        except IntegrityError as exc:
+            # 并发双击安装：预检与 flush 之间有窗口，唯一约束 (tenant_id, app_id) 兜底。
+            # session 已失效，整条请求的写入都会被回滚，这里只负责给出 409 而不是 500。
+            await self.db.rollback()
+            raise ConflictError("该应用已安装，可在「我的安装」中查看") from exc
         await self.db.refresh(install)
 
         install_out = self._install_out(install, app.name, app.version)

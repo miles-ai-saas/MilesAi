@@ -1,5 +1,7 @@
 """已安装市场应用资源快照：采集与写回 KB / Flow / Agent。"""
 
+from typing import Any
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_core.models.agent import Agent
@@ -66,45 +68,44 @@ async def apply_resources_to_install(
     *,
     remark: str = "市场资源同步",
 ) -> None:
-    """将 resources 写回 install 关联的 KB / Flow / Agent。"""
+    """将 resources 写回 install 关联的 KB / Flow / Agent。
+
+    只写 **spec 里显式出现的字段**。manifest 由发布方上传，一次升级往往只改其中
+    一两项：把缺省键当作 ``None`` 传给 Update 模型会绕过 ``exclude_unset``，
+    轻则 400（KB 名称不能为空），重则把 NOT NULL 列写成 NULL 冒 500；
+    Flow 更危险 —— 缺 ``graph_json`` 时套模板会把租户已改好的画布整块覆盖掉。
+    """
     kb_svc = KnowledgeBaseService(db, ctx)
     flow_svc = FlowService(db, ctx)
     agent_svc = AgentService(db, ctx)
 
     kb_spec = spec_of(resources, "knowledge_base")
     if kb_spec and install.kb_id:
-        await kb_svc.update_kb(
-            install.kb_id,
-            KnowledgeBaseUpdate(
-                name=kb_spec.get("name"),
-                description=kb_spec.get("description"),
-            ),
-        )
+        kb_fields = _pick(kb_spec, "name", "description")
+        if kb_fields:
+            await kb_svc.update_kb(install.kb_id, KnowledgeBaseUpdate(**kb_fields))
 
     flow_spec = spec_of(resources, "flow")
     if flow_spec and install.flow_id:
-        raw_graph = flow_spec.get("graph_json")
-        # manifest 由发布方上传：非 dict 的画布回落到模板，避免 FlowSaveGraph 校验抛 500
-        graph = raw_graph if isinstance(raw_graph, dict) and raw_graph else load_flow_template_graph("rag")
-        await flow_svc.update_flow(
-            install.flow_id,
-            FlowUpdate(
-                name=flow_spec.get("name"),
-                description=flow_spec.get("description"),
-            ),
-        )
-        await flow_svc.save_graph(
-            install.flow_id,
-            FlowSaveGraph(graph_json=graph, remark=remark),
-        )
+        flow_fields = _pick(flow_spec, "name", "description")
+        if flow_fields:
+            await flow_svc.update_flow(install.flow_id, FlowUpdate(**flow_fields))
+        if "graph_json" in flow_spec:
+            raw_graph = flow_spec.get("graph_json")
+            # manifest 由发布方上传：非 dict / 空画布回落到模板，避免 FlowSaveGraph 校验抛 500
+            graph = raw_graph if isinstance(raw_graph, dict) and raw_graph else load_flow_template_graph("rag")
+            await flow_svc.save_graph(
+                install.flow_id,
+                FlowSaveGraph(graph_json=graph, remark=remark),
+            )
 
     agent_spec = spec_of(resources, "agent")
     if agent_spec and install.agent_id:
-        await agent_svc.update_agent(
-            install.agent_id,
-            AgentUpdate(
-                name=agent_spec.get("name"),
-                description=agent_spec.get("description"),
-                system_prompt=agent_spec.get("system_prompt"),
-            ),
-        )
+        agent_fields = _pick(agent_spec, "name", "description", "system_prompt")
+        if agent_fields:
+            await agent_svc.update_agent(install.agent_id, AgentUpdate(**agent_fields))
+
+
+def _pick(spec: dict, *keys: str) -> dict[str, Any]:
+    """取出 spec 中显式出现的键（缺省键留给 Update 模型的 exclude_unset 语义）。"""
+    return {k: spec[k] for k in keys if k in spec}
