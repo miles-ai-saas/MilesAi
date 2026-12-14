@@ -45,7 +45,9 @@ async def resolve_tool_meta(
     """
     if tool_id:
         tool = await db.get(Tool, tool_id)
-        if not tool or is_marked_deleted(tool) or tool.tenant_id != ctx.tenant_id:
+        # 与下面按 slug 的分支保持同一判据：显式 tool_id 同样不能绕过租户隔离与停用。
+        # 曾只校验租户与软删，于是被停用的工具经 tool_id 仍可执行。
+        if not tool or is_marked_deleted(tool) or not tool.is_active or tool.tenant_id != ctx.tenant_id:
             raise BadRequestError("工具不存在")
         return {
             "slug": tool.slug,

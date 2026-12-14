@@ -14,6 +14,9 @@ from pathlib import Path
 from uuid import UUID
 
 from miles_core.config import get_settings
+from miles_core.logging import get_logger
+
+logger = get_logger(__name__)
 
 SKILL_MD_FILENAME = "SKILL.md"
 _SLUG_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$")
@@ -72,17 +75,54 @@ def ensure_skill_md(path: Path, name: str, description: str | None = None) -> Pa
     return skill_md
 
 
+def _safe_rel_path(tenant_id: UUID, slug: str, rel_path: str) -> Path:
+    """把相对路径解析到技能包目录内，越界一律拒绝。
+
+    此前用 ``str(target).startswith(str(base))`` 判定，属**前缀**比较而非**路径**比较：
+    ``base=/data/<tenant>/demo`` 时，``../demo-secret/x`` 解析成
+    ``/data/<tenant>/demo-secret/x``，它确实以 ``base`` 开头（字符串层面），于是被放行
+    —— 同租户下可跨技能读写对方文件。改用 ``is_relative_to`` 做真正的路径包含判断，
+    并显式拒绝绝对路径（``base / "/etc/passwd"`` 会丢弃 base）。
+    """
+    raw = (rel_path or "").strip()
+    if not raw:
+        raise ValueError("非法路径")
+    candidate = Path(raw)
+    if candidate.is_absolute() or candidate.drive:
+        raise ValueError("非法路径")
+    base = skill_package_dir(tenant_id, slug).resolve()
+    target = (base / candidate).resolve()
+    if not target.is_relative_to(base):
+        raise ValueError("非法路径")
+    return target
+
+
+def _copy_entries(src_dir: Path, dest_dir: Path) -> None:
+    """递归复制目录内容，**跳过符号链接**。
+
+    符号链接会指向技能包之外（``/etc/passwd``、``~/.ssh/id_rsa``）。``shutil`` 的
+    ``copytree`` 默认 ``symlinks=False``，即**解引用**：克隆来的 Git 仓库里放一个
+    ``leak -> /etc/passwd``，导入后其内容就成了可经 ``GET /{id}/files`` 下载的技能文件。
+    跳过（而不是复制链接本身）才能同时避免「导入后再读仍可穿越」。
+    """
+    for item in src_dir.iterdir():
+        if item.is_symlink():
+            logger.warning("技能包含符号链接，已跳过: %s", item)
+            continue
+        target = dest_dir / item.name
+        if item.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            _copy_entries(item, target)
+        elif item.is_file():
+            shutil.copy2(item, target)
+
+
 def copy_skill_tree(src_dir: Path, dest_dir: Path) -> None:
-    """导入时整目录复制；dest 已存在则先 rmtree 再写入。"""
+    """导入时整目录复制；dest 已存在则先 rmtree 再写入（跳过符号链接）。"""
     if dest_dir.exists():
         shutil.rmtree(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
-    for item in src_dir.iterdir():
-        target = dest_dir / item.name
-        if item.is_dir():
-            shutil.copytree(item, target)
-        else:
-            shutil.copy2(item, target)
+    _copy_entries(src_dir, dest_dir)
 
 
 def remove_skill_dir(tenant_id: UUID, slug: str) -> None:
@@ -120,6 +160,11 @@ def build_skill_zip(tenant_id: UUID, slug: str) -> bytes:
                 continue
             if path.suffix.lower() in _EXPORT_SKIP_SUFFIXES:
                 continue
+            # 符号链接在 rglob 里以文件形式出现，``zf.write`` 会解引用并把目标内容打进
+            # 归档（导出物发给别人 = 泄漏本机文件）。导入侧已跳过链接，此处再兜一层。
+            if path.is_symlink():
+                logger.warning("技能包含符号链接，已跳过导出: %s", path)
+                continue
             zf.write(path, arcname=f"{EXPORT_ROOT_DIR}/{slug}/{rel.as_posix()}")
     return buf.getvalue()
 
@@ -141,33 +186,33 @@ def write_skill_md(tenant_id: UUID, slug: str, content: str) -> None:
 
 def write_file(tenant_id: UUID, slug: str, rel_path: str, content: str) -> None:
     """写相对路径文件；resolve 后须在技能根下，防止路径穿越。"""
-    base = skill_package_dir(tenant_id, slug).resolve()
-    target = (base / rel_path).resolve()
-    if not str(target).startswith(str(base)):
-        raise ValueError("非法路径")
+    target = _safe_rel_path(tenant_id, slug, rel_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
 
 
 def delete_file(tenant_id: UUID, slug: str, rel_path: str) -> None:
-    """删除相对路径文件；禁止删除 SKILL.md 与路径穿越。"""
+    """删除相对路径文件；禁止删除 SKILL.md 与路径穿越。
+
+    保护 SKILL.md 必须比**解析后**的路径，而不是原始字符串：``demo/../demo/SKILL.md``
+    这类写法逐字不等于 ``SKILL.md``，却能 resolve 到同一个文件。
+    """
     rel = rel_path.strip().lstrip("/")
-    if not rel or rel == SKILL_MD_FILENAME:
+    if not rel:
         raise ValueError("不可删除 SKILL.md")
-    if ".." in rel.split("/"):
-        raise ValueError("非法路径")
     base = skill_package_dir(tenant_id, slug).resolve()
-    target = (base / rel).resolve()
-    if not str(target).startswith(str(base)) or not target.is_file():
+    target = _safe_rel_path(tenant_id, slug, rel)
+    if target == base / SKILL_MD_FILENAME:
+        raise ValueError("不可删除 SKILL.md")
+    if not target.is_file():
         raise FileNotFoundError(rel_path)
     target.unlink()
 
 
 def read_file(tenant_id: UUID, slug: str, rel_path: str) -> str:
-    """读相对路径；越界或不存在抛 FileNotFoundError。"""
-    base = skill_package_dir(tenant_id, slug).resolve()
-    target = (base / rel_path).resolve()
-    if not str(target).startswith(str(base)) or not target.is_file():
+    """读相对路径；越界抛 ``ValueError``，不存在抛 ``FileNotFoundError``。"""
+    target = _safe_rel_path(tenant_id, slug, rel_path)
+    if not target.is_file():
         raise FileNotFoundError(rel_path)
     return target.read_text(encoding="utf-8")
 
@@ -182,6 +227,10 @@ def list_file_tree(tenant_id: UUID, slug: str) -> list[dict]:
         nodes: list[dict] = []
         for child in sorted(dir_path.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
             rel = f"{prefix}/{child.name}" if prefix else child.name
+            # 符号链接既可能指到包外（暴露外部文件名），也可能成环（``a -> ..`` 递归到
+            # RecursionError 把整个文件树接口打挂）。不列出、不进入。
+            if child.is_symlink():
+                continue
             if child.is_dir():
                 nodes.append({"name": child.name, "path": rel, "type": "dir", "children": walk(child, rel)})
             else:
@@ -204,7 +253,7 @@ def discover_skill_dirs(scan_root: Path) -> list[Path]:
     if skill_md_at_root.is_file():
         return [scan_root]
     for child in sorted(scan_root.iterdir()):
-        if not child.is_dir():
+        if child.is_symlink() or not child.is_dir():
             continue
         if (child / SKILL_MD_FILENAME).is_file():
             found.append(child)

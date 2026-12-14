@@ -6,9 +6,12 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from miles_common.values import cfg_float
+from miles_core.logging import get_logger
 from miles_core.models.a2a.models import A2aInvokePolicy
 from miles_core.models.agent import Agent
 from miles_portal.tenant.agents.schemas.agent import ChatRequest, ChatResponse
+
+logger = get_logger(__name__)
 
 if TYPE_CHECKING:
     from miles_portal.tenant.agents.services.agent import AgentService
@@ -25,6 +28,10 @@ async def augment_response_with_a2a(
 
     ``base`` 通常来自 ``_rag_chat`` 或子 Agent 规划；无 peer 时原样返回。
     有编排模型时用 LLM 综合，否则拼接文本块。
+
+    **降级而非连带失败**：A2A 只是本地回答之上的增强，规划/综合失败时本地回答已经
+    算好了，不应因外部编排模型 5xx、配额耗尽或输出格式不符而整轮 500 —— 分别降级为
+    「返回本地回答」与「本地回答 + 文本块拼接」，并把原因写进 steps 供观测。
     """
     from miles_portal.tenant.a2a import invoke as invoke_mod
 
@@ -33,7 +40,12 @@ async def augment_response_with_a2a(
         return base
 
     steps = list(base.steps)
-    plan_items, pre = await invoke_mod.resolve_a2a_plan_items(agent, refs, body.query, db=svc.db, tenant_id=svc.ctx.tenant_id)
+    try:
+        plan_items, pre = await invoke_mod.resolve_a2a_plan_items(agent, refs, body.query, db=svc.db, tenant_id=svc.ctx.tenant_id)
+    except Exception as exc:
+        logger.warning("A2A 规划失败，降级为本地回答 agent=%s: %s", agent.id, exc, exc_info=True)
+        steps.append({"type": "a2a_plan_error", "error": str(exc)[:300]})
+        return ChatResponse(answer=base.answer, sources=base.sources, steps=steps)
     steps.extend(pre)
 
     if not plan_items:
@@ -43,23 +55,30 @@ async def augment_response_with_a2a(
     if not blocks:
         return ChatResponse(answer=base.answer, sources=base.sources, steps=steps)
 
+    concatenated = base.answer + "\n\n---\n\n" + "\n\n".join(blocks)
     if agent.model_config:
-        synth = (
-            f"{await svc.resolve_system_prompt(agent)}\n\n"
-            f"用户问题：{body.query}\n\n"
-            f"本智能体初步回答：\n{base.answer}\n\n"
-            "外部 A2A 智能体补充：\n" + "\n\n---\n\n".join(blocks) + "\n\n请综合以上内容，给用户完整、简洁的最终回答。"
-        )
-        model = await svc.resolve_invoke_model(agent.model_config)
-        usage_sink = svc.chat_usage_sink(model, source_id=agent.id)
-        final = await invoke_mod.ainvoke_chat(
-            model,
-            [{"role": "user", "content": synth}],
-            temperature=cfg_float(agent.config, "temperature", 0.7, minimum=0.0, maximum=2.0),
-            usage_sink=usage_sink,
-        )
+        try:
+            synth = (
+                f"{await svc.resolve_system_prompt(agent)}\n\n"
+                f"用户问题：{body.query}\n\n"
+                f"本智能体初步回答：\n{base.answer}\n\n"
+                "外部 A2A 智能体补充：\n" + "\n\n---\n\n".join(blocks) + "\n\n请综合以上内容，给用户完整、简洁的最终回答。"
+            )
+            model = await svc.resolve_invoke_model(agent.model_config)
+            usage_sink = svc.chat_usage_sink(model, source_id=agent.id)
+            final = await invoke_mod.ainvoke_chat(
+                model,
+                [{"role": "user", "content": synth}],
+                temperature=cfg_float(agent.config, "temperature", 0.7, minimum=0.0, maximum=2.0),
+                usage_sink=usage_sink,
+            )
+        except Exception as exc:
+            # 外部结果已拿到，只是「润色」失败：退回拼接，别把整轮回答丢掉。
+            logger.warning("A2A 综合失败，降级为文本拼接 agent=%s: %s", agent.id, exc, exc_info=True)
+            steps.append({"type": "a2a_synthesis_error", "error": str(exc)[:300]})
+            final = concatenated
     else:
-        final = base.answer + "\n\n---\n\n" + "\n\n".join(blocks)
+        final = concatenated
 
     return ChatResponse(answer=final, sources=base.sources, steps=steps)
 

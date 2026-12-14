@@ -88,8 +88,12 @@ async def route_a2a_peers_by_intent(
         usage_sink=usage_sink,
     )
     plan = parse_plan_fn(raw)
+    if not isinstance(plan, list):
+        plan = []
     allowed = {str(r.peer.id) for r in candidates if r.peer}
-    filtered = [p for p in plan if p.get("peer_id") in allowed]
+    # 计划项也可能来自注入的解析器（含 JSON 里的非对象项）：只保留真正可用的候选，
+    # 否则 ``p.get`` 会在非 dict 项上抛 AttributeError。
+    filtered = [p for p in plan if isinstance(p, dict) and p.get("peer_id") in allowed]
     meta["selected_peer_ids"] = [str(p.get("peer_id")) for p in filtered]
     if not filtered and not plan:
         meta["empty_reason"] = "empty_plan"

@@ -50,6 +50,7 @@ from miles_portal.tenant.skills.storage import (
     resolve_import_path,
     skill_package_dir,
     skill_slug_from_folder,
+    skills_data_root,
 )
 
 #: ZIP 上传体积上限（压缩后）。
@@ -62,6 +63,9 @@ _MAX_ZIP_UNCOMPRESSED_BYTES = 5 * _MAX_ZIP_BYTES
 
 #: ZIP 条目数上限（防 inode 耗尽）。技能包为文本文件，1 万条已远超实际需要。
 _MAX_ZIP_ENTRIES = 10_000
+
+#: ``git clone`` 超时上限（秒）。挂起的远端不该占住一次请求直到网关超时。
+_GIT_CLONE_TIMEOUT_SECONDS = 300
 
 
 def _validate_zip_limits(zf: zipfile.ZipFile) -> None:
@@ -94,9 +98,17 @@ class SkillImportService:
         *,
         overwrite_existing: bool,
     ) -> SkillImportResult:
-        """扫描服务端 local_path（见 storage.resolve_import_path）。"""
+        """扫描服务端 local_path（见 storage.resolve_import_path）。
+
+        ``local_path`` 由调用方给出，是**服务端任意路径**，故拒绝指向技能库自身：
+        ``{skills_data_root}/<别的租户>` 下每个 ``<slug>/SKILL.md`` 都满足扫描条件，
+        导入即把别家技能包整份复制进本租户（跨租户读取）。真正的沙箱应由运维用挂载/
+        只读目录划定，这里只堵住「把自己的存储当导入源」这条必然越界的捷径。
+        """
         await validate_category_for_domain(self.db, category_id, CategoryDomain.SKILL)
         root = resolve_import_path(local_path)
+        if root.is_relative_to(skills_data_root().resolve()):
+            raise BadRequestError("不能从技能库目录自身导入")
         if not root.is_dir():
             raise BadRequestError(f"路径不存在或不可读: {local_path}")
         return await self._import_dirs(
@@ -165,14 +177,18 @@ class SkillImportService:
         validate_outbound_url(url)
         tmp = Path(tempfile.mkdtemp(prefix="skill_git_"))
         try:
-            proc = await asyncio.to_thread(
-                subprocess.run,
-                ["git", "clone", "--depth", "1", url, str(tmp / "repo")],
-                capture_output=True,
-                text=True,
-                timeout=300,
-                check=False,
-            )
+            try:
+                proc = await asyncio.to_thread(
+                    subprocess.run,
+                    ["git", "clone", "--depth", "1", url, str(tmp / "repo")],
+                    capture_output=True,
+                    text=True,
+                    timeout=_GIT_CLONE_TIMEOUT_SECONDS,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired as exc:
+                # 远端挂起是用户可修复的输入问题（换地址/稍后重试），此前裸抛 → 500
+                raise BadRequestError(f"Git 克隆超时（>{_GIT_CLONE_TIMEOUT_SECONDS}s），请检查仓库地址或网络") from exc
             if proc.returncode != 0:
                 err = (proc.stderr or proc.stdout or "clone failed").strip()
                 raise BadRequestError(f"Git 克隆失败: {err[:500]}")

@@ -206,13 +206,16 @@ class SkillService(BaseService):
         return [SkillFileNode.model_validate(n) for n in tree]
 
     async def read_file_content(self, skill_id: UUID, path: str) -> SkillFileContent:
-        """读取技能包内文件；文件不存在抛 ``NotFoundError``。"""
+        """读取技能包内文件；越界路径 400，文件不存在 404。"""
         row = await self._get_or_raise(skill_id)
         rel = path.strip().lstrip("/")
         try:
             content = read_file(self.ctx.tenant_id, row.slug, rel)
         except FileNotFoundError as exc:
             raise NotFoundError("文件不存在") from exc
+        except ValueError as exc:
+            # 路径越界（``..`` / 绝对路径 / 同前缀兄弟目录）此前是裸 ValueError → 500
+            raise BadRequestError("非法路径") from exc
         return SkillFileContent(path=rel, content=content)
 
     async def write_file_content(self, skill_id: UUID, body: SkillFileWrite) -> SkillFileContent:
@@ -221,7 +224,10 @@ class SkillService(BaseService):
         rel = body.path.strip().lstrip("/")
         if ".." in rel.split("/"):
             raise BadRequestError("非法路径")
-        write_file(self.ctx.tenant_id, row.slug, rel, body.content)
+        try:
+            write_file(self.ctx.tenant_id, row.slug, rel, body.content)
+        except ValueError as exc:
+            raise BadRequestError("非法路径") from exc
         if rel == SKILL_MD_FILENAME or rel.endswith(f"/{SKILL_MD_FILENAME}"):
             name, desc = sync_meta_from_skill_md(body.content)
             if name:

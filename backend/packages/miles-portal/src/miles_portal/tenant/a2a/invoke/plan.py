@@ -36,15 +36,24 @@ def _peer_catalog(refs: list[AgentA2aPeerRef] | list[A2aPeerBinding]) -> str:
     return "\n".join(lines)
 
 
-def _parse_a2a_plan(raw: str) -> list[dict]:
-    """解析 a2a_steps JSON 规划。"""
+def _parse_a2a_plan(raw: object) -> list[dict]:
+    """解析 a2a_steps JSON 规划。
+
+    模型输出不受控：非字符串（``None`` / 已解析对象）、合法但非对象的 JSON
+    （``[]`` / ``"text"``）都出现过 —— 直接 ``raw.strip()`` / ``data.get`` 会抛
+    ``AttributeError``，把「模型没按格式回答」升级成整轮对话 500。
+    """
+    if not isinstance(raw, str):
+        return []
     text = raw.strip()
     fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
     if fence:
         text = fence.group(1).strip()
     try:
         data = json.loads(text)
-    except json.JSONDecodeError:
+    except ValueError:  # JSONDecodeError 是其子类
+        return []
+    if not isinstance(data, dict):
         return []
     steps = data.get("a2a_steps") or data.get("steps")
     if not isinstance(steps, list):

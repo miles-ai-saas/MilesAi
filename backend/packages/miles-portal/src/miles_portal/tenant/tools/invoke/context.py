@@ -98,7 +98,9 @@ async def invoke_tool_by_name(
                 Tool.is_active.is_(True),
             )
         )
-    if not tool or is_marked_deleted(tool):
+    # 显式 tool_id 不得跳过租户隔离与停用判定：调用方可能直接传 config 里的 id
+    # （不经 ``resolve_tool_meta``），否则可执行其它租户或已停用的工具。
+    if not tool or is_marked_deleted(tool) or not tool.is_active or tool.tenant_id != ctx.tenant_id:
         raise NotFoundError("工具不存在")
     if tool.tool_type == ToolType.HTTP:
         return await invoke_custom_http(tool, params)
