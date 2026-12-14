@@ -6,7 +6,7 @@
 链路
 ----
 ``search_kb_chunks`` / ``search_multi_kb_async``
-→ ``resolve_rerank_model_*`` → ``rag.retrieve.rerank.apply_rerank_to_hits``
+→ ``resolve_rerank_model_by_id`` → ``rag.retrieve.rerank.apply_rerank_to_hits``
 → ``integrations.rerank.registry``
 """
 
@@ -17,7 +17,6 @@ from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 
 from miles_common.exceptions import BadRequestError
 from miles_core.models.model import ModelConfig
@@ -26,16 +25,6 @@ from miles_core.models.model.tenant_credential import ModelTenantCredential
 from miles_core.soft_delete import not_deleted
 from miles_integrations.rerank.model_meta import ensure_rerank_model_type
 from miles_portal.tenant.models.services.model_resolve import load_tenant_credential
-
-
-def _load_tenant_credential_sync(db: Session, tenant_id: UUID, model_config_id: UUID) -> ModelTenantCredential | None:
-    return db.execute(
-        select(ModelTenantCredential).where(
-            ModelTenantCredential.tenant_id == tenant_id,
-            ModelTenantCredential.model_config_id == model_config_id,
-            ModelTenantCredential.is_active.is_(True),
-        )
-    ).scalar_one_or_none()
 
 
 def _apply_builtin_credential(model: ModelConfig, cred: ModelTenantCredential | None) -> ModelConfig:
@@ -59,7 +48,7 @@ def _ensure_tenant_custom(model: ModelConfig, tenant_id: UUID) -> ModelConfig:
 
 
 def _validate_rerank_model(model: ModelConfig) -> None:
-    """同步/异步两条解析路径共用的前置校验（避免两份实现各自漂移）。"""
+    """rerank 解析前置校验（停用 / 未发布 / 租户越权）。"""
     ensure_rerank_model_type(model)
     if not model.is_active:
         raise BadRequestError("重排模型已停用")
@@ -86,15 +75,3 @@ async def resolve_rerank_model_by_id(db: AsyncSession, model_id: UUID, tenant_id
     if not model:
         raise BadRequestError("重排模型不存在")
     return await resolve_rerank_model(db, model, tenant_id)
-
-
-def resolve_rerank_model_sync(db: Session, model_id: UUID, tenant_id: UUID) -> ModelConfig:
-    """同步解析 rerank 模型（脚本或非 async 路径）。"""
-    model = db.execute(select(ModelConfig).where(ModelConfig.id == model_id, not_deleted(ModelConfig))).scalar_one_or_none()
-    if not model:
-        raise BadRequestError("重排模型不存在")
-    _validate_rerank_model(model)
-    if model.is_builtin:
-        cred = _load_tenant_credential_sync(db, tenant_id, model.id)
-        return _apply_builtin_credential(model, cred)
-    return _ensure_tenant_custom(model, tenant_id)

@@ -166,7 +166,12 @@ class KnowledgeBaseSearchMixin:
             mode=effective_mode if not body.visual_search else "vector",
             rerank_model=None if media_types or body.visual_search else rerank_model,
         )
-        raw_hits = await filter_hits_by_media_types_async(self.db, raw_hits, media_types)
+        raw_hits = await filter_hits_by_media_types_async(
+            self.db,
+            raw_hits,
+            media_types,
+            tenant_id=kb.tenant_id,
+        )
         if rerank_model is not None and media_types and not body.visual_search:
             from miles_ai.rag.retrieve.rerank import apply_rerank_to_hits
 

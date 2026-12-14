@@ -38,12 +38,6 @@ def embed_texts_for_kb_sync(db: Session, kb: KnowledgeBase, texts: list[str]) ->
     return build_embeddings(model).embed_documents(texts)
 
 
-def embed_query_for_kb_sync(db: Session, kb: KnowledgeBase, query: str) -> list[float]:
-    """同步 query 向量化（内置工具/脚本路径）。"""
-    model = resolve_embedding_model_sync(db, kb.embedding_model_config_id, kb.tenant_id)
-    return build_embeddings(model).embed_query(query)
-
-
 async def embed_query_for_kb(db: AsyncSession, tenant_id: UUID, kb: KnowledgeBase, query: str) -> list[float]:
     """异步 query 向量化（工作台 KB 检索 API 与 Agent async 检索）。"""
     model = await resolve_embedding_model_by_id(db, kb.embedding_model_config_id, tenant_id)
@@ -114,20 +108,9 @@ async def embed_image_bytes_async(
 def build_kb_retrieval_bindings() -> KbRetrievalBindings:
     """构造供 ``rag.retrieve`` 注入的 KB 检索能力载体。"""
     return KbRetrievalBindings(
-        embed_query_sync=embed_query_for_kb_sync,
-        resolve_rerank_sync=_resolve_rerank_sync,
         embed_query=embed_query_for_kb,
         resolve_rerank=_resolve_rerank_async,
     )
-
-
-def _resolve_rerank_sync(db: Session, kb: KnowledgeBase, tenant_id: UUID):
-    """解析 KB 绑定的 rerank 模型；未配置返回 None（L3 multi_kb 注入形参）。"""
-    if not kb.rerank_model_config_id:
-        return None
-    from miles_portal.tenant.models.services.rerank_resolve import resolve_rerank_model_sync
-
-    return resolve_rerank_model_sync(db, kb.rerank_model_config_id, tenant_id)
 
 
 async def _resolve_rerank_async(db: AsyncSession, kb: KnowledgeBase, tenant_id: UUID):

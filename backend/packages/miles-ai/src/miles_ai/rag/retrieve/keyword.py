@@ -13,10 +13,34 @@ from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 
 from miles_core.models.kb import Document, DocumentChunk
 from miles_core.soft_delete import not_deleted
+
+# ILIKE 转义符；用于把用户 query 里的 ``%`` / ``_`` / ``\`` 当字面量匹配
+_ESCAPE = "\\"
+
+# 关键词路查询长度上限：ILIKE 子串匹配超长文本（如 OCR 全文/整段粘贴）
+# 既几乎不可能命中，又会让 PG 做全表扫描，故截断。
+MAX_KEYWORD_QUERY_CHARS = 200
+
+
+def escape_like(value: str) -> str:
+    """转义 LIKE/ILIKE 元字符，使 ``%``/``_`` 按字面量匹配。"""
+    return value.replace(_ESCAPE, _ESCAPE * 2).replace("%", f"{_ESCAPE}%").replace("_", f"{_ESCAPE}_")
+
+
+def build_like_pattern(query: str) -> str | None:
+    """
+    把用户 query 归一化为可安全用于 ILIKE 的 ``%...%`` pattern。
+
+    返回 None 表示无需检索：空串、纯 NUL（PG text 不接受 0x00，会直接报错）。
+    """
+    # PG 的 text 类型不允许 NUL 字节；直接拼进参数会抛 DataError → HTTP 500
+    q = (query or "").replace("\x00", "").strip()
+    if not q:
+        return None
+    return f"%{escape_like(q[:MAX_KEYWORD_QUERY_CHARS])}%"
 
 
 def _keyword_stmt(tenant_id: UUID, kb_id: UUID, pattern: str, limit: int):
@@ -32,7 +56,7 @@ def _keyword_stmt(tenant_id: UUID, kb_id: UUID, pattern: str, limit: int):
             DocumentChunk.tenant_id == tenant_id,
             DocumentChunk.kb_id == kb_id,
             not_deleted(Document),
-            DocumentChunk.content.ilike(pattern),
+            DocumentChunk.content.ilike(pattern, escape=_ESCAPE),
         )
         .order_by(DocumentChunk.created_at.desc())
         .limit(limit)
@@ -65,27 +89,9 @@ async def search_chunks_by_keyword(
     limit: int = 10,
 ) -> list[dict]:
     """按分片正文子串匹配，返回与向量检索一致的 hit 结构。"""
-    q = query.strip()
-    if not q:
+    pattern = build_like_pattern(query)
+    if pattern is None:
         return []
 
-    pattern = f"%{q}%"
     rows = (await db.execute(_keyword_stmt(tenant_id, kb_id, pattern, limit))).all()
-    return _rows_to_hits(rows, limit)
-
-
-def search_chunks_by_keyword_sync(
-    db: Session,
-    *,
-    tenant_id: UUID,
-    kb_id: UUID,
-    query: str,
-    limit: int = 10,
-) -> list[dict]:
-    """同步版关键词检索（_hybrid_sync 使用）。"""
-    q = query.strip()
-    if not q:
-        return []
-    pattern = f"%{q}%"
-    rows = db.execute(_keyword_stmt(tenant_id, kb_id, pattern, limit)).all()
     return _rows_to_hits(rows, limit)

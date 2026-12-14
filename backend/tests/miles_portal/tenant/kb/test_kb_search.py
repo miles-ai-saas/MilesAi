@@ -401,7 +401,7 @@ def search_env(monkeypatch):
     monkeypatch.setattr(
         search_mod,
         "filter_hits_by_media_types_async",
-        AsyncMock(side_effect=lambda _db, hits, _mt: hits),
+        AsyncMock(side_effect=lambda _db, hits, _mt, **_kw: hits),
     )
     monkeypatch.setattr(search_mod, "write_kb_search_log", AsyncMock())
     monkeypatch.setattr(

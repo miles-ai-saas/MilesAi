@@ -73,7 +73,7 @@ async def test_search_commits_before_embed_and_vector():
         patch(
             "miles_portal.tenant.kb.services.kb.search.filter_hits_by_media_types_async",
             new_callable=AsyncMock,
-            side_effect=lambda _db, hits, _mt: hits,
+            side_effect=lambda _db, hits, _mt, **_kw: hits,
         ),
         patch(
             "miles_portal.tenant.kb.services.kb.search.write_kb_search_log",

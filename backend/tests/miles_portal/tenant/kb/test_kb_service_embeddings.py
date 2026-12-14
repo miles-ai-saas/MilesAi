@@ -9,10 +9,10 @@ from miles_core.models.kb import KnowledgeBase
 from miles_core.models.model import ModelConfig
 from miles_core.models.model.catalog import ModelCapabilityType
 from miles_integrations.embeddings.constants import EXTRA_EMBEDDING_DIMENSION, INVOKE_MODE_CLIP
+from miles_integrations.embeddings.runtime import build_embeddings
 from miles_portal.tenant.kb.services.embeddings import (
     build_kb_retrieval_bindings,
     embed_image_chunks_vectors_sync,
-    embed_query_for_kb_sync,
     embed_texts_for_kb_sync,
 )
 
@@ -29,36 +29,20 @@ def _local_bge_model() -> ModelConfig:
     )
 
 
-def test_embed_query_for_kb_sync_local():
+def test_local_bge_embed_query_returns_configured_dimension():
+    """本地 BGE 模型经 L3 runtime 产出目标维度向量（原 sync query 路径已下线）。"""
     model = _local_bge_model()
-    kb = KnowledgeBase(
-        id=uuid4(),
-        tenant_id=uuid4(),
-        name="kb",
-        embedding_model_config_id=model.id,
-        embedding_dimension=768,
-    )
     mock_encoder = MagicMock()
     mock_encoder.encode.return_value = np.array([[0.1] * 768], dtype=np.float32)
-    db = MagicMock()
-    with (
-        patch(
-            "miles_portal.tenant.kb.services.embeddings.resolve_embedding_model_sync",
-            return_value=model,
-        ),
-        patch(
-            "sentence_transformers.SentenceTransformer",
-            return_value=mock_encoder,
-        ),
-    ):
-        vec = embed_query_for_kb_sync(db, kb, "hello")
+    with patch("sentence_transformers.SentenceTransformer", return_value=mock_encoder):
+        vec = build_embeddings(model).embed_query("hello")
     assert len(vec) == 768
 
 
 def test_build_kb_retrieval_bindings_shape():
     bindings = build_kb_retrieval_bindings()
-    assert callable(bindings.embed_query_sync)
     assert callable(bindings.embed_query)
+    assert bindings.resolve_rerank is not None
 
 
 def test_embed_texts_for_kb_sync_commits_before_embed_documents():

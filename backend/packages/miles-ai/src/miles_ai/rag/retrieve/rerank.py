@@ -73,12 +73,21 @@ def apply_rerank_to_hits(
     )
 
     reordered: list[dict[str, Any]] = []
+    seen_indexes: set[int] = set()
     for item in ranked:
         index = item.get("index")
-        if not isinstance(index, int) or index < 0 or index >= len(hits):
+        # bool 是 int 子类，显式排除；重复 index 会让同一分片在结果里出现两次
+        if isinstance(index, bool) or not isinstance(index, int):
+            continue
+        if index < 0 or index >= len(hits) or index in seen_indexes:
+            continue
+        seen_indexes.add(index)
+        try:
+            score = float(item["relevance_score"])
+        except (KeyError, TypeError, ValueError):
+            # 静默可接受：厂商 payload 缺分数/分数非数值，跳过该条而非整次检索 500
             continue
         hit = dict(hits[index])
-        score = float(item["relevance_score"])
         hit["score"] = score
         hit["score_rerank"] = score
         reordered.append(hit)
