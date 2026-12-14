@@ -32,7 +32,12 @@ def _auth_headers(cfg: dict[str, Any]) -> dict[str, str]:
         headers["X-A2A-Notification-Token"] = str(token)
     auth = cfg.get("authentication")
     if isinstance(auth, dict):
-        schemes = [str(s).lower() for s in (auth.get("schemes") or [])]
+        raw_schemes = auth.get("schemes") or []
+        # ``schemes`` 可能被登记成单个字符串（``"bearer"``）而非列表；直接遍历字符串
+        # 会拆成单字符，``s == "bearer"`` 永不成立 —— 于是凭证配了却静默不带
+        # Authorization 头，对端一律 401。
+        scheme_items = [raw_schemes] if isinstance(raw_schemes, str) else list(raw_schemes)
+        schemes = [str(s).strip().lower() for s in scheme_items]
         creds = auth.get("credentials")
         if creds and any(s == "bearer" for s in schemes):
             headers["Authorization"] = f"Bearer {creds}"
@@ -48,9 +53,10 @@ async def _post_one(cfg: dict[str, Any], task_payload: dict[str, Any]) -> None:
     try:
         async with httpx.AsyncClient(timeout=_HTTP_TIMEOUT, follow_redirects=False) as client:
             resp = await client.post(url, json=task_payload, headers=_auth_headers(cfg))
-            if resp.status_code >= 400:
+            # 只有 2xx 算送达：不跟随重定向，3xx 意味着请求体停在中转页，对端没收到。
+            if not 200 <= resp.status_code < 300:
                 logger.info(
-                    "a2a push webhook non-2xx status=%s url=%s",
+                    "a2a push webhook 未送达 status=%s url=%s",
                     resp.status_code,
                     url[:120],
                 )
@@ -72,10 +78,9 @@ async def notify_job_push_configs(tenant_id: UUID | str, job_id: UUID | str) -> 
         job = await db.get(GenerativeJob, UUID(str(job_id)))
         if job is None or str(job.tenant_id) != str(tenant_id):
             return
-        agent_id = job.source_ref_id if job.source_ref_type == "agent" else None
         task_payload = build_a2a_task(
             task_id=str(job.id),
-            context_id=context_id_from_job_params(job.params) if hasattr(job, "params") else None,
+            context_id=context_id_from_job_params(job.params),
             state=to_a2a_task_state(job.status.value),
             timestamp=timestamp_iso(job.updated_at),
             text=progress_text(progress_message=job.progress_message, percent=job.progress_percent),
@@ -83,8 +88,6 @@ async def notify_job_push_configs(tenant_id: UUID | str, job_id: UUID | str) -> 
             # 推送不附产物绝对 URL：无请求 base_url；对端可用 tasks/get 取完整 Task
             artifacts=None,
         )
-        # 静默：agent_id 仅供日志
-        _ = agent_id
 
     await asyncio.gather(*(_post_one(cfg, task_payload) for cfg in configs))
 

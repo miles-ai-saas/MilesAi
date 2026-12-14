@@ -268,6 +268,14 @@ class UserMemoryService(BaseService):
         rows.sort(key=lambda r: (0 if r.agent_id == agent_id else 1, r.kind))
         return rows, labels
 
+    async def list_for_user(self, *, agent_id: UUID, user_id: UUID) -> list[AgentUserMemory]:
+        """按 (agent, user) 取该用户在此智能体下的全部记忆行（后台抽取用）。
+
+        抽取任务需要原始 ORM 行（``kind`` / ``content``）而不是 API 出参；跨模块
+        直调 ``_list_rows`` 会让「私有」失去意义，故在此显式开放一个窄接口。
+        """
+        return await self._list_rows(agent_id=agent_id, user_id=user_id)
+
     async def list_mine(self, agent_id: UUID) -> UserMemoryListOut:
         await self._ensure_agent(agent_id)
         rows = await self._list_rows(agent_id=agent_id, user_id=self.ctx.user_id)

@@ -8,13 +8,15 @@
 
 import asyncio
 from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_core.infra.storage.resolve import resolve_object_storage_async
-from miles_core.models.a2a.models import A2aPeer
+from miles_core.logging import get_logger
+from miles_core.models.a2a.models import A2aPeer, A2aPeerBinding, AgentA2aPeerRef
 from miles_core.models.agent import Agent
 from miles_core.models.agent.api_key import AgentApiKey
 from miles_core.models.agent.chat_call import AgentChatCall
@@ -57,10 +59,32 @@ from miles_portal.deletion.cascade import (
 from miles_portal.deletion.document import clear_document_derived_data_async
 from miles_portal.tenant.skills.storage import remove_tenant_skills
 
+logger = get_logger(__name__)
+
 
 def _object_refs(*groups: Sequence[tuple[str, str]]) -> set[tuple[str, str]]:
     """从 ``(bucket, key)`` 行里收集待删对象，跳过落盘前占位的 ``pending`` 与空 key。"""
     return {(bucket, key) for group in groups for bucket, key in group if key and key != "pending"}
+
+
+async def _delete_objects_best_effort(storage: Any, refs: set[tuple[str, str]]) -> None:
+    """批量删 OSS 对象；单个失败只记日志，不中断清库。
+
+    对象存储是**旁路**：库里的行才是事实来源。此前任何一个 ``delete_object`` 抛错
+    （租户 BYOK 凭证被吊销、bucket 已下线、网络抖动）都会让整个 purge 回滚——
+    租户从此**永远删不掉**，每次重试都死在同一批对象上。反过来，漏删的 blob 只是
+    不可达的垃圾，可后续按前缀清理。故此处按 best-effort 处理并留下可 grep 的日志。
+    """
+    for object_bucket, object_key in sorted(refs):
+        try:
+            await asyncio.to_thread(storage.storage.delete_object, object_key, object_bucket)
+        except Exception:
+            logger.warning(
+                "purge 删除对象失败，可能残留 OSS blob: bucket=%s key=%s",
+                object_bucket,
+                object_key,
+                exc_info=True,
+            )
 
 
 async def purge_tenant_data(db: AsyncSession, tenant_id: UUID) -> None:
@@ -80,7 +104,7 @@ async def purge_tenant_data(db: AsyncSession, tenant_id: UUID) -> None:
         for doc_id, object_key, object_bucket in doc_rows:
             await clear_document_derived_data_async(db, doc_id)
             if object_key and object_key != "pending":
-                await asyncio.to_thread(storage.storage.delete_object, object_key, object_bucket)
+                await _delete_objects_best_effort(storage, {(object_bucket, object_key)})
             doc = await db.get(Document, doc_id)
             if doc:
                 await db.delete(doc)
@@ -112,6 +136,12 @@ async def purge_tenant_data(db: AsyncSession, tenant_id: UUID) -> None:
     await db.execute(delete(AgentSchedule).where(AgentSchedule.tenant_id == tenant_id))
     await db.execute(delete(AgentUserMemory).where(AgentUserMemory.tenant_id == tenant_id))
     await db.execute(delete(AgentApiKey).where(AgentApiKey.tenant_id == tenant_id))
+    # A2A 引用/宿主绑定**没有 tenant_id 列**（见 deletion/cascade.py 说明），删 Peer 前必须
+    # 按 peer_id 显式清：别的租户的 Agent 可能引用了本租户的 Peer，留下悬空行后其对话
+    # 编排仍会按 enabled 取到已不存在的 Peer。
+    tenant_peer_ids = select(A2aPeer.id).where(A2aPeer.tenant_id == tenant_id)
+    await db.execute(delete(AgentA2aPeerRef).where(AgentA2aPeerRef.peer_id.in_(tenant_peer_ids)))
+    await db.execute(delete(A2aPeerBinding).where(A2aPeerBinding.peer_id.in_(tenant_peer_ids)))
     await db.execute(delete(A2aPeer).where(A2aPeer.tenant_id == tenant_id))
 
     # sys_categories 为全平台全局字典，删除租户时不删分类行
@@ -168,9 +198,21 @@ async def purge_tenant_data(db: AsyncSession, tenant_id: UUID) -> None:
         .scalars()
         .all()
     )
-    cover_rows = (await db.execute(select(Attachment.object_bucket, Attachment.object_key).where(Attachment.id.in_(cover_ids)))).all() if cover_ids else []
-    for object_bucket, object_key in _object_refs(attachment_rows, cover_rows):
-        await asyncio.to_thread(storage.storage.delete_object, object_key, object_bucket)
+    # 封面附件同样必须限定本租户：``cover_attachment_id`` 只是逻辑引用，若历史数据里
+    # 指向了别的租户（或已被转手的附件），无过滤会把别人的 blob 一起删掉。
+    cover_rows = (
+        (
+            await db.execute(
+                select(Attachment.object_bucket, Attachment.object_key).where(
+                    Attachment.id.in_(cover_ids),
+                    Attachment.tenant_id == tenant_id,
+                )
+            )
+        ).all()
+        if cover_ids
+        else []
+    )
+    await _delete_objects_best_effort(storage, _object_refs(attachment_rows, cover_rows))
     await db.execute(delete(MediaAsset).where(MediaAsset.tenant_id == tenant_id))
     await db.execute(delete(Attachment).where(Attachment.tenant_id == tenant_id))
 

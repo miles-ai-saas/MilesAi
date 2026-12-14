@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -21,11 +22,27 @@ from miles_portal.tenant.models.services.usage import ChatUsageSink
 
 logger = get_logger(__name__)
 
+#: 单条记忆值的上限（与抽取提示里的「完整新值」口径一致）。
+MEMORY_VALUE_MAX_LEN = 4000
+#: 拼进提示的现有记忆总长度上限；超长会把本轮对话挤出上下文窗口。
+EXISTING_MEMORY_MAX_CHARS = 1500
 
-def parse_memory_json(raw: str) -> dict[str, str]:
-    """解析抽取 JSON；仅返回出现的 kind→content（空串表示清除）。"""
+_FENCE = re.compile(r"```(?:json)?\s*([\s\S]*?)```")
+
+
+def parse_memory_json(raw: Any) -> dict[str, str]:
+    """解析抽取 JSON；仅返回出现的 kind→content（空串表示清除）。
+
+    ``raw`` 是模型输出，可能是 ``None``、非字符串或空串（厂商超时/被截断时会返回
+    这些）；此前直接 ``raw.strip()`` 会抛 AttributeError，让 Celery 任务失败并重试
+    —— 而重试的是一次性时间窗内的对话，重试也拿不到同样的结果。
+    """
+    if not isinstance(raw, str):
+        return {}
     text = raw.strip()
-    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
+    if not text:
+        return {}
+    fence = _FENCE.search(text)
     if fence:
         text = fence.group(1).strip()
     try:
@@ -42,8 +59,19 @@ def parse_memory_json(raw: str) -> dict[str, str]:
         if val is None:
             out[kind] = ""
         elif isinstance(val, str):
-            out[kind] = val.strip()[:4000]
+            out[kind] = val.strip()[:MEMORY_VALUE_MAX_LEN]
     return out
+
+
+def _format_existing(rows: list[Any]) -> str:
+    """现有记忆 → 提示片段；按总长截断，避免把本轮对话挤出上下文。"""
+    lines = [f"{row.kind}: {row.content}" for row in rows if (row.content or "").strip()]
+    if not lines:
+        return "（无）"
+    text = "\n".join(lines)
+    if len(text) <= EXISTING_MEMORY_MAX_CHARS:
+        return text
+    return text[:EXISTING_MEMORY_MAX_CHARS] + "…"
 
 
 async def extract_user_memory_async(
@@ -56,6 +84,10 @@ async def extract_user_memory_async(
     trace_id: str | None = None,
 ) -> str:
     """根据本轮快照更新 summary / preference；未启用或无模型则跳过。"""
+    # 空对话不足以判断「稳定信息」，却足以让模型把所有字段输出空串 —— 那会把已有
+    # 记忆整条清掉。宁可跳过。
+    if not (user_text or "").strip() and not (assistant_text or "").strip():
+        return "skipped"
     tid = UUID(tenant_id)
     uid = UUID(user_id)
     aid = UUID(agent_id)
@@ -75,8 +107,8 @@ async def extract_user_memory_async(
             permissions=frozenset(),
         )
         svc = UserMemoryService(db, ctx)
-        existing = await svc._list_rows(agent_id=aid, user_id=uid)
-        existing_txt = "\n".join(f"{r.kind}: {r.content}" for r in existing) or "（无）"
+        existing = await svc.list_for_user(agent_id=aid, user_id=uid)
+        existing_txt = _format_existing(existing)
 
         prompt = (
             "你是用户记忆整理器。根据本轮对话，更新该用户在此智能体下的长期记忆。\n"
@@ -96,6 +128,16 @@ async def extract_user_memory_async(
             usage_sink=usage_sink,
         )
         parsed = parse_memory_json(raw)
+        if not parsed:
+            # 模型返回非 JSON / 空串：此前照样 commit 并返回 "ok"，于是「记忆没更新」
+            # 在监控上与「更新成功」完全一样，无从排查。
+            logger.warning(
+                "user_memory_extract 未解析出任何字段 agent=%s user=%s raw_preview=%.200s",
+                agent_id,
+                user_id,
+                raw if isinstance(raw, str) else repr(raw),
+            )
+            return "no_content"
         for kind, content in parsed.items():
             await svc.upsert(
                 tenant_id=tid,
