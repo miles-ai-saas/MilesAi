@@ -22,7 +22,7 @@ from miles_common.exceptions import BadRequestError
 from miles_core.models.model import ModelConfig
 from miles_core.models.model.catalog import ModelPublishStatus
 from miles_core.models.model.tenant_credential import ModelTenantCredential
-from miles_core.soft_delete import not_deleted
+from miles_core.soft_delete import is_marked_deleted, not_deleted
 
 
 async def load_tenant_credential(db: AsyncSession, tenant_id: UUID, model_config_id: UUID) -> ModelTenantCredential | None:
@@ -63,6 +63,10 @@ async def resolve_model_for_invoke(
     tenant_id: UUID,
 ) -> ModelConfig:
     """返回可用于 HTTP 调用的配置副本（合并租户 BYOK）。"""
+    # 软删只写 deleted_at、不动 is_active，故必须单独判：``agent.model_config``
+    # 这类关系对象不会经过 ``resolve_model_by_id`` 的过滤，漏判会继续调用已删模型。
+    if is_marked_deleted(model):
+        raise BadRequestError("模型配置不存在")
     if not model.is_active:
         raise BadRequestError("模型已停用")
     if model.is_builtin:
