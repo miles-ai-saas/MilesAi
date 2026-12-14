@@ -5,7 +5,7 @@ from typing import Annotated, Any, TypedDict
 
 from miles_ai.flow_runtime.compiler.report import resolve_node_type
 from miles_ai.flow_runtime.constants import TEXT_OUTPUT_NODE_TYPES
-from miles_ai.flow_runtime.graph_analysis import GRADE_BRANCH_HANDLES
+from miles_ai.flow_runtime.graph_analysis import GRADE_BRANCH_HANDLES, normalize_branch_handle
 from miles_ai.flow_runtime.types import FlowGraph
 from miles_ai.rag.graph.constants import RELEVANCE_NONE
 
@@ -77,8 +77,9 @@ def gather_node_inputs(
     """
     按入边 ``targetHandle`` 聚合上游 ``outputs[node_id]``。
 
-    同时设置 ``input`` 为首个入边值；``rag_flow.json`` 典型：search→prompt 的 handle 为 ``hits``。
-    媒体节点可经 ``media`` handle 接收上游附件列表。
+    ``input`` 句柄只在没有边显式连到 ``input`` 时取首个入边值（``setdefault``），
+    显式连到 ``input`` 的边按出现顺序后者覆盖。``rag_flow.json`` 典型：
+    search→prompt 的 handle 为 ``hits``。媒体节点可经 ``media`` 接收上游附件列表。
     """
     node_inputs: dict[str, Any] = {}
     for src, _sh, th in incoming.get(node_id, []):
@@ -89,12 +90,13 @@ def gather_node_inputs(
             val = raw["output"]
         else:
             val = raw
+        if th == "hits" and isinstance(raw, dict) and raw.get("hits") is not None:
+            # 显式连到 hits 的边要的是分片列表，不是整块结果 dict。ComplianceCheck /
+            # GradeNode 之类返回 ``{"passed":..., "hits":[...]}`` 且**没有** output 键，
+            # 整块下发会让下游把 dict 当 hits 迭代。
+            val = raw["hits"]
         node_inputs[th] = val
         node_inputs.setdefault("input", val)
-        if th == "query":
-            node_inputs["query"] = val
-        if th == "hits" and val is not None:
-            node_inputs["hits"] = val
         if isinstance(raw, dict) and raw.get("hits") is not None:
             node_inputs.setdefault("hits", raw["hits"])
         if th in ("true", "false") and isinstance(raw, dict):
@@ -122,6 +124,21 @@ def resolve_final_output(fg: FlowGraph, outputs: dict[str, Any]) -> Any:
             return last["output"]
         return last
     return None
+
+
+def make_condition_router(condition_node_id: str):
+    """条件节点路由：读 ``ConditionBranch`` 输出的 ``branch``（true/false）。
+
+    画布须从该节点拉出两条边，``sourceHandle`` 分别为 ``true`` 与 ``false``，例如
+    ``search_1`` → ``cond_1`` → (true) ``llm_ok`` / (false) ``fallback_prompt``。
+    """
+
+    def router(state: dict[str, Any]) -> str:
+        raw = (state.get("outputs") or {}).get(condition_node_id, {})
+        branch = normalize_branch_handle(raw.get("branch") if isinstance(raw, dict) else None)
+        return branch if branch in ("true", "false") else "false"
+
+    return router
 
 
 def make_relevance_grade_router(grade_node_id: str):

@@ -17,6 +17,46 @@ from typing import Any
 
 from miles_core.models.model import ModelConfig
 
+#: 画布连线缺省句柄（与 React Flow 导出一致）。
+DEFAULT_SOURCE_HANDLE = "output"
+DEFAULT_TARGET_HANDLE = "input"
+
+
+def as_node_id(value: object) -> str:
+    """节点/连线端点 id 收敛成非空字符串；非标量（list/dict/None）返回空串。
+
+    ``graph_json`` 由画布编辑器导出，节点 id 理论上恒为字符串，但用户粘贴/脚本
+    生成的图里出现过数值 id，也可能整段字段写错（``"source": ["a"]``）。把 id
+    直接当 dict key 会抛 ``TypeError: unhashable type``，一路冒成 HTTP 500。
+    """
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, bool):
+        return ""
+    if isinstance(value, (int, float)):
+        return str(value)
+    return ""
+
+
+def as_handle(value: object, default: str) -> str:
+    """句柄名收敛成字符串；数值句柄 ``1``/``0`` 保留为 ``"1"``/``"0"``。
+
+    条件分支的句柄在 ``normalize_branch_handle`` 里把 ``"1"``/``"0"`` 识别为
+    true/false，故数值不能被静默丢成默认 ``output``。
+    """
+    if isinstance(value, str):
+        return value.strip() or default
+    if isinstance(value, bool):
+        return default
+    if isinstance(value, (int, float)):
+        return str(value)
+    return default
+
+
+def as_list_field(value: object) -> list[Any]:
+    """``nodes`` / ``edges`` 只接受数组；其它类型（``"abc"``、``{"a": 1}``）当作空图。"""
+    return value if isinstance(value, list) else []
+
 
 @dataclass
 class FlowGraph:
@@ -26,12 +66,43 @@ class FlowGraph:
     edges: list[dict[str, Any]]  # 节点连线列表
 
     @classmethod
-    def from_dict(cls, data: dict) -> "FlowGraph":
-        """从前端导出的 graph_json 构造。"""
-        return cls(
-            nodes=data.get("nodes") or [],
-            edges=data.get("edges") or [],
-        )
+    def from_dict(cls, data: object) -> "FlowGraph":
+        """从前端导出的 graph_json 构造（归一化 id 与句柄，丢弃无法识别的项）。
+
+        画布内容是用户可编辑的自由 JSON：``nodes`` 可能不是数组、元素可能不是对象、
+        ``id`` 可能缺失。此处统一收敛成「id 为非空字符串的 dict」，让下游拓扑排序、
+        编译与执行不必各自防御。被丢弃的项由 ``validate_graph_for_compile``
+        报结构化错误，而不是让用户看到 500。
+        """
+        payload = data if isinstance(data, dict) else {}
+        nodes = [node for node in map(cls._node, as_list_field(payload.get("nodes"))) if node]
+        edges = [edge for edge in map(cls._edge, as_list_field(payload.get("edges"))) if edge]
+        return cls(nodes=nodes, edges=edges)
+
+    @staticmethod
+    def _node(node: object) -> dict[str, Any] | None:
+        if not isinstance(node, dict):
+            return None
+        nid = as_node_id(node.get("id"))
+        if not nid:
+            return None
+        return {**node, "id": nid}
+
+    @staticmethod
+    def _edge(edge: object) -> dict[str, Any] | None:
+        if not isinstance(edge, dict):
+            return None
+        src = as_node_id(edge.get("source") or edge.get("source_id"))
+        tgt = as_node_id(edge.get("target") or edge.get("target_id"))
+        if not src or not tgt:
+            return None
+        return {
+            **edge,
+            "source": src,
+            "target": tgt,
+            "sourceHandle": as_handle(edge.get("sourceHandle"), DEFAULT_SOURCE_HANDLE),
+            "targetHandle": as_handle(edge.get("targetHandle"), DEFAULT_TARGET_HANDLE),
+        }
 
 
 @dataclass

@@ -12,6 +12,7 @@ from miles_ai.flow_runtime.compiler.report import resolve_node_type
 from miles_ai.flow_runtime.compiler.state import (
     CanvasGraphState,
     gather_node_inputs,
+    make_condition_router,
     make_relevance_grade_router,
 )
 from miles_ai.flow_runtime.compiler.validate import validate_graph_for_compile
@@ -22,6 +23,7 @@ from miles_ai.flow_runtime.graph_analysis import (
     build_outgoing,
     find_end_nodes,
     find_start_nodes,
+    normalize_branch_handle,
     normalize_grade_handle,
 )
 from miles_ai.flow_runtime.nodes.registry import execute_node
@@ -101,25 +103,31 @@ def _make_node_runner(node_id: str, node_map: dict[str, Any], incoming: dict[str
 def _add_conditional_edges(g, cond_id: str, node_map: dict[str, Any], outgoing: dict[str, Any]) -> None:
     """条件节点的出边以分支表注册，而不是直连边。
 
-    RelevanceGrade 的句柄归一化为 good/poor/none，未知句柄被丢弃，因此分支表就是
-    「实际可走的分支」。
+    两类句柄各自归一化：RelevanceGrade 取 good/poor/none，ConditionBranch 取
+    true/false。未知句柄被丢弃，因此分支表就是「实际可走的分支」。
 
-    这里只处理 RelevanceGrade：Condition 节点虽有 true/false 分支，但
-    ``validate_graph_for_compile`` 判定其「暂不支持 LangGraph 编译」，构造
-    ``StateGraph`` 之前就已抛错，故无需在此处理（原先的 true/false 接线与
-    ``make_condition_router`` 因此不可达，已删）。若将来放开 Condition 编译，
-    需在此补 ``normalize_branch_handle`` 的分支表与对应 router。
+    ConditionBranch 是注册表内的可编译节点（``control_nodes.condition_branch``
+    返回 ``{"branch": "true"|"false"}``，前端 ``sources: ["true", "false"]``）；
+    若这里不接线，该节点两侧的分支既不是直连边、也不在分支表里，编译出的图会
+    在条件节点处**静默断流**（下游一个节点都不执行，流程直接返回条件节点自身输出）。
     """
     cond_type = resolve_node_type(node_map.get(cond_id, {}))
-    if cond_type != CanvasNodeType.RELEVANCE_GRADE:
-        return
     routes: dict[str, str] = {}
-    for tgt, sh, _th in outgoing.get(cond_id, []):
-        branch = normalize_grade_handle(sh)
-        if branch in GRADE_BRANCH_HANDLES:
-            routes[branch] = tgt
-    if routes:
-        g.add_conditional_edges(cond_id, make_relevance_grade_router(cond_id), routes)
+    if cond_type == CanvasNodeType.RELEVANCE_GRADE:
+        for tgt, sh, _th in outgoing.get(cond_id, []):
+            branch = normalize_grade_handle(sh)
+            if branch in GRADE_BRANCH_HANDLES:
+                routes[branch] = tgt
+        if routes:
+            g.add_conditional_edges(cond_id, make_relevance_grade_router(cond_id), routes)
+        return
+    if cond_type == CanvasNodeType.CONDITION:
+        for tgt, sh, _th in outgoing.get(cond_id, []):
+            branch = normalize_branch_handle(sh)
+            if branch in ("true", "false"):
+                routes[branch] = tgt
+        if routes:
+            g.add_conditional_edges(cond_id, make_condition_router(cond_id), routes)
 
 
 def build_canvas_graph(graph_json: dict[str, Any]):

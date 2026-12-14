@@ -14,16 +14,27 @@ from collections import defaultdict
 from typing import Any
 
 from miles_ai.flow_runtime.constants import TEXT_OUTPUT_NODE_TYPES
-from miles_ai.flow_runtime.types import FlowGraph
+from miles_ai.flow_runtime.types import (
+    DEFAULT_SOURCE_HANDLE,
+    DEFAULT_TARGET_HANDLE,
+    FlowGraph,
+    as_handle,
+    as_node_id,
+)
 from miles_ai.rag.graph.constants import GRADE_BRANCH_HANDLES
 
 
-def _edge_endpoints(edge: dict[str, Any]) -> tuple[str | None, str | None, str, str]:
-    """统一 React Flow 边字段（source/target + Handle）。"""
-    src = edge.get("source") or edge.get("source_id")
-    tgt = edge.get("target") or edge.get("target_id")
-    sh = edge.get("sourceHandle") or "output"
-    th = edge.get("targetHandle") or "input"
+def _edge_endpoints(edge: dict[str, Any]) -> tuple[str, str, str, str]:
+    """统一 React Flow 边字段（source/target + Handle），并收敛成字符串。
+
+    ``sourceHandle`` 写成数字时若原样传出，``normalize_branch_handle`` 里的
+    ``.strip()`` 会抛 ``AttributeError``；端点写成数组时又会成为不可哈希的 dict key。
+    两种都是画布 JSON 的脏输入，统一在入口收敛。
+    """
+    src = as_node_id(edge.get("source") or edge.get("source_id"))
+    tgt = as_node_id(edge.get("target") or edge.get("target_id"))
+    sh = as_handle(edge.get("sourceHandle"), DEFAULT_SOURCE_HANDLE)
+    th = as_handle(edge.get("targetHandle"), DEFAULT_TARGET_HANDLE)
     return src, tgt, sh, th
 
 
@@ -63,11 +74,26 @@ def dangling_edge_endpoints(fg: FlowGraph) -> list[str]:
     return list(unknown)
 
 
-def topo_order(fg: FlowGraph) -> list[str]:
-    """Kahn 拓扑排序；有环时退回节点声明顺序。"""
-    node_ids = {n["id"] for n in fg.nodes}
-    incoming = build_incoming(fg)
-    deps = {nid: len(incoming.get(nid, [])) for nid in node_ids}
+def _in_degrees(fg: FlowGraph) -> dict[str, int]:
+    """已声明节点的入度；**端点未声明的边不计入**。
+
+    画布连线可以先于节点出现（用户删了节点但留下连线）。若把这类边算进入度，
+    目标节点永远进不了队列，``_kahn_order`` 少一个节点，``has_cycle`` 就会把
+    「有悬空连线的正常图」误报成「有环」（用户看到「流程图存在环」而非
+    「连线引用了不存在的节点」）。
+    """
+    declared = {n["id"] for n in fg.nodes}
+    deps = dict.fromkeys(declared, 0)
+    for edge in fg.edges:
+        src, tgt, _, _ = _edge_endpoints(edge)
+        if src in deps and tgt in deps:
+            deps[tgt] += 1
+    return deps
+
+
+def _kahn_order(fg: FlowGraph) -> list[str]:
+    """Kahn 拓扑排序的**真实**结果：有环时返回环之前的部分顺序（不补全）。"""
+    deps = _in_degrees(fg)
     queue = [nid for nid, d in deps.items() if d == 0]
     order: list[str] = []
     children: dict[str, list[str]] = defaultdict(list)
@@ -85,13 +111,24 @@ def topo_order(fg: FlowGraph) -> list[str]:
             deps[child] -= 1
             if deps[child] == 0:
                 queue.append(child)
+    return order
+
+
+def topo_order(fg: FlowGraph) -> list[str]:
+    """Kahn 拓扑排序；有环时退回节点声明顺序。"""
+    order = _kahn_order(fg)
+    node_ids = {n["id"] for n in fg.nodes}
     return order if len(order) == len(node_ids) else [n["id"] for n in fg.nodes]
 
 
 def has_cycle(fg: FlowGraph) -> bool:
-    """是否存在有向环（不可编译 LangGraph）。"""
-    order = topo_order(fg)
-    return len(order) != len({n["id"] for n in fg.nodes})
+    """是否存在有向环（不可编译 LangGraph）。
+
+    不能用 ``topo_order`` 判断：它在有环时会补全成「节点声明顺序」，长度恒等于
+    节点数，于是环永远检测不到（旧实现即如此，``cycle`` 诊断因此是死代码，
+    带环的画布会一路进 LangGraph，运行到递归上限才报 ``GraphRecursionError``）。
+    """
+    return len(_kahn_order(fg)) != len({n["id"] for n in fg.nodes})
 
 
 def compute_execution_layers(fg: FlowGraph) -> list[list[str]]:
@@ -99,22 +136,20 @@ def compute_execution_layers(fg: FlowGraph) -> list[list[str]]:
     if has_cycle(fg):
         return []
 
-    incoming = build_incoming(fg)
     children: dict[str, list[str]] = defaultdict(list)
     for edge in fg.edges:
         src, tgt, _, _ = _edge_endpoints(edge)
         if src and tgt:
             children[src].append(tgt)
 
-    node_ids = [n["id"] for n in fg.nodes]
-    in_degree = {nid: len(incoming.get(nid, [])) for nid in node_ids}
+    in_degree = _in_degrees(fg)
+    # 用去重后的声明顺序：画布复制节点时偶发重复 id，重复项会让分层多出一层同名节点。
+    node_ids = list(in_degree)
     layers: list[list[str]] = []
     queue = [nid for nid in node_ids if in_degree[nid] == 0]
 
-    visited = 0
     while queue:
         layers.append(list(queue))
-        visited += len(queue)
         next_queue: list[str] = []
         for nid in queue:
             for child in children.get(nid, []):
@@ -126,14 +161,13 @@ def compute_execution_layers(fg: FlowGraph) -> list[list[str]]:
                     next_queue.append(child)
         queue = next_queue
 
-    if visited != len(node_ids):
-        return []
+    # 有环已在上方早退，Kahn 必然处理完全部节点。
     return layers
 
 
-def normalize_branch_handle(handle: str) -> str:
+def normalize_branch_handle(handle: object) -> str:
     """条件边 sourceHandle 归一化为 true/false。"""
-    h = (handle or "output").strip().lower()
+    h = as_handle(handle, DEFAULT_SOURCE_HANDLE).lower()
     if h in ("true", "yes", "1", "branch_true"):
         return "true"
     if h in ("false", "no", "0", "branch_false"):
@@ -141,9 +175,9 @@ def normalize_branch_handle(handle: str) -> str:
     return h
 
 
-def normalize_grade_handle(handle: str) -> str:
+def normalize_grade_handle(handle: object) -> str:
     """RelevanceGrade 条件边 sourceHandle → good / poor / none。"""
-    h = (handle or "").strip().lower()
+    h = as_handle(handle, "").lower()
     if h in GRADE_BRANCH_HANDLES:
         return h
     return h

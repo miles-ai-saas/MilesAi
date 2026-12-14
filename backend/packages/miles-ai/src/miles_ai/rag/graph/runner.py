@@ -24,6 +24,7 @@ from uuid import UUID
 from miles_ai.rag.graph.compiled import get_compiled_rag_graph
 from miles_ai.rag.retrieve.bindings import KbRetrievalBindings
 from miles_common.schemas.media import MediaRefIn
+from miles_common.values import as_config, as_float, as_int, cfg_bool
 from miles_core.models.agent import Agent
 from miles_core.models.agent.constants import AgentRuntimeMode
 from miles_core.models.media.reader import MediaReader
@@ -32,19 +33,23 @@ from miles_integrations.langchain.chat_models import OnDelta
 from miles_integrations.langgraph.checkpointer import checkpoint_backend
 from miles_integrations.litellm.usage_sink import UsageSink
 
+#: 重试次数的业务上限：每次重试都重新 embedding + 检索，写错一个数字
+#: （``rag_max_retries: 100``）会让单次对话打上几十次厂商调用。
+MAX_RAG_RETRIES = 5
+
 
 def should_use_langgraph_rag(agent: Agent, *, kb_ids: list[str]) -> bool:
     """有 KB 且未显式关闭时默认 True（LangGraph 带相关性评分与重试）。"""
     if not kb_ids:
         return False
-    cfg = agent.config or {}
-    if cfg.get("runtime_mode") == AgentRuntimeMode.LEGACY.value:
+    cfg = as_config(agent.config)
+    # 手写 JSON 里常见 ``"Legacy"`` / 尾随空格；大小写不归一就会静默走错引擎。
+    runtime_mode = str(cfg.get("runtime_mode") or "").strip().lower()
+    if runtime_mode in (AgentRuntimeMode.LEGACY.value, AgentRuntimeMode.AUTONOMOUS.value):
         return False
-    if cfg.get("runtime_mode") == AgentRuntimeMode.AUTONOMOUS.value:
-        return False
-    if cfg.get("use_langgraph_rag") is False:
-        return False
-    return True
+    # ``"use_langgraph_rag": "false"`` 是字符串，``is False`` 判定不到；
+    # 反过来 ``bool("false")`` 又恒为真。统一走 as_bool 的假值表。
+    return cfg_bool(cfg, "use_langgraph_rag", True)
 
 
 def build_rag_thread_id(
@@ -89,7 +94,7 @@ async def run_rag_workflow(
     ``thread_id`` 写入 checkpointer。
     """
     graph = get_compiled_rag_graph()
-    cfg = agent_config or {}
+    cfg = as_config(agent_config)
     tid = thread_id or build_rag_thread_id(
         tenant_id=tenant_id,
         agent_id=agent_id,
@@ -101,12 +106,14 @@ async def run_rag_workflow(
         "system_prompt": system_prompt,
         "kb_ids": kb_ids,
         "tenant_id": str(tenant_id),
-        "top_k": top_k,
-        "temperature": temperature,
-        "max_retries": int(cfg.get("rag_max_retries", 1)),
+        "top_k": as_int(top_k, 5, minimum=1, maximum=50),
+        "temperature": as_float(temperature, 0.7, minimum=0.0, maximum=2.0),
+        # ``agent.config`` 是用户可编辑 JSON：``"abc"`` / ``"false"`` / ``null`` 都要
+        # 收敛（``bool("false")`` 为真会让 LLM 评分被意外开启，``int("abc")`` 直接 500）。
+        "max_retries": as_int(cfg.get("rag_max_retries"), 1, minimum=0, maximum=MAX_RAG_RETRIES),
         "retry_count": 0,
-        "relevance_threshold": float(cfg.get("relevance_threshold", 0.35)),
-        "use_llm_grade": bool(cfg.get("use_llm_grade", False)),
+        "relevance_threshold": as_float(cfg.get("relevance_threshold"), 0.35, minimum=0.0, maximum=1.0),
+        "use_llm_grade": cfg_bool(cfg, "use_llm_grade", False),
         "media": [m.model_dump(mode="json") for m in (media or [])],
         "agent_id": str(agent_id),
         "hits": [],

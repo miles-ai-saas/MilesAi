@@ -29,9 +29,23 @@ from miles_ai.rag.generate import build_rag_prompt, format_hits_context, generat
 from miles_ai.rag.graph.constants import RELEVANCE_NONE, RELEVANCE_POOR
 from miles_ai.rag.graph.grading import _score_grade, llm_grade_relevance
 from miles_ai.rag.graph.state import RAGGraphState
+from miles_common.values import as_float, as_int
 from miles_core.infra.db import AsyncSessionLocal
 from miles_core.models.model import ModelConfig
 from miles_integrations.chat.multimodal import media_refs_from_items
+
+
+def _top_score(hits: list[Any]) -> float:
+    """命中最高分；``score`` 为 ``None``/字符串/非 dict 时按 0 处理。
+
+    向量库 payload 与上游节点输出都不保证 score 是数字，``max()`` 直接比较
+    ``None`` 或 ``str`` 会抛 TypeError，一条脏命中就把整次 RAG 打成 500。
+    """
+    best = 0.0
+    for hit in hits:
+        if isinstance(hit, dict):
+            best = max(best, as_float(hit.get("score"), 0.0))
+    return best
 
 
 def _cfg_model(config: RunnableConfig | None) -> ModelConfig:
@@ -61,16 +75,17 @@ def _cfg_media_reader(config: RunnableConfig | None) -> Any:
 
 async def retrieve(state: RAGGraphState, config: RunnableConfig) -> dict[str, Any]:
     """节点：多 KB retrieve_hits，写入 hits 与 steps（仅用文本 query，不用附图）。"""
-    tenant_id = UUID(state["tenant_id"])
-    search_q = (state.get("query") or "").strip()
-    kb_retrieval = config.get("configurable", {}).get("kb_retrieval") if config else None
+    tenant_id = UUID(str(state.get("tenant_id") or ""))
+    search_q = str(state.get("query") or "").strip()
+    kb_retrieval = (config.get("configurable") or {}).get("kb_retrieval") if config else None
+    top_k = as_int(state.get("top_k"), 5, minimum=1, maximum=50)
     async with AsyncSessionLocal() as db:
         hits = await retrieve_hits(
             search_q,
             tenant_id=tenant_id,
-            kb_ids=state["kb_ids"],
+            kb_ids=list(state.get("kb_ids") or []),
             db=db,
-            top_k=state.get("top_k", 5),
+            top_k=top_k,
             bindings=kb_retrieval,
         )
     return {
@@ -81,7 +96,7 @@ async def retrieve(state: RAGGraphState, config: RunnableConfig) -> dict[str, An
                 "node": "retrieve",
                 "retry_count": state.get("retry_count", 0),
                 "hit_count": len(hits),
-                "top_score": max((h.get("score", 0) for h in hits), default=0),
+                "top_score": _top_score(hits),
             }
         ],
     }
@@ -90,7 +105,9 @@ async def retrieve(state: RAGGraphState, config: RunnableConfig) -> dict[str, An
 async def grade_documents(state: RAGGraphState, config: RunnableConfig) -> dict[str, Any]:
     """节点：按分数或 LLM 评判检索相关性（good/poor/none）。"""
     hits = state.get("hits") or []
-    threshold = float(state.get("relevance_threshold", 0.35))
+    # 阈值来自 ``agent.config.relevance_threshold``（用户可编辑 JSON），
+    # 直接 float() 遇到 "高"/None 会让整次对话 500。
+    threshold = as_float(state.get("relevance_threshold"), 0.35, minimum=0.0, maximum=1.0)
     relevance, top_score = _score_grade(hits, threshold)
     grade_method = "score"
     reason = ""
@@ -100,7 +117,7 @@ async def grade_documents(state: RAGGraphState, config: RunnableConfig) -> dict[
             model = _cfg_model(config)
             llm_rel, reason = await llm_grade_relevance(
                 model,
-                query=state["query"],
+                query=str(state.get("query") or ""),
                 hits=hits,
             )
             if llm_rel:
@@ -129,8 +146,8 @@ async def grade_documents(state: RAGGraphState, config: RunnableConfig) -> dict[
 def route_after_grade(state: RAGGraphState) -> Literal["generate", "retry", "fallback"]:
     """poor 且未超重试次数 → 扩大 top_k 再检索；none → 无依据兜底话术。"""
     relevance = state.get("relevance", RELEVANCE_NONE)
-    retry_count = int(state.get("retry_count", 0))
-    max_retries = int(state.get("max_retries", 1))
+    retry_count = as_int(state.get("retry_count"), 0, minimum=0)
+    max_retries = as_int(state.get("max_retries"), 1, minimum=0)
 
     if relevance == RELEVANCE_NONE:
         return "fallback"
@@ -143,8 +160,8 @@ def route_after_grade(state: RAGGraphState) -> Literal["generate", "retry", "fal
 
 async def prepare_retry(state: RAGGraphState) -> dict[str, Any]:
     """节点：扩大 top_k 后回到 retrieve 重试。"""
-    new_retry = int(state.get("retry_count", 0)) + 1
-    new_top_k = min(int(state.get("top_k", 5)) * 2, 20)
+    new_retry = as_int(state.get("retry_count"), 0, minimum=0) + 1
+    new_top_k = min(as_int(state.get("top_k"), 5, minimum=1, maximum=20) * 2, 20)
     return {
         "retry_count": new_retry,
         "top_k": new_top_k,
@@ -169,14 +186,14 @@ async def generate(state: RAGGraphState, config: RunnableConfig) -> dict[str, An
     model = _cfg_model(config)
     hits = state.get("hits") or []
     user_q = _prompt_user_query(state)
-    prompt = build_rag_prompt(system_prompt=state["system_prompt"], query=user_q, hits=hits)
+    prompt = build_rag_prompt(system_prompt=str(state.get("system_prompt") or ""), query=user_q, hits=hits)
     media_refs = media_refs_from_items(state.get("media"))
     answer = await generate_rag_answer(
         model=model,
         prompt=prompt,
         media=media_refs or None,
         media_reader=_cfg_media_reader(config),
-        temperature=float(state.get("temperature", 0.7)),
+        temperature=as_float(state.get("temperature"), 0.7, minimum=0.0, maximum=2.0),
         on_delta=_cfg_on_delta(config),
         usage_sink=_cfg_usage_sink(config),
     )
@@ -197,14 +214,13 @@ async def fallback(state: RAGGraphState, config: RunnableConfig) -> dict[str, An
     """节点：无命中或相关性差时的保守回答话术（生成阶段可带附图）。"""
     model = _cfg_model(config)
     hits = state.get("hits") or []
+    system_prompt = state.get("system_prompt") or ""
     if hits:
         context = format_hits_context(hits)
-        prompt = (
-            f"{state['system_prompt']}\n\n检索到的内容相关性较低，请谨慎回答并说明依据有限。\n\n参考片段：\n{context}\n\n用户问题：{_prompt_user_query(state)}"
-        )
+        prompt = f"{system_prompt}\n\n检索到的内容相关性较低，请谨慎回答并说明依据有限。\n\n参考片段：\n{context}\n\n用户问题：{_prompt_user_query(state)}"
     else:
         prompt = (
-            f"{state['system_prompt']}\n\n"
+            f"{system_prompt}\n\n"
             f"知识库中未检索到与问题直接相关的内容。请基于通用知识简要回答，"
             f"并明确说明未命中企业知识库。\n\n用户问题：{_prompt_user_query(state)}"
         )
@@ -214,7 +230,7 @@ async def fallback(state: RAGGraphState, config: RunnableConfig) -> dict[str, An
         prompt=prompt,
         media=media_refs or None,
         media_reader=_cfg_media_reader(config),
-        temperature=float(state.get("temperature", 0.7)),
+        temperature=as_float(state.get("temperature"), 0.7, minimum=0.0, maximum=2.0),
         on_delta=_cfg_on_delta(config),
         usage_sink=_cfg_usage_sink(config),
     )

@@ -9,7 +9,7 @@ from miles_ai.flow_runtime.compiler.report import (
     _error_to_str,
     resolve_node_type,
 )
-from miles_ai.flow_runtime.constants import CanvasNodeType
+from miles_ai.flow_runtime.constants import MAX_LOOP_ITERATIONS, CanvasNodeType
 from miles_ai.flow_runtime.graph_analysis import (
     GRADE_BRANCH_HANDLES,
     build_outgoing,
@@ -22,6 +22,16 @@ from miles_ai.flow_runtime.graph_analysis import (
     topo_order,
 )
 from miles_ai.flow_runtime.types import FlowGraph
+from miles_common.values import as_int
+
+#: LoopNode 未配置 ``max_iterations`` 时的迭代次数。
+DEFAULT_LOOP_ITERATIONS = 10
+
+
+def _node_data(node: dict[str, Any]) -> dict[str, Any]:
+    """节点 ``data`` 收敛成 dict；画布可写成数组/字符串/缺省。"""
+    data = node.get("data")
+    return data if isinstance(data, dict) else {}
 
 
 def validate_graph_for_compile(graph: dict[str, Any]) -> FlowCompileReport:
@@ -31,11 +41,25 @@ def validate_graph_for_compile(graph: dict[str, Any]) -> FlowCompileReport:
     ``execution_layers``：同层可并行；``parallel_groups`` 为层内节点数 >1 的子集。
     ``engine``：可编译时为 ``langgraph``，否则 ``builtin``（仅诊断，不执行）。
     """
-    fg = FlowGraph.from_dict(graph)
+    payload = graph if isinstance(graph, dict) else {}
+    fg = FlowGraph.from_dict(payload)
     error_details: list[dict[str, Any]] = []
 
     def add_error(code: str, message: str, *, node_id: str | None = None) -> None:
         error_details.append(_compile_error(code, message, node_id=node_id))
+
+    # ``FlowGraph.from_dict`` 会丢弃无法识别的节点/连线；此处把「被丢掉」变成可读的
+    # 结构化错误。否则用户只会看到「流程图为空」或「缺少入口节点」，与真正的病因无关。
+    raw_nodes = payload.get("nodes")
+    if raw_nodes is not None and not isinstance(raw_nodes, list):
+        add_error("invalid_node", "graph_json.nodes 须为数组")
+    elif isinstance(raw_nodes, list) and len(fg.nodes) != len(raw_nodes):
+        add_error("invalid_node", "存在无法识别的节点（须为对象且 id 非空），已忽略")
+    raw_edges = payload.get("edges")
+    if raw_edges is not None and not isinstance(raw_edges, list):
+        add_error("invalid_edge", "graph_json.edges 须为数组")
+    elif isinstance(raw_edges, list) and len(fg.edges) != len(raw_edges):
+        add_error("invalid_edge", "存在无法识别的连线（source/target 须为非空标量），已忽略")
 
     if not fg.nodes:
         add_error("empty_graph", "流程图为空")
@@ -67,9 +91,9 @@ def validate_graph_for_compile(graph: dict[str, Any]) -> FlowCompileReport:
 
     types: list[str] = []
     for nid in order:
-        node = node_map.get(nid)
-        if not node:
-            continue
+        # ``order`` 与 ``node_map`` 同源于 ``fg``，故必然命中（无环时是拓扑序，
+        # 有环时退回声明顺序）。
+        node = node_map[nid]
         ntype = resolve_node_type(node)
         types.append(ntype)
         if ntype not in SUPPORTED_CANVAS_NODE_TYPES:
@@ -78,10 +102,8 @@ def validate_graph_for_compile(graph: dict[str, Any]) -> FlowCompileReport:
                 f"节点类型 {ntype!r} 暂不支持 LangGraph 编译",
                 node_id=nid,
             )
-        if ntype == "PlatformTool":
-            node_data = node.get("data") or {}
-            if not isinstance(node_data, dict):
-                node_data = {}
+        if ntype == CanvasNodeType.PLATFORM_TOOL:
+            node_data = _node_data(node)
             slug = str(node_data.get("tool_slug") or node_data.get("slug") or "").strip()
             if not slug:
                 add_error(
@@ -90,9 +112,7 @@ def validate_graph_for_compile(graph: dict[str, Any]) -> FlowCompileReport:
                     node_id=nid,
                 )
         if ntype == CanvasNodeType.SUB_FLOW:
-            node_data = node.get("data") or {}
-            if not isinstance(node_data, dict):
-                node_data = {}
+            node_data = _node_data(node)
             if not str(node_data.get("sub_flow_id") or "").strip():
                 add_error(
                     "missing_sub_flow_id",
@@ -100,20 +120,21 @@ def validate_graph_for_compile(graph: dict[str, Any]) -> FlowCompileReport:
                     node_id=nid,
                 )
         if ntype == CanvasNodeType.LOOP:
-            node_data = node.get("data") or {}
-            if not isinstance(node_data, dict):
-                node_data = {}
+            node_data = _node_data(node)
             if not str(node_data.get("sub_flow_id") or "").strip():
                 add_error(
                     "missing_sub_flow_id",
                     "LoopNode 须配置 sub_flow_id",
                     node_id=nid,
                 )
-            iterations = int(node_data.get("max_iterations") or 10)
-            if iterations < 1 or iterations > 100:
+            # 画布配置是自由 JSON：``"十次"`` / 数组 / ``true`` 都不能让 int() 抛
+            # ValueError（保存流程即 500）。收敛失败（含 0、负数）统一报可读错误。
+            raw_iterations = node_data.get("max_iterations")
+            iterations = DEFAULT_LOOP_ITERATIONS if raw_iterations in (None, "") else as_int(raw_iterations, 0)
+            if iterations < 1 or iterations > MAX_LOOP_ITERATIONS:
                 add_error(
                     "invalid_max_iterations",
-                    f"LoopNode max_iterations 须在 1–100 之间，当前: {iterations}",
+                    f"LoopNode max_iterations 须为 1–{MAX_LOOP_ITERATIONS} 的整数，当前: {raw_iterations!r}",
                     node_id=nid,
                 )
         if ntype == CanvasNodeType.CONDITION:

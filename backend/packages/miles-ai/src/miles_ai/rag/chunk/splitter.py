@@ -10,6 +10,7 @@ from langchain_core.documents import Document
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
 from miles_ai.rag.chunk.types import TextChunk
+from miles_common.values import as_int
 from miles_core.config import get_settings
 
 _MARKDOWN_HEADERS = [
@@ -23,23 +24,44 @@ def _resolve_chunk_params(
     chunk_size: int | None,
     overlap: int | None,
 ) -> tuple[int, int]:
-    """KB 未传参时使用全局默认 chunk_size / chunk_overlap。"""
+    """KB 未传参时使用全局默认 chunk_size / chunk_overlap，并把组合收敛成合法值。
+
+    ``chunk_size`` / ``chunk_overlap`` 在 schema 上是**各自独立**的范围校验
+    （``ge=100`` / ``0..500``），因此 ``chunk_size=100`` + ``chunk_overlap=500``
+    能存进库，而 ``RecursiveCharacterTextSplitter`` 对此直接抛
+    ``ValueError: Got a larger chunk overlap (500) than chunk size (100)``
+    —— 该文档从此永远无法入库，且报错是英文内部信息。此处夹取，保证单一实现。
+    """
     settings = get_settings()
-    size = chunk_size if chunk_size is not None else settings.default_chunk_size
-    ov = overlap if overlap is not None else settings.default_chunk_overlap
-    return size, ov
+    size = as_int(
+        chunk_size if chunk_size is not None else settings.default_chunk_size,
+        settings.default_chunk_size,
+        minimum=1,
+    )
+    ov = as_int(
+        overlap if overlap is not None else settings.default_chunk_overlap,
+        settings.default_chunk_overlap,
+        minimum=0,
+    )
+    return size, min(ov, max(size - 1, 0))
 
 
 def page_no_from_metadata(meta: dict | None) -> int | None:
-    """从 LangChain metadata 解析 1-based 页码（pypdf/docling 使用 0-based `page`）。"""
-    if not meta:
+    """从 LangChain metadata 解析 1-based 页码（pypdf/docling 使用 0-based `page`）。
+
+    metadata 可能来自第三方 loader 或历史入库数据，``page`` 未必是数字
+    （``"N/A"`` / ``None`` / 布尔）；直接 ``int()`` 会抛 ValueError 打断整篇入库。
+    """
+    if not isinstance(meta, dict):
         return None
     for key in ("page_no", "page_number"):
-        if key in meta and meta[key] is not None:
-            value = int(meta[key])
+        if meta.get(key) is not None:
+            value = as_int(meta[key], 0)
             return value if value > 0 else None
-    if "page" in meta and meta["page"] is not None:
-        return int(meta["page"]) + 1
+    if meta.get("page") is not None:
+        page = as_int(meta["page"], 0)
+        # 0-based 负数页码无意义，落库 0（1-based）会给前端一个不存在的页
+        return page + 1 if page >= 0 else None
     return None
 
 
