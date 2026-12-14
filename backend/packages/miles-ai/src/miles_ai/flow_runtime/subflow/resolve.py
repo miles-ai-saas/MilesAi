@@ -13,8 +13,9 @@ from uuid import UUID
 
 from miles_ai.flow_runtime.constants import CanvasNodeType
 from miles_ai.flow_runtime.subflow.contracts import FlowRepoLike
-from miles_ai.flow_runtime.types import RunContext
+from miles_ai.flow_runtime.types import RunContext, as_node_id
 from miles_common.exceptions import BadRequestError, NotFoundError
+from miles_common.values import as_int
 from miles_core.models.flow import FlowStatus
 from miles_core.soft_delete import is_marked_deleted
 
@@ -22,26 +23,40 @@ VERSION_POLICY_PUBLISHED = "published"
 VERSION_POLICY_PINNED = "pinned"
 
 
-def _resolve_node_type(node: dict[str, Any]) -> str:
-    """从 React Flow 节点 JSON 解析 type（与 compiler.resolve_node_type 逻辑一致）。"""
-    node_data = node.get("data") or {}
+def _resolve_node_type(node: Any) -> str:
+    """从 React Flow 节点 JSON 解析 type（与 compiler.resolve_node_type 逻辑一致）。
+
+    不复用 ``compiler.report.resolve_node_type``：那会经 ``nodes.registry`` 反向
+    import 回本模块（``subflow_nodes``），形成导入环。
+    """
+    if not isinstance(node, dict):
+        return ""
+    node_data = node.get("data")
     if not isinstance(node_data, dict):
         node_data = {}
     node_type = node_data.get("type") or node.get("type") or node.get("node_type") or ""
     return str(node_type)
 
 
-def iter_subflow_nodes(graph: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    """返回 (node_id, node_data) 列表。"""
+def iter_subflow_nodes(graph: Any) -> list[tuple[str, dict[str, Any]]]:
+    """返回 (node_id, node_data) 列表。
+
+    ``graph`` 是画布导出的自由 JSON：``nodes`` 可能不是数组（``"abc"`` 会被逐字符
+    迭代），元素也可能不是对象。两者都会在 ``.get`` 上抛 AttributeError ——
+    保存流程时是 500。此处统一跳过无法识别的项。
+    """
+    if not isinstance(graph, dict):
+        return []
+    raw_nodes = graph.get("nodes")
+    if not isinstance(raw_nodes, list):
+        return []
     items: list[tuple[str, dict[str, Any]]] = []
-    for node in graph.get("nodes") or []:
+    for node in raw_nodes:
         if _resolve_node_type(node) != CanvasNodeType.SUB_FLOW:
             continue
-        node_id = str(node.get("id") or "")
-        data = node.get("data") or {}
-        if not isinstance(data, dict):
-            data = {}
-        items.append((node_id, data))
+        node_id = as_node_id(node.get("id"))
+        data = node.get("data")
+        items.append((node_id, data if isinstance(data, dict) else {}))
     return items
 
 
@@ -52,8 +67,20 @@ def _parse_sub_flow_id(node_data: dict[str, Any]) -> UUID:
         raise BadRequestError("SubFlow 节点须配置 sub_flow_id")
     try:
         return UUID(str(raw))
-    except ValueError as exc:
+    except (ValueError, AttributeError, TypeError) as exc:
         raise BadRequestError("sub_flow_id 格式无效") from exc
+
+
+def parse_pinned_version(raw: object) -> int:
+    """``pinned_version`` 收敛成正整数；非法值抛可读 ``BadRequestError``。
+
+    画布里它可能是 ``"v3"``、``[2]`` 或 ``"latest"``；直接 ``int()`` 会抛
+    ValueError/TypeError，一路冒成 HTTP 500。
+    """
+    version = as_int(raw, 0)
+    if version < 1:
+        raise BadRequestError(f"pinned_version 须为正整数，当前: {raw!r}")
+    return version
 
 
 async def resolve_subflow_graph(
@@ -72,9 +99,10 @@ async def resolve_subflow_graph(
         pinned = node_data.get("pinned_version")
         if pinned is None:
             raise BadRequestError("pinned 策略须配置 pinned_version")
-        version = await repo.get_version(sub_flow_id, int(pinned))
+        version_no = parse_pinned_version(pinned)
+        version = await repo.get_version(sub_flow_id, version_no)
         if not version:
-            raise BadRequestError(f"子流程 pinned 版本 v{pinned} 不存在")
+            raise BadRequestError(f"子流程 pinned 版本 v{version_no} 不存在")
         return version.graph_json or {"nodes": [], "edges": []}
 
     if flow.status != FlowStatus.PUBLISHED:
@@ -180,8 +208,14 @@ def pick_subflow_output(result: Any, output_key: str | None) -> Any:
     return result
 
 
-def summarize_child_steps(steps: list[dict[str, Any]], limit: int = 8) -> list[dict[str, Any]]:
-    """子 steps 摘要供主流程调试面板展示。"""
+def summarize_child_steps(steps: Any, limit: int = 8) -> list[dict[str, Any]]:
+    """子 steps 摘要供主流程调试面板展示。
+
+    ``steps`` 来自子 run 的 ``RunResult``（L1 实现或历史数据），可能是 ``None``
+    或非列表；直接 ``steps[:limit]`` / ``len(steps)`` 会抛 TypeError。
+    """
+    if not isinstance(steps, list):
+        return []
     summary: list[dict[str, Any]] = []
     for step in steps[:limit]:
         if not isinstance(step, dict):

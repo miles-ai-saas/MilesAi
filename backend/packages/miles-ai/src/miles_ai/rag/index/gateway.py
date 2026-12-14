@@ -80,7 +80,7 @@ def upsert_chunk_vector(
     由 ``miles_ai.rag.pipeline.ingest`` 在分片 embedding 完成后调用。
     返回值写入 PG ``kb_vector_refs.vector_id``，供后续按 id 删除或对账。
     """
-    return upsert_chunk_vectors(
+    ids = upsert_chunk_vectors(
         [
             ChunkVectorWrite(
                 vector=vector,
@@ -94,7 +94,12 @@ def upsert_chunk_vector(
                 vector_id=vector_id,
             )
         ]
-    )[0]
+    )
+    if not ids:
+        # 后端返回空 id 列表时，直接 [0] 会是 IndexError（栈里看不到任何业务信息）；
+        # 调用方要拿这个 id 写 kb_vector_refs，拿不到就等于丢了一条向量引用。
+        raise ValueError("向量库未返回 vector id（单条写入）")
+    return ids[0]
 
 
 def search_vectors(
@@ -120,8 +125,14 @@ def delete_by_document(document_id: UUID) -> None:
 
 def delete_by_chunk_ids(chunk_ids: list[str]) -> None:
     """
-    按外部向量主键批量删除。
+    按外部向量主键（``kb_vector_refs.vector_id``）批量删除。
 
-    用于入库重试、分片重建前清理旧 vector_id，避免 Milvus/Weaviate 残留。
+    文档级删除走 ``delete_by_document``；本函数供按 chunk 重建索引等需要精确
+    清理个别向量的场景。空列表/空主键直接跳过：Milvus 的 ``delete(expr="")``
+    与 Weaviate 的空 ``ContainsAny`` 都是非法表达式，会抛后端异常，
+    而「没有旧向量要删」本就是正常路径。
     """
-    get_vector_store().delete_by_chunk_ids(chunk_ids)
+    ids = [str(cid) for cid in chunk_ids if cid]
+    if not ids:
+        return
+    get_vector_store().delete_by_chunk_ids(ids)

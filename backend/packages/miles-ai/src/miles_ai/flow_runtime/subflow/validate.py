@@ -15,7 +15,9 @@ from miles_ai.flow_runtime.subflow.resolve import (
     VERSION_POLICY_PINNED,
     VERSION_POLICY_PUBLISHED,
     iter_subflow_nodes,
+    parse_pinned_version,
 )
+from miles_common.exceptions import BadRequestError
 from miles_core.models.flow import Flow, FlowStatus
 from miles_core.soft_delete import is_marked_deleted
 
@@ -37,15 +39,39 @@ def _sub_flow_id_from_data(node_data: dict[str, Any]) -> str | None:
     return str(raw)
 
 
-async def _load_flow_graph_for_analysis(
+def _new_cache() -> dict[str, dict[str, Any]]:
+    """一次校验内共享的流程/图缓存，避免按节点重复查库（画布可以有几十个 SubFlow）。
+
+    ``flows`` / ``graphs`` 各自按 id 缓存：环扫描与深度分析需要同一批图，
+    分成两次遍历时若不共享，一个被 N 个节点引用的子流程会被加载 N 次。
+    """
+    return {"flows": {}, "graphs": {}}
+
+
+async def _cached_flow(repo: FlowRepoLike, flow_id: UUID, cache: dict[str, dict[str, Any]]) -> Any:
+    key = str(flow_id)
+    if key not in cache["flows"]:
+        cache["flows"][key] = await repo.get_by_id(flow_id)
+    return cache["flows"][key]
+
+
+async def _cached_graph(
     repo: FlowRepoLike,
     flow: Flow,
-    *,
-    pinned_version: int | None = None,
+    cache: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
-    if pinned_version is not None:
-        version = await repo.get_version(flow.id, pinned_version)
-        return (version.graph_json if version else None) or {"nodes": [], "edges": []}
+    key = str(flow.id)
+    if key not in cache["graphs"]:
+        cache["graphs"][key] = await _load_flow_graph_for_analysis(repo, flow)
+    return cache["graphs"][key]
+
+
+async def _load_flow_graph_for_analysis(repo: FlowRepoLike, flow: Flow) -> dict[str, Any]:
+    """加载流程当前版本的图；无版本时返回空图（深度/环分析按「无子流程引用」处理）。
+
+    只分析当前版本：pinned 引用的版本差异由节点级 ``subflow_pinned_missing`` 覆盖，
+    此处再按 pinned 版本展开会让「同一流程不同节点 pin 不同版本」的分析结果含混。
+    """
     if flow.current_version <= 0:
         return {"nodes": [], "edges": []}
     version = await repo.get_version(flow.id, flow.current_version)
@@ -69,19 +95,25 @@ async def _max_chain_depth(
     cache: dict[str, set[str]],
     visiting: set[str],
     current_depth: int,
+    graph_cache: dict[str, dict[str, Any]] | None = None,
 ) -> int:
-    """DFS 计算子流程引用链最大深度，检测间接环。"""
+    """DFS 计算子流程引用链最大深度，检测间接环。
+
+    ``graph_cache``（``_new_cache()``）把已加载的流程图共享给环扫描复用；
+    不传则本次 DFS 内部自建（单独调用时仍成立）。
+    """
+    graph_cache = graph_cache if graph_cache is not None else _new_cache()
     key = str(start_flow_id)
     if key in visiting:
         return current_depth
     visiting.add(key)
     try:
         if key not in cache:
-            flow = await repo.get_by_id(start_flow_id)
+            flow = await _cached_flow(repo, start_flow_id, graph_cache)
             if not flow or is_marked_deleted(flow) or flow.tenant_id != tenant_id:
                 cache[key] = set()
             else:
-                graph = await _load_flow_graph_for_analysis(repo, flow)
+                graph = await _cached_graph(repo, flow, graph_cache)
                 cache[key] = await _direct_subflow_ids(graph)
         child_ids = cache[key]
         if not child_ids:
@@ -90,7 +122,7 @@ async def _max_chain_depth(
         for cid in child_ids:
             try:
                 child_uuid = UUID(cid)
-            except ValueError:
+            except (ValueError, AttributeError, TypeError):
                 # 静默可接受：子流程 ID 非 UUID 即跳过该分支；节点级校验已另行登记该错误。
                 continue
             depth = await _max_chain_depth(
@@ -100,6 +132,7 @@ async def _max_chain_depth(
                 cache=cache,
                 visiting=visiting,
                 current_depth=current_depth + 1,
+                graph_cache=graph_cache,
             )
             max_child = max(max_child, depth)
         return max_child
@@ -123,12 +156,18 @@ async def _pinned_version_errors(
                 node_id=node_id,
             )
         ]
-    version = await repo.get_version(sub_flow_id, int(pinned))
+    try:
+        version_no = parse_pinned_version(pinned)
+    except BadRequestError as exc:
+        # 画布里 pinned_version 可能写坏（"v3"/[2]/"latest"）：保存流程应是可读的
+        # 结构化错误，而不是 int() 抛 ValueError 的 500。
+        return [_compile_error("subflow_pinned_missing", str(exc), node_id=node_id)]
+    version = await repo.get_version(sub_flow_id, version_no)
     if not version:
         return [
             _compile_error(
                 "subflow_pinned_missing",
-                f"子流程 pinned 版本 v{pinned} 不存在",
+                f"子流程 pinned 版本 v{version_no} 不存在",
                 node_id=node_id,
             )
         ]
@@ -208,12 +247,14 @@ async def _cycle_errors(
     repo: FlowRepoLike,
     graph: dict[str, Any],
     current_flow_id: UUID,
+    cache: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """反向引用检查：子流程的图里若回指本流程即构成环。
 
     只看一层，间接环由 ``_max_chain_depth`` 兜住。``sub_flow_id`` 不可解析的节点
     已在节点级校验记为错误，此处跳过（不能再调 ``UUID()`` 抛错）。
     """
+    cache = cache if cache is not None else _new_cache()
     errors: list[dict[str, Any]] = []
     for node_id, data in iter_subflow_nodes(graph):
         sub_raw = _sub_flow_id_from_data(data)
@@ -221,13 +262,13 @@ async def _cycle_errors(
             continue
         try:
             child_id = UUID(sub_raw)
-        except ValueError:
+        except (ValueError, AttributeError, TypeError):
             # 静默可接受：sub_flow_id 不可解析的节点已在节点级校验记为错误，此处跳过即可（见本函数 docstring）。
             continue
-        child = await repo.get_by_id(child_id)
+        child = await _cached_flow(repo, child_id, cache)
         if not child or is_marked_deleted(child):
             continue
-        child_graph = await _load_flow_graph_for_analysis(repo, child)
+        child_graph = await _cached_graph(repo, child, cache)
         for _cid, cdata in iter_subflow_nodes(child_graph):
             if _sub_flow_id_from_data(cdata) == str(current_flow_id):
                 errors.append(
@@ -244,6 +285,7 @@ async def _max_depth_errors(
     repo: FlowRepoLike,
     tenant_id: UUID,
     current_flow_id: UUID,
+    cache: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """子流程引用链超过 ``MAX_SUBFLOW_DEPTH`` 层时给出错误。"""
     max_depth = await _max_chain_depth(
@@ -253,6 +295,7 @@ async def _max_depth_errors(
         cache={},
         visiting=set(),
         current_depth=0,
+        graph_cache=cache,
     )
     if max_depth <= MAX_SUBFLOW_DEPTH:
         return []
@@ -290,6 +333,8 @@ async def validate_subflow_references(
 
     if not current_flow_id:
         return errors
-    errors.extend(await _cycle_errors(repo, graph, current_flow_id))
-    errors.extend(await _max_depth_errors(repo, tenant_id, current_flow_id))
+    # 环扫描与深度分析共用同一份流程/图缓存：同一子流程只查一次库。
+    cache = _new_cache()
+    errors.extend(await _cycle_errors(repo, graph, current_flow_id, cache))
+    errors.extend(await _max_depth_errors(repo, tenant_id, current_flow_id, cache))
     return errors

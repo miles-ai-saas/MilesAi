@@ -130,7 +130,7 @@ def test_run_ingest_pipeline_rejects_vector_count_mismatch():
             "miles_ai.rag.pipeline.ingest.upsert_chunk_vectors",
             side_effect=lambda items: [f"vec-{i}" for i in range(len(items))],
         ),
-        pytest.raises(ValueError, match="shorter than"),
+        pytest.raises(ValueError, match="向量数量与分片数量不一致"),
     ):
         run_ingest_pipeline(
             MagicMock(),

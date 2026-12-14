@@ -109,6 +109,7 @@ def run_ingest_pipeline(
         raise ValueError("未能提取有效文本")
 
     chunks_text = [c.content for c in parsed_chunks]
+    expected = len(parsed_chunks)
     # 先 embedding：旧 chunk/向量仍可检索，缩短清旧后的空窗（仅覆盖写路径）
     if should_use_visual_image_embedding(kb, data.filename, data.mime_type):
         if embed_visual_chunks is None:
@@ -117,9 +118,14 @@ def run_ingest_pipeline(
             if load_bytes is None:
                 raise ValueError("视觉入库需要 raw 或 load_bytes")
             file_bytes = load_bytes(data.object_key, data.object_bucket)
-        vectors = embed_visual_chunks(db, kb, file_bytes, len(chunks_text))
+        vectors = embed_visual_chunks(db, kb, file_bytes, expected)
     else:
         vectors = embed_texts(db, kb, chunks_text)
+    # 向量数与分片数必须在写库前显式对齐：``zip(strict=True)`` 虽然也会报错，但抛的是
+    # 「zip() argument 2 is shorter than argument 1」这类内部信息，且此时 embedding
+    # 已消耗厂商额度。这里先判一次，错误可读、且不依赖 zip 的实现细节。
+    if len(vectors) != expected:
+        raise ValueError(f"向量数量与分片数量不一致: {len(vectors)} != {expected}")
     vector_type = vector_type_for_document(data.filename, data.mime_type)
 
     # 重试/覆盖入库：embedding 成功后再删旧，缩短检索空窗
@@ -131,7 +137,7 @@ def run_ingest_pipeline(
     # （表现为「入库成功但部分内容检索不到」），比失败更难排查。
     # 向量批量失败则整批不写 VectorRef（依赖外层事务 rollback）。
     chunk_rows: list[DocumentChunk] = []
-    for idx, (piece, _) in enumerate(zip(parsed_chunks, vectors, strict=True)):
+    for idx, piece in enumerate(parsed_chunks):
         chunk = DocumentChunk(
             tenant_id=doc.tenant_id,
             document_id=doc.id,
@@ -156,7 +162,7 @@ def run_ingest_pipeline(
             object_key=data.object_key,
             page_no=piece.page_no,
         )
-        for chunk, (piece, vector) in zip(chunk_rows, zip(parsed_chunks, vectors, strict=True), strict=True)
+        for chunk, piece, vector in zip(chunk_rows, parsed_chunks, vectors, strict=True)
     ]
     ext_ids = upsert_chunk_vectors(writes)
     if len(ext_ids) != len(chunk_rows):
