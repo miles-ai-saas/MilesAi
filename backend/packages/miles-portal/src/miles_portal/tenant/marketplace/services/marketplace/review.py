@@ -10,7 +10,7 @@ from miles_common.schemas.marketplace import MarketplaceAppOut
 from miles_core.models.marketplace.models import MarketplaceApp, MarketplaceAppStatus
 from miles_portal.marketplace.review_config import (
     assert_tenant_can_review_app,
-    is_publisher_review_scope,
+    is_publisher_scoped,
     require_tenant_review_allowed,
 )
 from miles_portal.marketplace.review_core import approve_marketplace_app, reject_marketplace_app
@@ -34,7 +34,8 @@ class MarketplaceReviewMixin:
         if tag_filter is not None:
             stmt = stmt.where(MarketplaceApp.id.in_(tag_filter))
             filters.append(MarketplaceApp.id.in_(tag_filter))
-        if is_publisher_review_scope():
+        if await is_publisher_scoped(self.db):
+            # 队列要与审核权限同源：否则 tenant 模式下看不到别家申请、却仍能凭 id 直接审
             stmt = stmt.where(MarketplaceApp.publisher_tenant_id == self.ctx.tenant_id)
             filters.append(MarketplaceApp.publisher_tenant_id == self.ctx.tenant_id)
         count_stmt = select(func.count(MarketplaceApp.id)).where(*filters)

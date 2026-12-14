@@ -145,6 +145,9 @@ class HookExecutor(HookHttpMixin, HookPythonMixin, HookLogMixin):
             .join(HookDefinition, HookBinding.hook_id == HookDefinition.id)
             .where(
                 HookBinding.tenant_id == self.tenant_id,
+                # 绑定与定义都必须属于本租户：库里没有物理外键，一旦有脏行把 binding
+                # 指向别家定义，钩子就会拿**别人的** URL/密钥去执行本租户流量。
+                HookDefinition.tenant_id == self.tenant_id,
                 HookBinding.is_active.is_(True),
                 HookDefinition.is_active.is_(True),
                 not_deleted(HookBinding),

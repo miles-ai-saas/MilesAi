@@ -23,6 +23,36 @@ from miles_portal.tenant.hooks.exceptions import HookBlockedError
 
 logger = get_logger(__name__)
 
+#: 钩子超时上下限（秒）：配置来自用户 JSON，0 / 负数 / 超大值都不能直接交给 httpx。
+_MIN_TIMEOUT = 0.1
+_MAX_TIMEOUT = 120.0
+_DEFAULT_TIMEOUT = 5.0
+
+
+def _timeout_seconds(raw: object) -> float:
+    """``config.timeout`` → 秒；不可解析或越界时回落默认值。
+
+    此前直接 ``float(cfg.get("timeout", 5))``：用户在钩子配置里把 timeout 写成
+    ``"5s"`` / ``null`` / ``{}``，``float()`` 会在 try **之外**抛 TypeError/ValueError，
+    穿透到对话主链路变成 HTTP 500 —— 一条脏配置就能让整个智能体不可用。
+    """
+    if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+        return _DEFAULT_TIMEOUT
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return _DEFAULT_TIMEOUT
+    if value != value or value <= 0:  # NaN / 非正数
+        return _DEFAULT_TIMEOUT
+    return min(max(value, _MIN_TIMEOUT), _MAX_TIMEOUT)
+
+
+def _request_headers(raw: object) -> dict[str, str]:
+    """``config.headers`` → dict；非 dict 时忽略（而非 TypeError 打穿主链路）。"""
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): str(v) for k, v in raw.items()}
+
 
 def _should_block(on_failure: str, trigger: HookTrigger) -> bool:
     """``fail_request`` 策略是否应阻断当前请求。
@@ -108,9 +138,9 @@ class HookHttpMixin:
             payload=payload,
             event_id=event_id,
         )
-        method = str(cfg.get("method", "POST")).upper()
-        headers = dict(cfg.get("headers") or {})
-        timeout = float(cfg.get("timeout", 5))
+        method = str(cfg.get("method", "POST")).strip().upper() or "POST"
+        headers = _request_headers(cfg.get("headers"))
+        timeout = _timeout_seconds(cfg.get("timeout"))
 
         http_status: int | None = None
         response_action: str | None = None

@@ -296,7 +296,9 @@ def review_env(monkeypatch):  # noqa: ANN001
         "reject_marketplace_app",
         AsyncMock(side_effect=lambda db, app, *, note, **kw: setattr(app, "status", MarketplaceAppStatus.REJECTED.value) or app),
     )
-    monkeypatch.setattr(review_mod, "is_publisher_review_scope", lambda: False)
+    # 审核范围判定已统一到 review_config.is_publisher_scoped（tenant 模式未指定审核租户
+    # 时也要求发布方自审），测试默认按「非发布方范围」装桩。
+    monkeypatch.setattr(review_mod, "is_publisher_scoped", AsyncMock(return_value=False))
     return SimpleNamespace(db=db, ctx=make_ctx(), mod=review_mod)
 
 
@@ -339,7 +341,7 @@ async def test_list_pending_with_tag_filter(review_env, monkeypatch) -> None:  #
 
 @pytest.mark.asyncio
 async def test_list_pending_publisher_scope_filters_own_tenant(review_env, monkeypatch) -> None:  # noqa: ANN001
-    monkeypatch.setattr(review_env.mod, "is_publisher_review_scope", lambda: True)
+    monkeypatch.setattr(review_env.mod, "is_publisher_scoped", AsyncMock(return_value=True))
     review_env.db.execute = AsyncMock(return_value=SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: [])))
     review_env.db.scalar = AsyncMock(return_value=0)
     svc = review_service(review_env)

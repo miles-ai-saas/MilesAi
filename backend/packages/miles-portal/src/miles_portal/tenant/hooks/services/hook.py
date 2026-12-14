@@ -8,9 +8,9 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_common.exceptions import NotFoundError
+from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
-from miles_core.models.hook.models import HookBinding, HookDefinition, HookExecutionLog
+from miles_core.models.hook.models import HookBinding, HookDefinition, HookExecutionLog, HookScope
 from miles_core.service import BaseService
 from miles_core.soft_delete import append_not_deleted, is_marked_deleted, mark_deleted, mark_deleted_where, not_deleted
 from miles_core.tenant import TenantContext, assert_tenant_access, tenant_filters
@@ -24,6 +24,18 @@ from miles_portal.tenant.hooks.schemas.hook import (
     HookDefinitionUpdate,
 )
 from miles_portal.tenant.hooks.schemas.meta import HookMetaOut
+
+
+def ensure_scope_target_consistent(*, scope, target_id: UUID | None) -> None:
+    """拒绝「看着像限定、实际全租户生效」的绑定。
+
+    ``_load_bindings`` 对 ``GLOBAL`` 只按 scope 匹配、**忽略 target_id**：调用方若同时
+    传了 ``scope=global`` 与 ``target_id=<某 agent>``，会得到一个覆盖全租户的钩子 ——
+    对 ``before_*`` + ``block`` 这类钩子，等于把「只拦这一个智能体」变成「拦所有智能体」。
+    宁可直接拒绝，让调用方显式改成 ``scope=agent``。
+    """
+    if scope == HookScope.GLOBAL and target_id is not None:
+        raise BadRequestError("全局作用域对所有资源生效，不能指定 target_id；如需限定请改用 agent/flow/tool 作用域")
 
 
 class HookService(BaseService):
@@ -59,6 +71,7 @@ class HookService(BaseService):
 
     async def create_hook(self, body: HookDefinitionCreate) -> HookDefinitionOut:
         """创建钩子定义，并附带一条 scope/trigger 来自请求体的初始绑定。"""
+        ensure_scope_target_consistent(scope=body.scope, target_id=body.target_id)
         hook = HookDefinition(
             tenant_id=self.ctx.tenant_id,
             name=body.name,
@@ -123,6 +136,7 @@ class HookService(BaseService):
     async def create_binding(self, hook_id: UUID, body: HookBindingCreate) -> HookBindingOut:
         """为指定钩子新增绑定。"""
         await self._get_hook_or_raise(hook_id)
+        ensure_scope_target_consistent(scope=body.scope, target_id=body.target_id)
         binding = HookBinding(
             tenant_id=self.ctx.tenant_id,
             hook_id=hook_id,
