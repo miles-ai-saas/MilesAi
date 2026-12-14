@@ -96,6 +96,9 @@ def markdown_pages_to_documents(
                     exc,
                     exc_info=True,
                 )
+                # 中途失败时已导出的页是不完整的（后续页正文会整段丢失），
+                # 丢弃半成品并回退整篇文本：宁可丢页码，也不能静默丢正文。
+                docs = []
                 break
             page_text = (page_md or "").strip()
             if page_text:
@@ -131,14 +134,20 @@ def docling_available() -> bool:
 
 
 def load_documents_with_docling(data: bytes, filename: str, ext: str) -> list[Document]:
-    """将字节写入临时文件后交给 Docling 转换。"""
+    """将字节写入临时文件后交给 Docling 转换。
+
+    临时文件名后缀只允许取自白名单：``ext`` 来自用户可控文件名，若直接拼进
+    ``suffix``，形如 ``a.pdf/../x`` 的扩展名会让临时路径落到别处（写入失败甚至
+    写错目录），故未知后缀一律落到 ``.bin``。
+    """
     from docling.document_converter import DocumentConverter
 
-    suffix = _SUFFIX_BY_EXT.get(ext, ext if ext.startswith(".") else f".{ext}")
-    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
-        tmp.write(data)
-        tmp_path = tmp.name
+    suffix = _SUFFIX_BY_EXT.get(ext, ".bin")
+    tmp_path: str | None = None
     try:
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp_path = tmp.name
+            tmp.write(data)
         converter = DocumentConverter()
         result = converter.convert(tmp_path)
         dl_doc = result.document
@@ -153,4 +162,6 @@ def load_documents_with_docling(data: bytes, filename: str, ext: str) -> list[Do
             dl_doc=dl_doc,
         )
     finally:
-        Path(tmp_path).unlink(missing_ok=True)
+        # tmp_path 在写入过程中就已赋值：磁盘写满等失败场景同样要清理，不能泄漏临时文件。
+        if tmp_path:
+            Path(tmp_path).unlink(missing_ok=True)

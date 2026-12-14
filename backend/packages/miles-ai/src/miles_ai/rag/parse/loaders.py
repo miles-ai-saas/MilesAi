@@ -24,7 +24,12 @@ from miles_ai.rag.parse.audio_parser import parse_audio
 from miles_ai.rag.parse.backends.docling import DOCLING_EXTENSIONS, docling_available, load_documents_with_docling
 from miles_ai.rag.parse.backends.pypdf import load_pdf_documents
 from miles_ai.rag.parse.image_parser import parse_image
-from miles_ai.rag.parse.media import VIDEO_EXTENSIONS, is_audio_file, is_image_file
+from miles_ai.rag.parse.media import (
+    VIDEO_EXTENSIONS,
+    file_extension,
+    is_audio_file,
+    is_image_file,
+)
 from miles_ai.rag.parse.text_parser import parse_text
 from miles_ai.rag.parse.upload_policy import OFFICE_EXTENSIONS
 from miles_ai.rag.parse.video_parser import parse_video
@@ -50,23 +55,12 @@ def _raise_if_office_unparseable(ext: str) -> None:
         raise BadRequestError(f"Office 文档解析需要 docling（{ext}），但当前环境未安装；docling 随 miles-ai 依赖提供，请确认 Worker 依赖完整")
 
 
-def _file_ext(filename: str) -> str:
-    """提取小写扩展名（含点）。"""
-    if "." not in filename:
-        return ""
-    return filename[filename.rfind(".") :].lower()
-
-
 def _use_docling_for(ext: str, mime_type: str) -> bool:
-    """是否尝试 Docling；由 PARSE_PDF_BACKEND=docling 与扩展名共同决定。"""
-    backend = get_settings().parse_pdf_backend.strip().lower()
-    if backend != "docling":
+    """是否尝试 Docling；由 PARSE_PDF_BACKEND=docling 与扩展名/MIME 共同决定。"""
+    if get_settings().parse_pdf_backend.strip().lower() != "docling":
         return False
-    if ext in DOCLING_EXTENSIONS:
-        return True
-    if ext == ".pdf" or mime_type == "application/pdf":
-        return True
-    return False
+    # ".pdf" 已在 DOCLING_EXTENSIONS 内；MIME 判定用于扩展名缺失的下载流
+    return ext in DOCLING_EXTENSIONS or mime_type == "application/pdf"
 
 
 def _single_doc(text: str, filename: str, parser: str) -> list[Document]:
@@ -96,7 +90,7 @@ def load_documents_from_bytes(
     mime_type: str,
 ) -> list[Document]:
     """按扩展名/MIME 与配置选择解析后端。"""
-    ext = _file_ext(filename)
+    ext = file_extension(filename)
 
     try:
         # 多模态：无 OCR/Whisper/ffmpeg 时 parse_* 仍返回占位文本，保证流程可走完。

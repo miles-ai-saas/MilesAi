@@ -7,8 +7,8 @@ PDF 解析：LangChain PyPDFLoader（轻量、无 docling 依赖）。
 
 from __future__ import annotations
 
-import os
 import tempfile
+from pathlib import Path
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
@@ -27,4 +27,6 @@ def load_pdf_documents(data: bytes, filename: str) -> list[Document]:
             doc.metadata.setdefault("page", i)
         return docs
     finally:
-        os.unlink(tmp_path)
+        # missing_ok：加载器自身或操作系统清理过临时文件时，不能让 unlink 的
+        # FileNotFoundError 盖掉真正的解析异常。
+        Path(tmp_path).unlink(missing_ok=True)

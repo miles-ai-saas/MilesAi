@@ -48,6 +48,10 @@ def parse_video(data: bytes, filename: str) -> str:
     """合并音轨转写与关键帧 OCR 为可入库文本。
 
     纯音频容器（如无视频轨的 .webm）也能解析：ffmpeg 抽音轨后与普通音频同样转写。
+
+    单条来源失败（缺 Pillow / 帧损坏 / OCR 二进制缺失）只丢该来源，不影响另一条：
+    视频走的是「有更好、没有也别失败」的降级路径，让一个坏帧把整段视频打成 500
+    没有意义。
     """
     ext = Path(filename).suffix.lower() or ".mp4"
     if ext not in VIDEO_EXTENSIONS:
@@ -59,12 +63,20 @@ def parse_video(data: bytes, filename: str) -> str:
     if audio_wav:
         from miles_ai.rag.parse.audio_parser import parse_audio
 
-        transcript = parse_audio(audio_wav, f"audio-from-{filename}")
+        try:
+            transcript = parse_audio(audio_wav, f"audio-from-{filename}")
+        except Exception:  # noqa: BLE001 - 转写降级：见函数 docstring
+            logger.warning("视频音轨转写失败，跳过音轨：filename=%s", filename, exc_info=True)
+            transcript = ""
         if transcript and not transcript.startswith("[音频 ·"):
             parts.append(transcript)
 
     for idx, frame_jpeg in enumerate(_extract_key_frames(data, ext, max_frames=5), start=1):
-        frame_text = parse_image(frame_jpeg, f"frame-{idx}-{filename}")
+        try:
+            frame_text = parse_image(frame_jpeg, f"frame-{idx}-{filename}")
+        except Exception:  # noqa: BLE001 - 帧 OCR 降级：缺 Pillow/坏帧不应中断整段视频
+            logger.warning("视频关键帧 OCR 失败（frame=%s），跳过该帧", idx, exc_info=True)
+            continue
         if frame_text and "未能识别图中文字" not in frame_text:
             parts.append(f"[视频关键帧 {idx} · {filename}]\n\n{frame_text}")
 
@@ -86,8 +98,8 @@ def _extract_audio_wav(data: bytes, ext: str) -> bytes | None:
         tmp_path = Path(tmp)
         inp = tmp_path / f"input{ext}"
         out = tmp_path / "audio.wav"
-        inp.write_bytes(data)
         try:
+            inp.write_bytes(data)
             proc = subprocess.run(
                 [
                     ffmpeg,
@@ -166,15 +178,19 @@ def _extract_key_frames(data: bytes, ext: str, *, max_frames: int) -> list[bytes
         return []
 
     frames: list[bytes] = []
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        inp = tmp_path / f"input{ext}"
-        inp.write_bytes(data)
-        for ts in _frame_timestamps(data, ext, max_frames):
-            out = tmp_path / f"frame_{int(ts * 1000)}.jpg"
-            jpeg = _extract_frame(ffmpeg, inp, out, ts)
-            if jpeg is not None:
-                frames.append(jpeg)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            inp = tmp_path / f"input{ext}"
+            inp.write_bytes(data)
+            for ts in _frame_timestamps(data, ext, max_frames):
+                out = tmp_path / f"frame_{int(ts * 1000)}.jpg"
+                jpeg = _extract_frame(ffmpeg, inp, out, ts)
+                if jpeg is not None:
+                    frames.append(jpeg)
+    except OSError:
+        # 磁盘写临时文件失败（配额/只读挂载）：丢帧但保留音轨转写结果，不中断入库
+        logger.warning("视频临时文件写入失败，跳过关键帧：filename=%s", ext, exc_info=True)
     return frames
 
 
@@ -185,8 +201,8 @@ def _probe_duration(data: bytes, ext: str) -> float | None:
         return None
     with tempfile.TemporaryDirectory() as tmp:
         inp = Path(tmp) / f"input{ext}"
-        inp.write_bytes(data)
         try:
+            inp.write_bytes(data)
             proc = subprocess.run(
                 [
                     ffprobe,
