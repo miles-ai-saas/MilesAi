@@ -1,8 +1,9 @@
 """
 智能体仓储（L3）。
 
-``load_kbs`` 仅按 id 加载行，**不**校验是否同属当前租户（由 Service 层在绑定前校验）。
-``get_detail`` 预加载 knowledge_bases / model_config / published_flow，供 ``AgentService.chat`` 使用。
+``replace_kb_bindings`` 在绑定前校验 KB 归属当前租户；``get_detail`` 预加载
+knowledge_bases / model_config / published_flow，供 ``AgentService.chat`` 使用
+（租户归属由调用方 ``assert_tenant_access`` 校验）。
 """
 
 from uuid import UUID
@@ -37,13 +38,6 @@ class AgentRepository(BaseRepository[Agent]):
         stmt = select(Agent).where(Agent.id == agent_id, not_deleted(Agent)).options(*self._eager)
         return (await self.db.execute(stmt)).scalar_one_or_none()
 
-    async def load_kbs(self, kb_ids: list[UUID]) -> list[KnowledgeBase]:
-        """创建/更新 Agent 时批量加载知识库行。"""
-        if not kb_ids:
-            return []
-        result = await self.db.execute(select(KnowledgeBase).where(KnowledgeBase.id.in_(kb_ids), not_deleted(KnowledgeBase)))
-        return list(result.scalars().all())
-
     async def replace_kb_bindings(
         self,
         agent_id: UUID,
@@ -51,27 +45,32 @@ class AgentRepository(BaseRepository[Agent]):
         *,
         tenant_id: UUID,
     ) -> None:
-        """全量替换 Agent↔KB 关联（直接写关联表，避免 async 下 ORM 懒加载）。"""
-        await unlink_agent_kb_bindings(self.db, agent_id=agent_id)
-        if not kb_ids:
-            return
-        rows = (
-            (
-                await self.db.execute(
-                    select(KnowledgeBase.id).where(
-                        KnowledgeBase.id.in_(kb_ids),
-                        KnowledgeBase.tenant_id == tenant_id,
-                        not_deleted(KnowledgeBase),
+        """全量替换 Agent↔KB 关联（直接写关联表，避免 async 下 ORM 懒加载）。
+
+        先校验再解绑：校验失败时原有绑定保持不动。``kb_ids`` 需去重 —— 关联表主键是
+        ``(agent_id, kb_id)``，重复 id 会让 INSERT 撞主键变 500。
+        """
+        unique_ids = list(dict.fromkeys(kb_ids))
+        if unique_ids:
+            rows = (
+                (
+                    await self.db.execute(
+                        select(KnowledgeBase.id).where(
+                            KnowledgeBase.id.in_(unique_ids),
+                            KnowledgeBase.tenant_id == tenant_id,
+                            not_deleted(KnowledgeBase),
+                        )
                     )
                 )
+                .scalars()
+                .all()
             )
-            .scalars()
-            .all()
-        )
-        found = set(rows)
-        if len(found) != len(set(kb_ids)):
-            raise NotFoundError("知识库不存在或无权访问")
+            if len(set(rows)) != len(unique_ids):
+                raise NotFoundError("知识库不存在或无权访问")
+        await unlink_agent_kb_bindings(self.db, agent_id=agent_id)
+        if not unique_ids:
+            return
         await self.db.execute(
             insert(agent_kb_bindings),
-            [{"agent_id": agent_id, "kb_id": kb_id} for kb_id in kb_ids],
+            [{"agent_id": agent_id, "kb_id": kb_id} for kb_id in unique_ids],
         )

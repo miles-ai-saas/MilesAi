@@ -19,6 +19,21 @@ from miles_portal.tenant.flows.schemas.flow import (
     FlowVersionSummaryOut,
 )
 
+#: ``flow_versions.remark`` 列宽。
+_MAX_REMARK_LEN = 255
+
+
+def _normalize_remark(remark: str | None) -> str | None:
+    """备注去空白；超列宽应 400（否则 DB 报错变 500）。空白视为未填写。"""
+    if remark is None:
+        return None
+    text = remark.strip()
+    if not text:
+        return None
+    if len(text) > _MAX_REMARK_LEN:
+        raise BadRequestError(f"版本备注不能超过 {_MAX_REMARK_LEN} 个字符")
+    return text
+
 
 class FlowVersionsMixin:
     async def _save_version(self, flow: Flow, graph_json: dict, remark: str | None = None) -> FlowVersion:
@@ -28,7 +43,7 @@ class FlowVersionsMixin:
             version=new_version,
             graph_json=graph_json,
             editor_id=self.ctx.user_id,
-            remark=remark,
+            remark=_normalize_remark(remark),
         )
         flow.current_version = new_version
         await self.db.flush()
@@ -81,8 +96,7 @@ class FlowVersionsMixin:
         remark = (body.remark or "").strip() or f"恢复自 v{version}"
         new_ver = await self._save_version(flow, copy.deepcopy(row.graph_json), remark)
         if body.publish and flow.status != FlowStatus.PUBLISHED:
-            if flow.current_version == 0:
-                raise BadRequestError("请先保存流程图")
+            # 恢复必然新建了版本（current_version ≥ 1），无需再判「先保存流程图」
             flow.status = FlowStatus.PUBLISHED
             await self.db.flush()
         return FlowVersionOut.model_validate(new_ver)

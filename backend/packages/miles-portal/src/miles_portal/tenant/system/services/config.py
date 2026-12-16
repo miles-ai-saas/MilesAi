@@ -3,6 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from miles_common.exceptions import BadRequestError
 from miles_core.config import get_settings
 from miles_core.models.platform.system import SystemConfig
 from miles_core.service import BaseService
@@ -40,6 +41,28 @@ CONFIG_DEFINITIONS: list[dict] = [
 ]
 
 
+#: ``sys_configs.key`` / ``description`` 列宽；超长应 400，不能等 DB 报错变 500。
+_MAX_KEY_LEN = 128
+_MAX_DESCRIPTION_LEN = 255
+
+
+def _validate_key(key: str) -> str:
+    cleaned = (key or "").strip()
+    if not cleaned:
+        raise BadRequestError("配置键不能为空")
+    if len(cleaned) > _MAX_KEY_LEN:
+        raise BadRequestError(f"配置键不能超过 {_MAX_KEY_LEN} 个字符")
+    return cleaned
+
+
+def _normalize_description(description: str | None) -> str | None:
+    if description is None:
+        return None
+    if len(description) > _MAX_DESCRIPTION_LEN:
+        raise BadRequestError(f"配置说明不能超过 {_MAX_DESCRIPTION_LEN} 个字符")
+    return description
+
+
 def _format_component_status(value: object) -> str:
     if isinstance(value, dict):
         return str(value.get("status", value))
@@ -71,7 +94,8 @@ class SystemConfigService(BaseService):
                     label=d["label"],
                     category=d["category"],
                     description=d["description"],
-                    value_type="number" if isinstance(display, (int, float)) else "string",
+                    # bool 是 int 的子类：开关值不能报成 number
+                    value_type="number" if isinstance(display, (int, float)) and not isinstance(display, bool) else "string",
                     default_value=display,
                 )
             )
@@ -92,17 +116,19 @@ class SystemConfigService(BaseService):
 
     async def upsert_config(self, key: str, body: SystemConfigUpsert) -> SystemConfigOut:
         """按键插入或更新配置；非 dict 值包装为 ``{"value": ...}``，随后 flush+refresh。"""
+        key = _validate_key(key)
+        description = _normalize_description(body.description)
         row = await self.db.scalar(select(SystemConfig).where(SystemConfig.key == key))
         payload = body.value if isinstance(body.value, dict) else {"value": body.value}
         if row:
             row.value = payload
-            if body.description is not None:
-                row.description = body.description
+            if description is not None:
+                row.description = description
         else:
             row = SystemConfig(
                 key=key,
                 value=payload,
-                description=body.description,
+                description=description,
             )
             self.db.add(row)
         await self.db.flush()
@@ -128,6 +154,8 @@ class SystemConfigService(BaseService):
             "vector_store_backend": settings.vector_store_backend,
             "weaviate_url": settings.weaviate_url,
             "celery_broker": "***" if settings.celery_broker_url else None,
-            "default_embedding": getattr(settings, "embedding_model", None),
+            # 字段名是 embedding_model_name；此前 getattr 取了不存在的 embedding_model，
+            # 永远回 None（运行时信息里默认向量模型恒为空）。
+            "default_embedding": getattr(settings, "embedding_model_name", None),
         }
         return RuntimeInfoOut(components=components, settings_preview=preview)
