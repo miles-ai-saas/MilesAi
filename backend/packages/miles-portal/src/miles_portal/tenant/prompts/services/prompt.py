@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_common.exceptions import NotFoundError
+from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_common.schemas.tag import TagRefOut
 from miles_core.category_dict import get_category_name_map, validate_category_for_domain
@@ -31,6 +31,28 @@ from miles_portal.tenant.prompts.schemas.prompt import (
     PromptTemplateOut,
     PromptTemplateUpdate,
 )
+
+_MAX_NAME_LEN = 128
+_MAX_DESCRIPTION_LEN = 256
+
+
+def _normalize_name(raw: str) -> str:
+    name = raw.strip()
+    if not name:
+        raise BadRequestError("模板名称不能为空")
+    if len(name) > _MAX_NAME_LEN:
+        raise BadRequestError(f"模板名称不能超过 {_MAX_NAME_LEN} 个字符")
+    return name
+
+
+def _validate_description(description: str | None) -> None:
+    if description is not None and len(description) > _MAX_DESCRIPTION_LEN:
+        raise BadRequestError(f"描述不能超过 {_MAX_DESCRIPTION_LEN} 个字符")
+
+
+def _validate_content(content: str) -> None:
+    if not content.strip():
+        raise BadRequestError("提示词内容不能为空")
 
 
 class PromptService(BaseService):
@@ -94,11 +116,14 @@ class PromptService(BaseService):
 
     async def create_template(self, body: PromptTemplateCreate) -> PromptTemplateOut:
         """创建模板并绑定标签；分类须属于 prompt 域。"""
+        name = _normalize_name(body.name)
+        _validate_description(body.description)
+        _validate_content(body.content)
         await validate_category_for_domain(self.db, body.category_id, CategoryDomain.PROMPT)
         row = PromptTemplate(
             tenant_id=self.ctx.tenant_id,
             category_id=body.category_id,
-            name=body.name.strip(),
+            name=name,
             description=body.description,
             content=body.content,
         )
@@ -115,8 +140,19 @@ class PromptService(BaseService):
         row = await self._get_or_raise(template_id)
         data = body.model_dump(exclude_unset=True)
         tag_ids = data.pop("tag_ids", None)
+        # NOT NULL 列（name/content/is_active）显式传 null 视为未提供，否则 flush 时
+        # 触发非空约束 500；description 与 category_id 可空，保留 null 以支持清空。
+        for key in ("name", "content", "is_active"):
+            if data.get(key, object()) is None:
+                data.pop(key)
         if "category_id" in data:
             await validate_category_for_domain(self.db, data.get("category_id"), CategoryDomain.PROMPT)
+        if "name" in data:
+            data["name"] = _normalize_name(data["name"])
+        if "description" in data:
+            _validate_description(data["description"])
+        if "content" in data:
+            _validate_content(data["content"])
         for k, v in data.items():
             setattr(row, k, v)
         await self.db.flush()

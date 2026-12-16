@@ -15,7 +15,7 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_common.exceptions import ConflictError, NotFoundError
+from miles_common.exceptions import BadRequestError, ConflictError, NotFoundError
 from miles_common.slug import slugify
 from miles_core.models.meta.tag import EntityTagBinding, TenantTag
 from miles_core.service import BaseService
@@ -45,13 +45,18 @@ class TagService(BaseService):
     async def create_tag(self, body: TenantTagCreate) -> TenantTagOut:
         """按 name 创建标签；slug 冲突视为同名已存在。"""
         name = body.name.strip()
+        if not name:
+            raise BadRequestError("标签名称不能为空")
+        if len(name) > 64:
+            raise BadRequestError("标签名称不能超过 64 个字符")
         slug = slugify(name)
+        # 唯一索引 ``uk_tnt_tags_tenant_slug`` 覆盖软删行：这里必须连同已删行一起判重，
+        # 否则删掉标签后再建同名调用会绕过检查、撞索引变 500。
         exists = await self.db.scalar(
             select(TenantTag.id)
             .where(
                 TenantTag.tenant_id == self.ctx.tenant_id,
                 TenantTag.slug == slug,
-                not_deleted(TenantTag),
             )
             .limit(1)
         )
