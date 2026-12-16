@@ -90,8 +90,11 @@ def _resolve_under_skill_root(base: Path, rel_path: str) -> Path:
     rel = rel_path.strip().lstrip("/")
     if not rel or ".." in rel.split("/"):
         raise ValueError("非法路径")
-    target = (base / rel).resolve()
-    if not str(target).startswith(str(base.resolve())):
+    base_resolved = base.resolve()
+    target = (base_resolved / rel).resolve()
+    # 必须用 Path.is_relative_to：字符串前缀比较会让 ../demo-secret/x 这类同级目录
+    # 因路径文本以 /…/demo 开头而通过校验（同 storage._safe_rel_path 的修复）。
+    if not target.is_relative_to(base_resolved):
         raise ValueError("非法路径")
     if not target.is_file():
         raise FileNotFoundError(rel)

@@ -13,6 +13,7 @@ from miles_core.models.platform.role import Role
 from miles_core.models.platform.user import User
 from miles_core.security import decode_token, issue_tokens_for_user, verify_password
 from miles_core.service import BaseService
+from miles_core.soft_delete import not_deleted
 from miles_core.tenant import TenantContext
 from miles_portal.tenant.auth.schemas.auth import LoginRequest, TokenResponse, UserInfo, UserSessionOut
 from miles_portal.tenant.system.repositories.user import UserRepository
@@ -85,9 +86,15 @@ class AuthService(BaseService):
         if payload.get("type") != "refresh":
             raise UnauthorizedError("令牌类型错误")
         user_id = payload.get("sub")
+        try:
+            uid = UUID(str(user_id))
+        except (ValueError, TypeError, AttributeError) as exc:
+            # 令牌 sub 缺失/非 UUID（如手工签发或历史格式）应 401，而不是 500
+            raise UnauthorizedError("无效的令牌主体") from exc
         user = await self.users.get_one(
-            User.id == UUID(str(user_id)),
+            User.id == uid,
             User.is_active.is_(True),
+            not_deleted(User),
         )
         if not user:
             raise UnauthorizedError("用户不存在")
@@ -97,8 +104,13 @@ class AuthService(BaseService):
 
     async def get_me(self, ctx: TenantContext) -> UserInfo:
         """返回当前用户资料与权限（超管为 ``["*"]``）。"""
-        result = await self.db.execute(select(User).where(User.id == ctx.user_id).options(selectinload(User.roles).selectinload(Role.permissions)))
-        user = result.scalar_one()
+        result = await self.db.execute(
+            select(User).where(User.id == ctx.user_id, not_deleted(User)).options(selectinload(User.roles).selectinload(Role.permissions))
+        )
+        user = result.scalar_one_or_none()
+        if not user:
+            # 令牌仍有效但用户已被软删：401 而不是 scalar_one 的 NoResultFound 500
+            raise UnauthorizedError("用户不存在")
         perms = sorted(ctx.permissions) if not ctx.is_superuser else ["*"]
         return UserInfo(
             id=user.id,

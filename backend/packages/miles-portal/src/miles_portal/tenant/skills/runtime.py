@@ -84,6 +84,20 @@ async def bound_skill_slugs(
     return list(rows)
 
 
+def _int_param(params: dict, key: str, default: int, *, minimum: int, maximum: int) -> int:
+    """读取整型工具入参并夹取范围；非数字入参（LLM 常见传法）应 400 而非 500。"""
+    raw = params.get(key)
+    if raw is None or raw == "":
+        return default
+    if isinstance(raw, bool):
+        raise BadRequestError(f"{key} 必须为整数")
+    try:
+        value = int(raw)
+    except (ValueError, TypeError) as exc:
+        raise BadRequestError(f"{key} 必须为整数") from exc
+    return min(max(value, minimum), maximum)
+
+
 async def resolve_skill_for_tool(
     db: AsyncSession,
     ctx: TenantContext,
@@ -126,8 +140,7 @@ async def skill_read_reference(
     path = str(params.get("path") or "").strip()
     if not path:
         raise BadRequestError("path 不能为空")
-    max_chars = int(params.get("max_chars") or 12_000)
-    max_chars = min(max(max_chars, 256), 32_000)
+    max_chars = _int_param(params, "max_chars", 12_000, minimum=256, maximum=32_000)
     try:
         return read_skill_resource(ctx.tenant_id, skill.slug, path, max_chars=max_chars)
     except FileNotFoundError as exc:
@@ -153,6 +166,8 @@ async def skill_run_script(
     path = str(params.get("path") or "").strip()
     if not path:
         raise BadRequestError("path 不能为空")
+    if path.lower().endswith(".sh"):
+        raise BadRequestError("暂不支持直接执行 .sh，请使用 Python 脚本")
 
     try:
         source = read_skill_script_source(ctx.tenant_id, skill.slug, path)
@@ -161,21 +176,18 @@ async def skill_run_script(
     except ValueError as exc:
         raise BadRequestError(str(exc)) from exc
 
-    if path.endswith(".sh"):
-        raise BadRequestError("暂不支持直接执行 .sh，请使用 Python 脚本")
-
     source = validate_script_source(source)
     script_params = (
         params.get("params")
         if isinstance(params.get("params"), dict)
-        else {k: v for k, v in params.items() if k not in ("path", "skill_package_id", "skill_slug", "params")}
+        else {k: v for k, v in params.items() if k not in ("path", "skill_package_id", "skill_slug", "params", "timeout_sec", "max_memory_mb")}
     )
 
     from miles_portal.tenant.mcp.runner.audit import record_runner_session, write_script_runner_session
     from miles_portal.tenant.mcp.runner.client import RunnerClient
 
-    timeout_sec = min(max(int(params.get("timeout_sec") or 30), 1), 120)
-    memory_mb = min(max(int(params.get("max_memory_mb") or 512), 128), 2048)
+    timeout_sec = _int_param(params, "timeout_sec", 30, minimum=1, maximum=120)
+    memory_mb = _int_param(params, "max_memory_mb", 512, minimum=128, maximum=2048)
     async with record_runner_session(
         write_script_runner_session,
         db,
