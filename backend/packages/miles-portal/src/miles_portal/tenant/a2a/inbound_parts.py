@@ -11,6 +11,7 @@ import binascii
 import json
 import re
 from dataclasses import dataclass, field
+from urllib.parse import unquote_to_bytes
 
 from miles_ai.rag.parse.media import is_image_file
 from miles_ai.rag.parse.upload_policy import is_kb_upload_allowed, kb_upload_allowed_hint
@@ -84,6 +85,16 @@ def _decode_base64_payload(raw: str, *, where: str) -> bytes:
     return data
 
 
+def _decode_percent_payload(payload: str) -> bytes:
+    """按 RFC 2397 对无 ``;base64`` 的 data URL 做百分号解码。"""
+    raw = unquote_to_bytes(payload)
+    if len(raw) > MAX_INBOUND_FILE_BYTES:
+        raise BadRequestError(f"file.uri 过大（上限 {MAX_INBOUND_FILE_BYTES // (1024 * 1024)}MB）")
+    if not raw:
+        raise BadRequestError("file.uri data URL 为空")
+    return raw
+
+
 def _decode_data_uri(uri: str) -> tuple[bytes, str | None]:
     """解析 ``data:[mime][;base64],payload``；非 data: 由调用方拦截。"""
     match = _DATA_URL_RE.match(uri.strip())
@@ -95,15 +106,12 @@ def _decode_data_uri(uri: str) -> tuple[bytes, str | None]:
     # 几乎都带 base64，这里对「像 base64 的 payload」也尝试 base64，失败再原文。
     if ";base64" in uri.split(",", 1)[0].lower():
         return _decode_base64_payload(payload, where="file.uri data URL"), mime
+    if "%" in payload:
+        return _decode_percent_payload(payload), mime
     try:
         return _decode_base64_payload(payload, where="file.uri data URL"), mime
     except BadRequestError:
-        raw = payload.encode("utf-8")
-        if len(raw) > MAX_INBOUND_FILE_BYTES:
-            raise BadRequestError(f"file.uri 过大（上限 {MAX_INBOUND_FILE_BYTES // (1024 * 1024)}MB）") from None
-        if not raw:
-            raise BadRequestError("file.uri data URL 为空") from None
-        return raw, mime
+        return _decode_percent_payload(payload), mime
 
 
 def _parse_file_part(part: dict, *, index: int) -> InboundFileBytes:

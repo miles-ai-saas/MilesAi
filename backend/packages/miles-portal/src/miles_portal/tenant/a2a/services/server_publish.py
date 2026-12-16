@@ -45,8 +45,8 @@ async def _bound_skill_entries(db: AsyncSession, agent: Agent) -> list[dict]:
     parsed: list[UUID] = []
     for raw in ids:
         try:
-            parsed.append(UUID(raw))
-        except ValueError:
+            parsed.append(UUID(str(raw)))
+        except (ValueError, TypeError):
             # 静默可接受：config 中非 UUID 的绑定项无法查库，跳过；合法项照常展示。
             continue
     if not parsed:

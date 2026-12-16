@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from miles_ai.flow_runtime.templates.registry import list_flow_templates
-from miles_common.exceptions import NotFoundError
+from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_common.schemas.tag import TagRefOut
 from miles_core.models.flow import Flow, FlowStatus
@@ -27,6 +27,18 @@ from miles_portal.tenant.flows.repositories.flow import FlowRepository, FlowVers
 from miles_portal.tenant.flows.schemas.flow import FlowCreate, FlowOut, FlowUpdate
 from miles_portal.tenant.flows.schemas.meta import FlowMetaOut
 from miles_portal.tenant.flows.schemas.template import FlowTemplateOut, FlowTemplatesOut
+
+_FLOW_NAME_MAX = 128
+
+
+def _normalize_flow_name(raw: object) -> str:
+    """流程名去除首尾空白并校验非空/长度（DB 列为 String(128) NOT NULL）。"""
+    name = raw.strip() if isinstance(raw, str) else ""
+    if not name:
+        raise BadRequestError("流程名称不能为空")
+    if len(name) > _FLOW_NAME_MAX:
+        raise BadRequestError(f"流程名称不能超过 {_FLOW_NAME_MAX} 个字符")
+    return name
 
 
 class FlowCrudMixin(BaseService):
@@ -95,7 +107,7 @@ class FlowCrudMixin(BaseService):
         await assert_can_create_flow(self.db, self.ctx.tenant_id)
         flow = await self.repo.create(
             tenant_id=self.ctx.tenant_id,
-            name=body.name,
+            name=_normalize_flow_name(body.name),
             description=body.description,
             status=FlowStatus.DRAFT,
             current_version=0,
@@ -119,6 +131,12 @@ class FlowCrudMixin(BaseService):
         flow = await self._get_flow_or_raise(flow_id)
         data = body.model_dump(exclude_unset=True)
         tag_ids = data.pop("tag_ids", None)
+        if "name" in data:
+            if data["name"] is None:
+                # 显式 null 不写入 NOT NULL 列，视为未修改（与其它域一致）
+                data.pop("name")
+            else:
+                data["name"] = _normalize_flow_name(data["name"])
         await self.repo.update_fields(flow, data)
         await self.db.flush()
         if tag_ids is not None:

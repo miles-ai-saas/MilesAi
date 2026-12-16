@@ -122,6 +122,18 @@ def _preset_positive_duration(agent_cfg: dict) -> int | None:
     return value if value > 0 else None
 
 
+def _video_duration(params: dict) -> int:
+    """``params.duration`` 归一为正整数秒；缺失/不可解析/非正数回退 5（与生图 n 的处理一致）。"""
+    raw = params.get("duration")
+    if raw is None or raw == "":
+        return 5
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return 5
+    return value if value > 0 else 5
+
+
 async def run_generative_video_job_async(job_id: UUID) -> None:
     """Worker 内执行生视频任务：置运行中 → 生成 → 落库并推送终态。"""
     # engine 按事件循环持有（见 infra/db/async_session），直接取 AsyncSessionLocal() 即与当前 loop 对齐
@@ -139,14 +151,15 @@ async def run_generative_video_job_async(job_id: UUID) -> None:
         job.progress_percent = 5
         await _publish_state(db, job, job_id, percent=job.progress_percent)
 
-        params = job.params or {}
-        purpose = PURPOSE_FLOW_GENERATED if job.source == "flow_node" else PURPOSE_CHAT_GENERATED
-        agent_id = _optional_uuid(params.get("agent_id")) or (job.source_ref_id if job.source_ref_type == "agent" else None)
-
         try:
+            # 参数解析置于 try 内：params 非 dict / UUID 非法等脏数据须落到 FAILED，
+            # 而不是让任务停在 RUNNING 且异常直冒给 Celery。
+            params = job.params if isinstance(job.params, dict) else {}
+            purpose = PURPOSE_FLOW_GENERATED if job.source == "flow_node" else PURPOSE_CHAT_GENERATED
+            agent_id = _optional_uuid(params.get("agent_id")) or (job.source_ref_id if job.source_ref_type == "agent" else None)
             prompt = str(params.get("prompt") or "").strip()
             agent_cfg = params.get("agent_config") if isinstance(params.get("agent_config"), dict) else {}
-            duration = int(params.get("duration") or 5)
+            duration = _video_duration(params)
             preset_dur = _preset_positive_duration(agent_cfg)
             if preset_dur is not None:
                 duration = preset_dur
@@ -211,11 +224,11 @@ async def run_generative_image_job_async(job_id: UUID) -> None:
         job.progress_percent = 5
         await _publish_state(db, job, job_id, percent=job.progress_percent)
 
-        params = job.params or {}
-        purpose = PURPOSE_FLOW_GENERATED if job.source == "flow_node" else PURPOSE_CHAT_GENERATED
-        agent_id = _optional_uuid(params.get("agent_id")) or (job.source_ref_id if job.source_ref_type == "agent" else None)
-
         try:
+            # 同生视频：参数解析须在 try 内，脏 params 落 FAILED 而非卡 RUNNING。
+            params = job.params if isinstance(job.params, dict) else {}
+            purpose = PURPOSE_FLOW_GENERATED if job.source == "flow_node" else PURPOSE_CHAT_GENERATED
+            agent_id = _optional_uuid(params.get("agent_id")) or (job.source_ref_id if job.source_ref_type == "agent" else None)
             prompt = str(params.get("prompt") or "").strip()
             raw_n = params.get("n")
             try:
@@ -235,7 +248,7 @@ async def run_generative_image_job_async(job_id: UUID) -> None:
                 db,
                 ctx,
                 model_config_id=_optional_uuid(params.get("model_config_id")),
-                agent_config=params.get("agent_config") if isinstance(params.get("agent_config"), dict) else {},
+                agent_config=agent_cfg,
             )
             result = await generate_image_for_model(
                 db,
