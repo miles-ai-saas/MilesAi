@@ -60,6 +60,25 @@ def _kind_from_mime(mime_type: str) -> str:
     return "image"
 
 
+_MAX_SOURCE_REF_TYPE_LEN = 32
+
+
+def _pick_filename(*candidates: str | None) -> str:
+    """取首个去空白后非空的候选名；全空返回空串（由调用方决定报错或兜底）。"""
+    for candidate in candidates:
+        if candidate and candidate.strip():
+            return candidate.strip()
+    return ""
+
+
+def _resolve_source_ref_type(source_ref_type: str | None, att_resource_type: str | None) -> str | None:
+    """来源类型写入 ``media_assets.source_ref_type``（String(32)）；超长提前 400。"""
+    value = source_ref_type or att_resource_type
+    if value is not None and len(value) > _MAX_SOURCE_REF_TYPE_LEN:
+        raise BadRequestError(f"来源类型不能超过 {_MAX_SOURCE_REF_TYPE_LEN} 个字符")
+    return value
+
+
 async def register_media_asset(
     db: AsyncSession,
     ctx: TenantContext,
@@ -81,28 +100,51 @@ async def register_media_asset(
         raise NotFoundError("附件不存在")
     assert_tenant_access(ctx, att.tenant_id)
 
+    resolved_kind = kind or _kind_from_mime(att.mime_type)
+    resolved_source = source or _source_from_purpose(purpose)
+    resolved_ref_type = _resolve_source_ref_type(source_ref_type, att.resource_type)
+    resolved_prompt = (prompt or "").strip() or None
+    title = att.filename
+
     repo = MediaAssetRepository(db)
-    existing = await repo.get_one(MediaAsset.attachment_id == attachment_id)
-    if existing and not is_marked_deleted(existing):
+    # 唯一约束 ``uk_media_assets_attachment_id`` 覆盖软删行：必须连同已删行一起查，
+    # 否则删掉资产后同一附件再次登记会绕过判重、撞唯一索引变 500。
+    existing = await repo.get_one(MediaAsset.attachment_id == attachment_id, include_deleted=True)
+    if existing is not None:
+        dirty = False
+        if is_marked_deleted(existing):
+            # 复用旧行（主键占用不可新建）：恢复并刷新为本次生成物元数据
+            existing.deleted_at = None
+            # tenant_id 取附件归属：超管可为其他租户登记，不能落到超管自身租户
+            existing.tenant_id = att.tenant_id
+            existing.kind = resolved_kind
+            existing.source = resolved_source
+            existing.source_ref_type = resolved_ref_type
+            existing.source_ref_id = source_ref_id or att.resource_id
+            existing.prompt = resolved_prompt
+            existing.model_config_id = model_config_id
+            existing.title = title
+            existing.kb_id = None
+            existing.kb_document_id = None
+            existing.promoted_at = None
+            dirty = True
         if cover_attachment_id and not existing.cover_attachment_id:
             existing.cover_attachment_id = cover_attachment_id
+            dirty = True
+        if dirty:
             await db.flush()
             await db.refresh(existing)
         return existing
 
-    resolved_kind = kind or _kind_from_mime(att.mime_type)
-    resolved_source = source or _source_from_purpose(purpose)
-    title = att.filename
-
     row = await repo.create(
-        tenant_id=ctx.tenant_id,
+        tenant_id=att.tenant_id,
         attachment_id=attachment_id,
         cover_attachment_id=cover_attachment_id,
         kind=resolved_kind,
         source=resolved_source,
-        source_ref_type=source_ref_type or att.resource_type,
+        source_ref_type=resolved_ref_type,
         source_ref_id=source_ref_id or att.resource_id,
-        prompt=(prompt or "").strip() or None,
+        prompt=resolved_prompt,
         model_config_id=model_config_id,
         title=title,
         tags=None,
@@ -191,7 +233,7 @@ class MediaAssetService(BaseService):
         else:
             storage = await resolve_object_storage_async(att.tenant_id, self.db)
             content = await asyncio.to_thread(storage.storage.download_bytes, att.object_key, att.object_bucket)
-            filename = (body.filename or row.title or att.filename).strip()
+            filename = _pick_filename(body.filename, row.title, att.filename)
             if not filename:
                 raise BadRequestError("文件名不能为空")
             mime = att.mime_type
@@ -284,9 +326,10 @@ class MediaAssetService(BaseService):
         body: PromoteToKbRequest,
     ) -> tuple[bytes, str, str]:
         """视频升格：以生成描述 Markdown 入库供 RAG 检索，原视频仍在 attachment。"""
-        base = (body.filename or row.title or att.filename or "generated-video").strip()
+        base = _pick_filename(body.filename, row.title, att.filename) or "generated-video"
         if not base.lower().endswith(".md"):
-            base = f"{base.rsplit('.', 1)[0] if '.' in base else base}.md"
+            stem = base.rsplit(".", 1)[0] if "." in base else base
+            base = f"{stem or 'generated-video'}.md"
         prompt = (row.prompt or "").strip() or "（无记录提示词）"
         text = (
             f"# 生成视频资产\n\n"

@@ -57,14 +57,19 @@ def embed_image_chunks_vectors_sync(
     raw: bytes,
     chunk_count: int,
 ) -> list[list[float]]:
-    """同步图片向量化：单图向量复制到每个分片（入库 pipeline 注入）。"""
+    """同步图片向量化：单图向量复制到每个分片（入库 pipeline 注入）。
+
+    每个分片各持一份拷贝：``[vec] * n`` 共享同一列表对象，下游若原地修改会互相污染。
+    """
     vec = _embed_image_bytes_sync(db, kb, raw)
-    return [vec] * chunk_count
+    return [list(vec) for _ in range(chunk_count)]
 
 
 def _embed_image_bytes_sync(db: Session, kb: KnowledgeBase, raw: bytes) -> list[float]:
     if not kb.visual_embedding_model_config_id:
         raise BadRequestError("知识库未配置视觉向量化模型")
+    if not raw:
+        raise BadRequestError("图片内容为空")
     model = resolve_embedding_model_sync(db, kb.visual_embedding_model_config_id, kb.tenant_id)
     _ensure_clip(model)
     db.commit()
@@ -99,6 +104,8 @@ async def embed_image_bytes_async(
     """异步以图搜图 query_document_id 的图片向量化（工作台 KB API）。"""
     if not kb.visual_embedding_model_config_id:
         raise BadRequestError("知识库未配置视觉向量化模型")
+    if not raw:
+        raise BadRequestError("图片内容为空")
     model = await resolve_embedding_model_by_id(db, kb.visual_embedding_model_config_id, tenant_id)
     _ensure_clip(model)
     provider = get_embedding_provider(INVOKE_MODE_CLIP)
