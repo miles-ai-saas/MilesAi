@@ -36,6 +36,11 @@ async def get_max_file_mb(db: AsyncSession) -> int:
     return system_config_int(row, default=DEFAULT_MAX_FILE_MB, minimum=1)
 
 
+async def get_max_upload_bytes(db: AsyncSession) -> int:
+    """单文件字节上限；供服务层有界读取上传体，避免在体积校验前整份读入内存。"""
+    return await get_max_file_mb(db) * _BYTES_PER_MB
+
+
 async def _load_tenant(db: AsyncSession, tenant_id: UUID) -> Tenant:
     """加载租户行，不存在抛 ``ForbiddenError``。"""
     tenant = await db.get(Tenant, tenant_id)

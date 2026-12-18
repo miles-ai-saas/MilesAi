@@ -431,3 +431,15 @@ async def test_delete_removes_object_for_ready_attachment():
         await svc.delete(att.id)
 
     delete_object.assert_called_once_with("t/a.png", "b")
+
+
+@pytest.mark.asyncio
+async def test_upload_reads_bounded_by_configured_max():
+    """上传体按配置上限 +1 有界读取，超限交给配额校验判 400 而非整份进内存。"""
+    file = _fake_file(content=b"x" * 10)
+    from miles_portal.tenant.attachments.services import attachment as mod
+
+    with patch.object(mod, "get_max_upload_bytes", AsyncMock(return_value=4)):
+        await _run_upload(file=file)
+
+    file.read.assert_awaited_once_with(5)

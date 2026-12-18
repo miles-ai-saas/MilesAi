@@ -58,6 +58,7 @@ async def list_categories(
     db: AsyncSession = Depends(get_db),
 ):
     """返回指定域下的系统预置分类（按 sort_order、name 排序）。"""
-    perm = _DOMAIN_READ_PERM[_check_domain(domain)]
-    ctx.require_permission(perm)
-    return ok(await _svc(db, ctx).list_categories(domain))
+    normalized = _check_domain(domain)
+    ctx.require_permission(_DOMAIN_READ_PERM[normalized])
+    # 透传归一后的 domain：校验放行大小写/空白变体，查询也必须用归一值，否则返回空列表
+    return ok(await _svc(db, ctx).list_categories(normalized))

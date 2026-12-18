@@ -18,7 +18,7 @@ from miles_core.infra.storage.resolve import resolve_object_storage_async
 from miles_core.logging import get_logger
 from miles_core.models.kb import Document, DocumentChunk, DocumentStatus
 from miles_core.soft_delete import is_marked_deleted, mark_deleted
-from miles_core.storage_quota import apply_storage_delta, assert_can_upload_bytes
+from miles_core.storage_quota import apply_storage_delta, assert_can_upload_bytes, get_max_upload_bytes
 from miles_core.tenant import TenantContext, assert_tenant_access
 from miles_portal.deletion.document import clear_document_derived_data_async
 from miles_portal.tenant.kb.repositories.kb import DocumentChunkRepository, DocumentRepository
@@ -95,7 +95,9 @@ class KnowledgeBaseDocumentMixin:
         kb = await self._get_kb_or_raise(kb_id)
         if not file.filename:
             raise BadRequestError("文件名不能为空")
-        content = await file.read()
+        # 多读 1 字节以便超限时由 assert_can_upload_bytes 判 400，避免超大上传整份进内存
+        max_bytes = await get_max_upload_bytes(self.db)
+        content = await file.read(max_bytes + 1)
         await assert_can_upload_bytes(self.db, kb.tenant_id, len(content))
         mime = file.content_type or "application/octet-stream"
         if not is_kb_upload_allowed(file.filename, mime):

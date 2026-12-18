@@ -522,3 +522,26 @@ async def test_delete_document_skips_storage_recalc_without_size(env) -> None:
         await svc.delete_document(doc.kb_id, doc.id)
 
     mock_storage.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_upload_reads_bounded_by_configured_max(env) -> None:
+    """上传体按配置上限 +1 有界读取，超限交给配额校验判 400 而非整份进内存。"""
+    svc = service(env)
+    file = make_upload(content=b"x" * 10)
+
+    with (
+        patch(
+            "miles_portal.tenant.kb.services.kb.documents.get_max_upload_bytes",
+            AsyncMock(return_value=4),
+        ),
+        patch(
+            "miles_portal.tenant.kb.services.kb.documents.assert_can_upload_bytes",
+            AsyncMock(side_effect=BadRequestError("单文件不能超过 1 MB")),
+        ) as quota,
+        pytest.raises(BadRequestError),
+    ):
+        await svc.upload_document(uuid4(), file)
+
+    file.read.assert_awaited_once_with(5)
+    quota.assert_awaited_once()

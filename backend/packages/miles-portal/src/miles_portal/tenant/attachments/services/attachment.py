@@ -24,7 +24,7 @@ from miles_core.logging import get_logger
 from miles_core.models.media.attachment import Attachment
 from miles_core.service import BaseService
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
-from miles_core.storage_quota import apply_storage_delta, assert_can_upload_bytes
+from miles_core.storage_quota import apply_storage_delta, assert_can_upload_bytes, get_max_upload_bytes
 from miles_core.tenant import TenantContext, assert_tenant_access
 from miles_portal.tenant.attachments.meta import attachments_meta_dict
 from miles_portal.tenant.attachments.repositories.attachment import AttachmentRepository
@@ -127,7 +127,9 @@ class AttachmentService(BaseService):
         if (meta.resource_type is None) != (meta.resource_id is None):
             # 只给一半会让附件挂在「无从反查」的资源上，列表按资源过滤永远查不到。
             raise BadRequestError("resource_type 与 resource_id 须同时提供或同时留空")
-        content = await file.read()
+        # 多读 1 字节以便超限时由 assert_can_upload_bytes 判 400，避免超大上传整份进内存
+        max_bytes = await get_max_upload_bytes(self.db)
+        content = await file.read(max_bytes + 1)
         await assert_can_upload_bytes(self.db, self.ctx.tenant_id, len(content))
         mime = sanitize_mime(file.content_type)
         if not is_kb_upload_allowed(filename, mime):
