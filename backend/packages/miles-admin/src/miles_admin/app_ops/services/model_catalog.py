@@ -20,7 +20,7 @@ from miles_core.models.agent import Agent
 from miles_core.models.kb import KnowledgeBase
 from miles_core.models.model import ModelConfig
 from miles_core.models.model.catalog import ModelPublishStatus
-from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
+from miles_core.soft_delete import mark_deleted, not_deleted
 
 _ICON_EXTRA_KEY = "icon"
 _ALLOWED_PUBLISH = frozenset(
@@ -29,6 +29,18 @@ _ALLOWED_PUBLISH = frozenset(
         ModelPublishStatus.PUBLISHED.value,
         ModelPublishStatus.DEPRECATED.value,
     }
+)
+
+#: NOT NULL 字段：更新时显式传 null 视为未修改，避免 null 落到列上 flush 变 500。
+_NOT_NULL_UPDATE_FIELDS = (
+    "name",
+    "vendor",
+    "provider",
+    "model_name",
+    "model_type",
+    "sort_order",
+    "is_featured",
+    "is_active",
 )
 
 
@@ -194,6 +206,25 @@ class AdminModelCatalogService:
         clear_key = data.pop("clear_api_key", None)
         api_key = data.pop("api_key", None)
         icon = data.pop("icon", None) if "icon" in data else None
+        for key in _NOT_NULL_UPDATE_FIELDS:
+            if key in data and data[key] is None:
+                data.pop(key)
+        new_code = data.get("model_code")
+        if isinstance(new_code, str) and new_code != m.model_code:
+            # model_code 是内置模型的业务标识：create 已校验唯一，更新也必须同样校验，
+            # 否则可通过 PATCH 改成已有编码，导致后续导入/查询语义冲突。
+            dup = (
+                await self.db.execute(
+                    select(ModelConfig).where(
+                        ModelConfig.tenant_id.is_(None),
+                        ModelConfig.model_code == new_code,
+                        ModelConfig.id != model_id,
+                        not_deleted(ModelConfig),
+                    )
+                )
+            ).scalar_one_or_none()
+            if dup:
+                raise BadRequestError(f"model_code 已存在: {new_code}")
         if clear_key:
             m.api_key_encrypted = None
         elif api_key:
@@ -312,6 +343,5 @@ class AdminModelCatalogService:
         m = await self._get_builtin(model_id)
         if m.publish_status == ModelPublishStatus.PUBLISHED.value:
             raise BadRequestError("已发布模型请先下架再删除")
-        if is_marked_deleted(m):
-            return
+        # _get_builtin 已过滤软删行，此处无需重复判 is_marked_deleted
         await mark_deleted(self.db, m)
