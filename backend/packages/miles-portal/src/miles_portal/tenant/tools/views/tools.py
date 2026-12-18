@@ -81,6 +81,14 @@ async def create_tool(
     return ok(await _svc(db, ctx).create_tool(body))
 
 
+@router.get("/builtin", response_model=ApiResponse[list[dict]])
+async def list_builtin(
+    ctx: TenantContext = Depends(require_permissions("tools:read")),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(await _svc(db, ctx).list_builtin())
+
+
 @router.get("/{tool_id}", response_model=ApiResponse[ToolOut])
 async def get_tool(
     tool_id: UUID,
@@ -118,11 +126,3 @@ async def invoke_tool(
     db: AsyncSession = Depends(get_db),
 ):
     return ok(await _svc(db, ctx).invoke(tool_name, body))
-
-
-@router.get("/builtin", response_model=ApiResponse[list[dict]])
-async def list_builtin(
-    ctx: TenantContext = Depends(require_permissions("tools:read")),
-    db: AsyncSession = Depends(get_db),
-):
-    return ok(await _svc(db, ctx).list_builtin())
