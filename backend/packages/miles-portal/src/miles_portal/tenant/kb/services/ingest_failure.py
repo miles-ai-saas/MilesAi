@@ -19,7 +19,10 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from miles_core.infra.db import get_sync_db
+from miles_core.logging import get_logger
 from miles_core.models.kb import Document, DocumentStatus
+
+logger = get_logger(__name__)
 
 
 def persist_document_ingest_failure(
@@ -50,8 +53,14 @@ def ensure_document_failure_if_still_processing(
 
     若文档仍处于 PENDING/PARSING/EMBEDDING，强制标为 EMBED_FAILED 并写入 fail_reason。
     """
+    try:
+        doc_uuid = UUID(document_id)
+    except (ValueError, TypeError, AttributeError):
+        # Celery 参数可能被写坏；兜底回调不能因解析失败再抛一次，只留痕返回
+        logger.warning("ensure_document_failure 收到非法 document_id: %r", document_id)
+        return
     with get_sync_db() as db:
-        doc = db.get(Document, UUID(document_id))
+        doc = db.get(Document, doc_uuid)
         if not doc or doc.deleted_at is not None:
             return
         if doc.status not in (

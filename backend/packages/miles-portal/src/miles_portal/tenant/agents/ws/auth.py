@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import WebSocket
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,9 +33,14 @@ async def resolve_tenant_context(db: AsyncSession, token: str) -> TenantContext:
     payload = safe_decode_token(token)
     if not payload or payload.get("type") != "access":
         raise UnauthorizedError("无效或过期的令牌")
-    user_id = payload.get("sub")
-    if not user_id:
+    raw_user_id = payload.get("sub")
+    if not raw_user_id:
         raise UnauthorizedError("无效令牌载荷")
+    try:
+        user_id = UUID(str(raw_user_id))
+    except (ValueError, TypeError, AttributeError) as exc:
+        # 非 UUID 的 sub 直接进 SQL 绑定会在 asyncpg 层抛 DataError，握手阶段变 500
+        raise UnauthorizedError("无效令牌载荷") from exc
     result = await db.execute(
         select(User).where(User.id == user_id, User.is_active.is_(True), not_deleted(User)).options(selectinload(User.roles).selectinload(Role.permissions))
     )

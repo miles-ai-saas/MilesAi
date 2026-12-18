@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from miles_common.exceptions import BadRequestError, NotFoundError
+from miles_common.exceptions import AppError, BadRequestError, NotFoundError
 from miles_core.tenant import TenantContext
 from miles_core.url_security import validate_outbound_url
 from miles_portal.tenant.a2a.server import (
@@ -80,7 +80,9 @@ async def _set(ctx: TenantContext, task_id: UUID, req_id: object, params: dict) 
         # 提前校验 URL，文案与 validate_outbound_url 一致
         validate_outbound_url(str(raw_cfg.get("url") or ""))
         cfg = await set_config(tenant_id=ctx.tenant_id, task_id=task_id, push_config=raw_cfg)
-    except Exception as exc:
+    except (AppError, ValueError) as exc:
+        # 仅配置校验失败映射为 INVALID_PARAMS；Redis 等基础设施异常应原样上抛，
+        # 否则故障会被伪装成参数错误，且异常的原文（可能含内部地址）会回给对端。
         return jsonrpc_error(req_id, INVALID_PARAMS, str(exc))
     return jsonrpc_result(req_id, to_task_push_config(str(task_id), cfg))
 

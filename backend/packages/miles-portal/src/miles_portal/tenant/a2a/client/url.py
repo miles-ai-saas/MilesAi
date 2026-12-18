@@ -8,8 +8,10 @@ from miles_core.models.a2a.models import A2aPeer
 
 
 def _base_from_card_url(card_url: str) -> str:
-    """从 Agent Card URL 提取 scheme://host。"""
-    parsed = urlparse(card_url)
+    """从 Agent Card URL 提取 scheme://host；无法解析时返回空串（避免拼出 ``://``）。"""
+    parsed = urlparse(card_url or "")
+    if not parsed.scheme or not parsed.netloc:
+        return ""
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
@@ -33,7 +35,8 @@ def _pick_rpc_url(peer: A2aPeer) -> str | None:
                 continue
             for key in ("url", "transport", "protocolBinding"):
                 candidate = item.get(key)
-                if isinstance(candidate, str) and candidate.startswith("http"):
+                if isinstance(candidate, str) and candidate.startswith(("http://", "https://")):
                     return candidate.rstrip("/")
-    base = peer.base_url or _base_from_card_url(peer.agent_card_url)
+    # 空白 base_url 视同未填，继续回退到 Card URL 推导
+    base = (peer.base_url or "").strip() or _base_from_card_url(peer.agent_card_url)
     return base.rstrip("/") if base else None
