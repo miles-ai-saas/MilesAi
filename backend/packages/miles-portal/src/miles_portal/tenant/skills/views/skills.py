@@ -28,7 +28,7 @@ from miles_portal.tenant.skills.schemas.skill import (
     SkillPackageOut,
     SkillPackageUpdate,
 )
-from miles_portal.tenant.skills.services.import_service import SkillImportService
+from miles_portal.tenant.skills.services.import_service import MAX_ZIP_BYTES, SkillImportService
 from miles_portal.tenant.skills.services.skill import SkillService
 
 router = APIRouter()
@@ -104,7 +104,8 @@ async def import_zip(
     db: AsyncSession = Depends(get_db),
 ):
     """multipart 字段名 file；解压后须含 skills/ 目录。"""
-    data = await file.read()
+    # 多读 1 字节用于触发体积超限校验；避免把任意大的上传整份读进内存
+    data = await file.read(MAX_ZIP_BYTES + 1)
     return ok(
         await SkillImportService(db, ctx).import_zip(
             category_id,

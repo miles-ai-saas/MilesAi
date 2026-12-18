@@ -88,8 +88,14 @@ async def stream_generative_job(
     gen = _svc(db, ctx).stream_job_events(job_id)
 
     async def body():
-        async for chunk in gen:
-            yield chunk
+        # 客户端断开时关闭内层生成器，确保 watch_generative_job 的 finally 执行 Redis 退订
+        try:
+            async for chunk in gen:
+                yield chunk
+        finally:
+            aclose = getattr(gen, "aclose", None)
+            if aclose is not None:
+                await aclose()
 
     return StreamingResponse(
         body(),

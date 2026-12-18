@@ -53,8 +53,10 @@ from miles_portal.tenant.skills.storage import (
     skills_data_root,
 )
 
-#: ZIP 上传体积上限（压缩后）。
-_MAX_ZIP_BYTES = 100 * 1024 * 1024
+#: ZIP 上传体积上限（压缩后）。视图层据此有界读取，避免未校验前把超大上传整份读进内存。
+MAX_ZIP_BYTES = 100 * 1024 * 1024
+# 兼容既有引用（测试与内部计算）
+_MAX_ZIP_BYTES = MAX_ZIP_BYTES
 
 #: ZIP 解压后**总体积**上限。上传上限只约束压缩后大小，而文本类技能包的压缩比可达
 #: 数十倍 —— 数百 KB 的包可膨胀到数十 GB 写满磁盘。取上传上限的 5 倍，既覆盖正常
