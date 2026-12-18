@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_admin.app_ops.repositories.audit import AuditLogRepository
 from miles_admin.app_ops.schemas.audit import AuditAdminOption, AuditLogOut, AuditMetaOut
 from miles_admin.models import AuditLog
+from miles_common.exceptions import BadRequestError
 from miles_common.schema import PageParams, PageResult
 
 
@@ -82,6 +83,8 @@ class AdminAuditService:
         created_to: date | None = None,
     ) -> PageResult[AuditLogOut]:
         """按操作者/action/租户/日期筛选分页查询，并补全操作者用户名。"""
+        if created_from and created_to and created_from > created_to:
+            raise BadRequestError("开始日期不能晚于结束日期")
         filters = []
         if admin_id:
             filters.append(AuditLog.admin_id == admin_id)

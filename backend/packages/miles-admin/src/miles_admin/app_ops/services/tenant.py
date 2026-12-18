@@ -18,6 +18,34 @@ from miles_common.exceptions import BadRequestError, NotFoundError
 from miles_common.schema import PageParams, PageResult
 from miles_core.models.platform.tenant import Tenant, TenantStatus
 
+_NAME_MAX = 128
+_QUOTA_FIELDS = (
+    "max_knowledge_bases",
+    "max_storage_mb",
+    "max_tokens_monthly",
+    "max_agents",
+    "max_flows",
+    "tokens_used_month",
+    "storage_used_mb",
+)
+
+
+def _normalize_name(raw: object) -> str:
+    name = raw.strip() if isinstance(raw, str) else ""
+    if not name:
+        raise BadRequestError("租户名称不能为空")
+    if len(name) > _NAME_MAX:
+        raise BadRequestError(f"租户名称不能超过 {_NAME_MAX} 个字符")
+    return name
+
+
+def _validate_quota_fields(data: dict) -> dict:
+    """配额与用量字段不得为负（DB 列为 NOT NULL 整数）。"""
+    for key in _QUOTA_FIELDS:
+        if key in data and data[key] < 0:
+            raise BadRequestError("配额与用量不能为负数")
+    return data
+
 
 class AdminTenantService:
     """租户 CRUD；plan_id 变更时同步 max_* 配额字段。"""
@@ -83,9 +111,10 @@ class AdminTenantService:
 
     async def create_tenant(self, body: AdminTenantCreate) -> AdminTenantOut:
         """创建租户；校验名称唯一并应用套餐配额。"""
-        await self.repo.ensure_name_unique(body.name)
+        name = _normalize_name(body.name)
+        await self.repo.ensure_name_unique(name)
         tenant = await self.repo.create(
-            name=body.name,
+            name=name,
             description=body.description,
             is_active=True,
             status=body.status,
@@ -126,7 +155,11 @@ class AdminTenantService:
         tenant = await self.repo.get_by_id_or_raise(tenant_id, label="租户不存在")
         data = body.model_dump(exclude_unset=True)
         plan_id = data.pop("plan_id", None)
+        # 显式 null 不写入 NOT NULL 列（description 可为空），视为未修改
+        data = {k: v for k, v in data.items() if k == "description" or v is not None}
+        _validate_quota_fields(data)
         if "name" in data:
+            data["name"] = _normalize_name(data["name"])
             await self.repo.ensure_name_unique(data["name"], exclude_id=tenant_id)
         await self.repo.update_fields(tenant, data)
         if plan_id is not None:
@@ -137,7 +170,10 @@ class AdminTenantService:
     async def update_quota(self, tenant_id: UUID, body: TenantQuotaUpdate) -> AdminTenantOut:
         """仅更新租户配额字段。"""
         tenant = await self.repo.get_by_id_or_raise(tenant_id, label="租户不存在")
-        await self.repo.update_fields(tenant, body.model_dump(exclude_unset=True))
+        # 所有配额/用量列均为 NOT NULL，显式 null 视为未修改
+        data = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+        _validate_quota_fields(data)
+        await self.repo.update_fields(tenant, data)
         await self.db.flush()
         return self._out(tenant)
 

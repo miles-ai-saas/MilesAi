@@ -1,6 +1,5 @@
 """运营端审计日志仓储：写入与查询。"""
 
-from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
 from fastapi import Request
@@ -10,13 +9,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from miles_admin.models import AuditLog, PlatformAdmin
 from miles_core.repository import BaseRepository
 
+# 列宽上限（与 adm_audit_logs 表定义一致）；超长请求头/路径截断，避免审计写库 DataError 500。
+_ACTION_MAX = 128
+_RESOURCE_MAX = 64
+_IP_MAX = 64
+_USER_AGENT_MAX = 512
 
-def _day_start(d: date) -> datetime:
-    return datetime.combine(d, time.min, tzinfo=UTC)
 
-
-def _day_end_exclusive(d: date) -> datetime:
-    return _day_start(d) + timedelta(days=1)
+def _clip(value: str | None, limit: int) -> str | None:
+    if value is None:
+        return None
+    return value[:limit]
 
 
 class AuditLogRepository(BaseRepository[AuditLog]):
@@ -45,35 +48,13 @@ class AuditLogRepository(BaseRepository[AuditLog]):
         return await self.create(
             admin_id=admin_id,
             tenant_id=tenant_id,
-            action=action,
-            resource_type=resource_type,
-            resource_id=resource_id,
-            ip_address=ip,
-            user_agent=ua,
+            action=_clip(action, _ACTION_MAX) or "",
+            resource_type=_clip(resource_type, _RESOURCE_MAX),
+            resource_id=_clip(resource_id, _RESOURCE_MAX),
+            ip_address=_clip(ip, _IP_MAX),
+            user_agent=_clip(ua, _USER_AGENT_MAX),
             detail=detail or {},
         )
-
-    def _build_filters(
-        self,
-        *,
-        admin_id: UUID | None = None,
-        action: str | None = None,
-        tenant_id: UUID | None = None,
-        created_from: date | None = None,
-        created_to: date | None = None,
-    ) -> list:
-        filters = []
-        if admin_id:
-            filters.append(AuditLog.admin_id == admin_id)
-        if action:
-            filters.append(AuditLog.action == action)
-        if tenant_id:
-            filters.append(AuditLog.tenant_id == tenant_id)
-        if created_from:
-            filters.append(AuditLog.created_at >= _day_start(created_from))
-        if created_to:
-            filters.append(AuditLog.created_at < _day_end_exclusive(created_to))
-        return filters
 
     async def list_distinct_actions(self) -> list[str]:
         """返回已出现过的 action 去重列表（按字典序升序）。"""
