@@ -15,6 +15,27 @@ from miles_common.slug import slugify
 from miles_core.models.marketplace import AppCategory, MarketplaceApp
 from miles_core.soft_delete import is_marked_deleted, mark_deleted, not_deleted
 
+_NAME_MAX = 64
+_SLUG_MAX = 64
+
+
+def _normalize_name(raw: object) -> str:
+    name = raw.strip() if isinstance(raw, str) else ""
+    if not name:
+        raise BadRequestError("分类名称不能为空")
+    if len(name) > _NAME_MAX:
+        raise BadRequestError(f"分类名称不能超过 {_NAME_MAX} 个字符")
+    return name
+
+
+def _normalize_slug(raw: str) -> str:
+    slug = raw.strip()
+    if not slug:
+        raise BadRequestError("分类标识不能为空")
+    if len(slug) > _SLUG_MAX:
+        raise BadRequestError(f"分类标识不能超过 {_SLUG_MAX} 个字符")
+    return slug
+
 
 class AdminMarketplaceCategoryService:
     """应用市场分类 CRUD；删除前校验无应用引用（软删）。"""
@@ -49,9 +70,11 @@ class AdminMarketplaceCategoryService:
 
     async def create(self, body: MarketplaceCategoryCreate) -> MarketplaceCategoryOut:
         """创建分类；slug 缺省由名称生成并校验唯一。"""
-        slug = (body.slug or "").strip() or slugify(body.name)
+        name = _normalize_name(body.name)
+        slug = (body.slug or "").strip() or slugify(name)
+        slug = _normalize_slug(slug)
         await self._ensure_slug_unique(slug)
-        row = AppCategory(name=body.name.strip(), slug=slug, sort_order=body.sort_order)
+        row = AppCategory(name=name, slug=slug, sort_order=body.sort_order)
         self.db.add(row)
         await self.db.flush()
         await self.db.refresh(row)
@@ -67,10 +90,10 @@ class AdminMarketplaceCategoryService:
         """按需更新分类名称/slug/排序；slug 变更时校验唯一。"""
         row = await self._get_or_raise(category_id)
         data = body.model_dump(exclude_unset=True)
-        if data.get("name"):
-            row.name = data["name"].strip()
-        if data.get("slug"):
-            slug = data["slug"].strip()
+        if "name" in data and data["name"] is not None:
+            row.name = _normalize_name(data["name"])
+        if "slug" in data and data["slug"] is not None:
+            slug = _normalize_slug(data["slug"])
             await self._ensure_slug_unique(slug, exclude_id=row.id)
             row.slug = slug
         if "sort_order" in data and data["sort_order"] is not None:
@@ -114,7 +137,9 @@ class AdminMarketplaceCategoryService:
         return row
 
     async def _ensure_slug_unique(self, slug: str, *, exclude_id: UUID | None = None) -> None:
-        filters = [AppCategory.slug == slug, not_deleted(AppCategory)]
+        # 唯一索引 uk_mkt_categories_slug 覆盖软删行，这里不能过滤 not_deleted，
+        # 否则重建同 slug 会在 INSERT 时撞唯一约束变成 500。
+        filters = [AppCategory.slug == slug]
         if exclude_id:
             filters.append(AppCategory.id != exclude_id)
         exists = await self.db.scalar(select(AppCategory.id).where(*filters).limit(1))

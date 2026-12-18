@@ -110,9 +110,12 @@ def tick_agent_schedules() -> str:
         schedules = db.execute(stmt).scalars().all()
         for schedule in schedules:
             try:
-                schedule.next_run_at = compute_next_run(schedule.cron, now)
-                db.flush()
+                next_run = compute_next_run(schedule.cron, now)
+                # 先派发再推进 next_run_at：派发失败（如 broker 不可用）时不能把
+                # next_run_at 改到下一周期，否则该次触发被静默跳过，直到下个周期。
                 run_agent_schedule.delay(str(schedule.id))
+                schedule.next_run_at = next_run
+                db.flush()
                 dispatched += 1
             except Exception:
                 logger.exception("tick failed for schedule %s", schedule.id)
