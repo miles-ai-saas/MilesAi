@@ -92,13 +92,25 @@ async def get_config(
     key = _config_key(tenant_id, task_id)
     if config_id and config_id.strip():
         raw = await redis.hget(key, config_id.strip())
-        return json.loads(raw) if raw else None
+        return _loads_config(raw)
     all_raw = await redis.hgetall(key)
     if not all_raw:
         return None
     if len(all_raw) == 1:
-        return json.loads(next(iter(all_raw.values())))
+        return _loads_config(next(iter(all_raw.values())))
     return None
+
+
+def _loads_config(raw: str | None) -> dict[str, Any] | None:
+    """解析单条推送配置；损坏/非对象值视为不存在，避免单个坏数据导致 RPC 500。"""
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+    except (TypeError, json.JSONDecodeError):
+        logger.debug("skip corrupt push config", exc_info=True)
+        return None
+    return data if isinstance(data, dict) else None
 
 
 async def list_configs(*, tenant_id: UUID, task_id: UUID) -> list[dict[str, Any]]:
@@ -107,10 +119,9 @@ async def list_configs(*, tenant_id: UUID, task_id: UUID) -> list[dict[str, Any]
     all_raw = await redis.hgetall(_config_key(tenant_id, task_id))
     out: list[dict[str, Any]] = []
     for raw in all_raw.values():
-        try:
-            out.append(json.loads(raw))
-        except json.JSONDecodeError:
-            logger.debug("skip corrupt push config", exc_info=True)
+        cfg = _loads_config(raw)
+        if cfg is not None:
+            out.append(cfg)
     out.sort(key=lambda c: str(c.get("id") or ""))
     return out
 

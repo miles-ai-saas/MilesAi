@@ -49,5 +49,7 @@ class VectorRefRepository(BaseRepository[VectorRef]):
 
     async def list_by_document(self, document_id: UUID) -> list[VectorRef]:
         """列出某文档下所有分片的向量引用。"""
-        result = await self.db.execute(select(VectorRef).join(DocumentChunk).where(DocumentChunk.document_id == document_id))
+        # 显式 ON 条件：无关系的 join 在 SQLAlchemy 2 会直接抛 InvalidRequestError
+        stmt = select(VectorRef).join(DocumentChunk, VectorRef.chunk_id == DocumentChunk.id).where(DocumentChunk.document_id == document_id)
+        result = await self.db.execute(stmt)
         return list(result.scalars().all())

@@ -28,10 +28,12 @@ ALLOWED_RESOURCE_TYPES = frozenset({"agent", "flow", "session"})
 
 
 def _parse_uuid(raw: object, *, field: str) -> UUID:
-    if not raw:
+    # 与 resource_type 一致地先 strip：仅校验时去空白但解析用原值会误拒 " uuid " 这类合法输入
+    value = str(raw).strip() if raw is not None else ""
+    if not value:
         raise BadRequestError(f"list_attachments 需要 {field}")
     try:
-        return UUID(str(raw))
+        return UUID(value)
     except (ValueError, TypeError) as exc:
         raise BadRequestError(f"{field} 非法: {raw}") from exc
 

@@ -54,6 +54,7 @@ class _FakeRepo:
         self.created = []
         self.updated = []
         self.unique_checked = []
+        self.role_loads = []
 
     async def ensure_username_unique(self, username) -> None:  # noqa: ANN001
         self.unique_checked.append(username)
@@ -62,7 +63,8 @@ class _FakeRepo:
         self.created.append(kwargs)
         return _user(kwargs["tenant_id"], username=kwargs["username"], email=kwargs.get("email"), is_active=True)
 
-    async def load_roles(self, role_ids):  # noqa: ANN001
+    async def load_roles(self, role_ids, **kwargs):  # noqa: ANN001
+        self.role_loads.append((list(role_ids), kwargs))
         return list(self._roles)
 
     async def get_with_roles(self, uid):  # noqa: ANN001
@@ -410,3 +412,164 @@ async def test_all_audits_share_resource_type_and_id(env):  # noqa: ANN001
     by_id = {a["resource_id"] for a in e.audits}
     assert by_id == {str(active.id), str(inactive.id)}
     assert {a["action"] for a in e.audits} == {"user.update"}
+
+
+# --------------------------------------------------------------------------- #
+# 补充分支：list / 角色绑定租户隔离 / get / 批量跳过 / 失败路径
+# --------------------------------------------------------------------------- #
+
+
+async def test_create_user_loads_roles_scoped_to_target_tenant(env):  # noqa: ANN001
+    tenant_id = uuid4()
+    ctx = _ctx(tenant_id)
+    role_id = uuid4()
+    e = env.build(ctx)
+
+    await e.svc.create_user(
+        SimpleNamespace(
+            username="bob",
+            email="b@e.com",
+            phone=None,
+            password="pw123456",
+            tenant_id=None,
+            role_ids=[role_id],
+        ),
+        request=None,
+    )
+
+    assert e.repo.role_loads == [([role_id], {"tenant_id": tenant_id})]
+
+
+async def test_update_user_loads_roles_scoped_to_user_tenant(env):  # noqa: ANN001
+    tenant_id = uuid4()
+    user = _user(tenant_id)
+    role_id = uuid4()
+    e = env.build(_ctx(tenant_id, is_superuser=True), users=[user])
+    body = SimpleNamespace(model_dump=lambda exclude_unset=False: {"role_ids": [role_id]})
+
+    await e.svc.update_user(user.id, body, request=None)
+
+    assert e.repo.role_loads == [([role_id], {"tenant_id": tenant_id})]
+    assert e.repo.updated == [{}]
+
+
+async def test_batch_apply_assign_roles_scopes_by_caller(env):  # noqa: ANN001
+    tenant_id = uuid4()
+    user = _user(tenant_id)
+    role_id = uuid4()
+    e = env.build(_ctx(tenant_id, is_superuser=False), users=[user], roles=[SimpleNamespace(id=role_id, code="r")])
+
+    await e.svc.batch_apply(_batch("assign_roles", [user.id], role_ids=[role_id]))
+
+    assert e.repo.role_loads == [([role_id], {"tenant_id": tenant_id})]
+
+    e2 = env.build(_ctx(tenant_id, is_superuser=True), users=[user], roles=[SimpleNamespace(id=role_id, code="r")])
+    await e2.svc.batch_apply(_batch("assign_roles", [user.id], role_ids=[role_id]))
+    assert e2.repo.role_loads == [([role_id], {"tenant_id": None})]
+
+
+async def test_list_users_returns_page(env):  # noqa: ANN001
+    from miles_common.schema import PageParams, PageResult
+
+    tenant_id = uuid4()
+    user = _user(tenant_id)
+    e = env.build(_ctx(tenant_id))
+
+    async def _list_with_roles(**kwargs):  # noqa: ANN001
+        e.repo.list_kwargs = kwargs
+        return PageResult(items=[user], total=1, page=kwargs["page"], size=kwargs["size"])
+
+    e.repo.list_with_roles = _list_with_roles
+
+    result = await e.svc.list_users(PageParams(page=1, size=20), tenant_id=tenant_id)
+
+    assert result.total == 1
+    assert result.items[0].username == "alice"
+    assert e.repo.list_kwargs["page"] == 1
+    assert len(e.repo.list_kwargs["filters"]) == 1
+
+    # 超管不带 tenant_id 时不过滤租户
+    e2 = env.build(_ctx(uuid4(), is_superuser=True), users=[user])
+
+    async def _list_all(**kwargs):  # noqa: ANN001
+        return PageResult(items=[], total=0, page=1, size=10)
+
+    e2.repo.list_with_roles = _list_all
+    await e2.svc.list_users(PageParams(page=1, size=10))
+    assert await e2.svc.list_users(PageParams(page=1, size=10)) is not None
+
+
+async def test_get_user_or_raise_variants(env):  # noqa: ANN001
+    tenant_id = uuid4()
+    user = _user(tenant_id)
+    e = env.build(_ctx(tenant_id, is_superuser=False), users=[user])
+
+    assert (await e.svc.get_user_or_raise(user.id)).id == user.id
+
+    with pytest.raises(NotFoundError, match="用户不存在"):
+        await e.svc.get_user_or_raise(uuid4())
+
+    deleted = _user(tenant_id, deleted_at=object())
+    e2 = env.build(_ctx(tenant_id, is_superuser=True), users=[deleted])
+    with pytest.raises(NotFoundError, match="用户不存在"):
+        await e2.svc.get_user_or_raise(deleted.id)
+
+    other = _user(uuid4())
+    e3 = env.build(_ctx(tenant_id, is_superuser=False), users=[other])
+    with pytest.raises(ForbiddenError):
+        await e3.svc.get_user_or_raise(other.id)
+
+
+async def test_reset_password_and_deactivate_missing_or_deleted(env):  # noqa: ANN001
+    tenant_id = uuid4()
+    deleted = _user(tenant_id, deleted_at=object())
+    e = env.build(_ctx(tenant_id, is_superuser=True), users=[deleted])
+
+    with pytest.raises(NotFoundError, match="用户不存在"):
+        await e.svc.reset_password(uuid4(), "newpw123")
+    with pytest.raises(NotFoundError, match="用户不存在"):
+        await e.svc.reset_password(deleted.id, "newpw123")
+    with pytest.raises(NotFoundError, match="用户不存在"):
+        await e.svc.deactivate_user(uuid4())
+    with pytest.raises(NotFoundError, match="用户不存在"):
+        await e.svc.deactivate_user(deleted.id)
+    assert e.audits == []
+
+
+async def test_batch_deactivate_skips_self_and_cross_tenant(env):  # noqa: ANN001
+    me = uuid4()
+    tenant_id = uuid4()
+    other = _user(uuid4(), is_active=True)
+    e = env.build(_ctx(tenant_id, user_id=me, is_superuser=False), users=[other])
+
+    result = await e.svc.batch_deactivate([me, other.id])
+
+    assert result == {"deactivated": 0, "skipped": 2}
+    assert e.audits == []
+
+
+async def test_batch_apply_skips_missing_deleted_and_inactive_disable(env):  # noqa: ANN001
+    tenant_id = uuid4()
+    deleted = _user(tenant_id, deleted_at=object())
+    inactive = _user(tenant_id, is_active=False)
+    e = env.build(_ctx(tenant_id, is_superuser=True), users=[deleted, inactive])
+
+    result = await e.svc.batch_apply(_batch("disable", [uuid4(), deleted.id, inactive.id]))
+
+    assert result == {"processed": 0, "skipped": 3, "action": "disable"}
+    assert e.audits == []
+
+    result2 = await e.svc.batch_apply(_batch("enable", [uuid4(), deleted.id]))
+    assert result2 == {"processed": 0, "skipped": 2, "action": "enable"}
+
+
+async def test_batch_apply_self_allowed_for_enable_action(env):  # noqa: ANN001
+    me = uuid4()
+    tenant_id = uuid4()
+    user = _user(tenant_id, id=me, is_active=False)
+    e = env.build(_ctx(tenant_id, user_id=me, is_superuser=False), users=[user])
+
+    result = await e.svc.batch_apply(_batch("enable", [me]))
+
+    assert result == {"processed": 1, "skipped": 0, "action": "enable"}
+    assert user.is_active is True

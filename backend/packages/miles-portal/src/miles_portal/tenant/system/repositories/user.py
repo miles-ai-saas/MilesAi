@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -37,9 +37,16 @@ class UserRepository(BaseRepository[User]):
         """分页查询用户并预加载 roles。"""
         return await self.list_page(options=self._with_roles, **kwargs)
 
-    async def load_roles(self, role_ids: list[UUID]) -> list[Role]:
-        """按 ID 批量加载角色；空输入返回空列表。"""
+    async def load_roles(self, role_ids: list[UUID], *, tenant_id: UUID | None = None) -> list[Role]:
+        """按 ID 批量加载未软删角色；空输入返回空列表。
+
+        传入 ``tenant_id`` 时仅返回该租户角色或平台级角色（``tenant_id IS NULL``），
+        防止租户管理员通过构造 ``role_ids`` 给用户挂上其他租户角色或已删角色。
+        """
         if not role_ids:
             return []
-        result = await self.db.execute(select(Role).where(Role.id.in_(role_ids)))
+        conditions = [Role.id.in_(role_ids), not_deleted(Role)]
+        if tenant_id is not None:
+            conditions.append(or_(Role.tenant_id == tenant_id, Role.tenant_id.is_(None)))
+        result = await self.db.execute(select(Role).where(*conditions))
         return list(result.scalars().all())

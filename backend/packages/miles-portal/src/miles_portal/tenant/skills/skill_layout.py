@@ -123,11 +123,12 @@ def read_skill_resource(
     if target.suffix.lower() not in REFERENCE_EXTENSIONS and rel != SKILL_MD_FILENAME:
         raise ValueError("不支持的文件类型")
 
-    text = target.read_text(encoding="utf-8")
-    truncated = False
-    if len(text) > max_chars:
+    # 多读 1 个字符判断截断；避免任意大的文本资源整份读入内存
+    with target.open(encoding="utf-8") as fh:
+        text = fh.read(max_chars + 1)
+    truncated = len(text) > max_chars
+    if truncated:
         text = text[:max_chars]
-        truncated = True
     return {"path": rel, "content": text, "truncated": truncated, "size": len(text)}
 
 

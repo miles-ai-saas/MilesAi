@@ -17,7 +17,7 @@ def parse_skill_md(content: str) -> tuple[dict[str, Any], str]:
 
     无 frontmatter 时 meta 为空 dict，全文视为正文。
     """
-    text = content or ""
+    text = (content or "").replace("\r\n", "\n").replace("\r", "\n")
     m = _FRONTMATTER_RE.match(text)
     if not m:
         return {}, text.strip()
@@ -39,8 +39,10 @@ def parse_skill_md(content: str) -> tuple[dict[str, Any], str]:
 
 def build_skill_md(name: str, description: str | None = None, body: str = "") -> str:
     """生成标准 SKILL.md（create_blank / ensure_skill_md 使用）。"""
-    desc = (description or "").replace("\n", " ")
-    lines = ["---", f"name: {name}", f"description: {desc}", "---", ""]
+    # name/description 写入 YAML 行值：清洗换行，避免通过名称注入额外 frontmatter 键
+    safe_name = " ".join((name or "").splitlines()).strip()
+    desc = " ".join((description or "").splitlines())
+    lines = ["---", f"name: {safe_name}", f"description: {desc}", "---", ""]
     if body.strip():
         lines.append(body.strip())
         lines.append("")

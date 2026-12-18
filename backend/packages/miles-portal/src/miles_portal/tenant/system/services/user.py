@@ -99,7 +99,7 @@ class UserService(BaseService):
             hashed_password=hash_password(body.password),
         )
         if body.role_ids:
-            user.roles = await self.repo.load_roles(body.role_ids)
+            user.roles = await self.repo.load_roles(body.role_ids, tenant_id=tenant_id)
         await self.db.flush()
         await self.db.refresh(user, ["roles"])
         await self._audit(user, "user.create", request=request, detail={"username": user.username})
@@ -116,7 +116,8 @@ class UserService(BaseService):
         role_ids = data.pop("role_ids", None)
         await self.repo.update_fields(user, data)
         if role_ids is not None:
-            user.roles = await self.repo.load_roles(role_ids)
+            # 按目标用户所属租户限制可分配角色，防止跨租户/已软删角色被挂上
+            user.roles = await self.repo.load_roles(role_ids, tenant_id=user.tenant_id)
         await self.db.refresh(user, ["roles"])
         await self._audit(
             user,
@@ -203,7 +204,11 @@ class UserService(BaseService):
         skipped = 0
         roles = None
         if body.action == "assign_roles" and body.role_ids is not None:
-            roles = await self.repo.load_roles(body.role_ids)
+            # 非超管仅可分配本租户/平台角色；超管可跨租户批量赋角色
+            roles = await self.repo.load_roles(
+                body.role_ids,
+                tenant_id=None if self.ctx.is_superuser else self.ctx.tenant_id,
+            )
 
         async def audit_user_update(user: User, detail: dict) -> None:
             """enable/disable/assign_roles 三处都是同一动作，只让 detail 分化。"""
