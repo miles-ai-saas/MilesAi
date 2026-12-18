@@ -44,11 +44,11 @@ export function BillingBillsTableSection({ vm }: { vm: BillingBillsPageVm }) {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>租户</th>
-                  <th className="col-center col-numeric">周期</th>
-                  <th className="col-center col-numeric">金额</th>
-                  <th className="col-center">状态</th>
-                  <th className="col-actions">操作</th>
+                  <th scope="col">租户</th>
+                  <th scope="col" className="col-center col-numeric">周期</th>
+                  <th scope="col" className="col-center col-numeric">金额</th>
+                  <th scope="col" className="col-center">状态</th>
+                  <th scope="col" className="col-actions">操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -78,7 +78,7 @@ export function BillingBillsTableSection({ vm }: { vm: BillingBillsPageVm }) {
                           <button type="button" className="text-emerald-600 hover:underline" onClick={() => void markPaid(b.id)}>
                             已付
                           </button>
-                          <button type="button" className="text-red-600 hover:underline" onClick={() => void voidBill(b.id)}>
+                          <button type="button" className="text-rose-600 hover:underline" onClick={() => void voidBill(b.id)}>
                             作废
                           </button>
                         </>

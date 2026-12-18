@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineError } from "@/components/ui/InlineError";
 import { useCallback, useState } from "react";
 import { KbDocumentRow } from "@/features/kb/components/KbDocumentRow";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
@@ -94,7 +95,11 @@ export function KbDetailDocumentsTab({ vm }: { vm: KbDetailPageVm }) {
         </div>
         {vm.docFilter !== "all" ? <p className="mt-2 text-xs text-ink-faint">筛选仅作用于当前页；切换页码可查看更多。</p> : null}
 
-        {vm.docs.loading ? (
+        {vm.docs.error ? (
+          <div className="mt-4">
+            <InlineError message={vm.docs.error} onRetry={() => void vm.docs.reload().catch(() => {})} />
+          </div>
+        ) : vm.docs.loading ? (
           <ul className="mt-4 space-y-2">
             {[1, 2, 3].map((i) => (
               <li key={i} className="h-14 animate-pulse rounded-lg bg-surface-muted" />

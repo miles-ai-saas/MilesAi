@@ -34,12 +34,12 @@ export function ModelCatalogTableSection({ vm }: { vm: ModelCatalogPageVm }) {
         <table className="admin-table">
           <thead>
             <tr>
-              <th className="min-w-[10rem]">名称</th>
-              <th className="col-compact">服务商</th>
-              <th className="col-compact">类型</th>
-              <th className="col-center">状态</th>
-              <th className="col-center">平台 Key</th>
-              <th className="col-actions">操作</th>
+              <th scope="col" className="min-w-[10rem]">名称</th>
+              <th scope="col" className="col-compact">服务商</th>
+              <th scope="col" className="col-compact">类型</th>
+              <th scope="col" className="col-center">状态</th>
+              <th scope="col" className="col-center">平台 Key</th>
+              <th scope="col" className="col-actions">操作</th>
             </tr>
           </thead>
           <tbody>

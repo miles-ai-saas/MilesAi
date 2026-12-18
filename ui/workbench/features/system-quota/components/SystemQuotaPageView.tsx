@@ -48,7 +48,11 @@ export function SystemQuotaPageView({ vm }: { vm: SystemQuotaPageVm }) {
       <PageHeader title="资源配额" description={SYSTEM_QUOTA_PAGE_DESC} />
 
       {loading && <p className="text-sm text-ink-muted">加载中…</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="text-sm text-rose-600" role="alert">
+          {error}
+        </p>
+      )}
 
       {quota && (
         <div className="grid gap-4 sm:grid-cols-2">

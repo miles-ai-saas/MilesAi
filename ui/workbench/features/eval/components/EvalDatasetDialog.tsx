@@ -82,7 +82,11 @@ export function EvalDatasetDialog({ open, dataset, onClose, onSaved }: Props) {
             placeholder="可选说明"
           />
         </label>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {error ? (
+          <p className="text-sm text-rose-600" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
     </ResourceDialog>
   );

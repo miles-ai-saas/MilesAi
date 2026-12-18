@@ -40,7 +40,7 @@ export function MarketplaceReviewListSection({ vm }: { vm: MarketplaceReviewPage
                   </button>
                   <button
                     type="button"
-                    className="btn-ghost text-xs text-red-600"
+                    className="btn-ghost text-xs text-rose-600"
                     disabled={busyId === app.id}
                     onClick={() => setRejectTarget({ id: app.id, name: app.name })}
                   >
@@ -93,7 +93,7 @@ export function MarketplaceReviewRejectDialog({ vm }: { vm: MarketplaceReviewPag
           <button type="button" className="btn-secondary" disabled={rejectLoading} onClick={() => setRejectTarget(null)}>
             取消
           </button>
-          <button type="button" className="btn-primary bg-red-600 hover:bg-red-700" disabled={rejectLoading} onClick={() => void onConfirmReject()}>
+          <button type="button" className="btn-primary bg-rose-600 hover:bg-rose-700" disabled={rejectLoading} onClick={() => void onConfirmReject()}>
             {rejectLoading ? "提交中…" : "确认驳回"}
           </button>
         </div>

@@ -1,5 +1,8 @@
 "use client";
 
+import { useRef } from "react";
+import { useDialogEffects } from "@/hooks/use-dialog-effects";
+
 import { AgentArchitecturePanel } from "@/features/agents/components/AgentArchitecturePanel";
 import { AgentApiPanel } from "@/features/agents/components/AgentApiPanel";
 import { AgentCallRecordsPanel } from "@/features/agents/components/AgentCallRecordsPanel";
@@ -44,6 +47,8 @@ export function AgentWorkbenchOverlay({
   onSaved,
 }: Props) {
   const callRecordsVm = useAgentCallRecordsPanel(agentId ?? "", conversationId, open && activeTab === "call_records");
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useDialogEffects(open, onClose, overlayRef);
 
   if (!open) return null;
 
@@ -72,9 +77,11 @@ export function AgentWorkbenchOverlay({
       className={`absolute inset-0 right-0 z-50 flex flex-col bg-surface transition-[right] duration-200 ease-out ${
         rightRailCollapsed ? "lg:right-12" : "lg:right-40"
       }`}
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="workbench-overlay-title"
+      tabIndex={-1}
     >
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line-soft bg-surface-subtle/80 px-6 py-3">
         <div className="min-w-0">

@@ -98,11 +98,18 @@ export function useA2aHostFormDialog({ open, agent, onClose, onSaved }: Params) 
   useEffect(() => {
     if (!open) return;
     setStep(0);
-    Promise.all([api.listPromptTemplates(1, 100), api.listModelConfigs(), api.listA2aPeers(1, 100)]).then(([promptRes, modelRes, a2aRes]) => {
-      setPrompts(promptRes.items);
-      setModels(modelRes);
-      setA2aPeers(a2aRes.items.filter((p) => p.status === "active"));
-    });
+    Promise.all([api.listPromptTemplates(1, 100), api.listModelConfigs(), api.listA2aPeers(1, 100)])
+      .then(([promptRes, modelRes, a2aRes]) => {
+        setPrompts(promptRes.items);
+        setModels(modelRes);
+        setA2aPeers(a2aRes.items.filter((p) => p.status === "active"));
+      })
+      // 选项拉取失败时退化为空列表：弹窗仍可关闭，保存时由后端校验兜底
+      .catch(() => {
+        setPrompts([]);
+        setModels([]);
+        setA2aPeers([]);
+      });
   }, [open]);
 
   useEffect(() => {

@@ -3,6 +3,7 @@
 /** 会话标题内联重命名（本地 chat-sessions）。 */
 
 import { useEffect, useId, useRef, useState } from "react";
+import { isSubmitEnter } from "@/lib/keyboard";
 import { MAX_SESSION_TITLE_LENGTH } from "@/features/agents/lib/chat-sessions";
 
 type Props = {
@@ -57,7 +58,7 @@ export function ChatSessionRenameInline({ title, onRename, prominent = false, cl
           maxLength={MAX_SESSION_TITLE_LENGTH}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") save();
+            if (isSubmitEnter(e)) save();
             if (e.key === "Escape") cancel();
           }}
         />
@@ -79,7 +80,7 @@ export function ChatSessionRenameInline({ title, onRename, prominent = false, cl
       {!disabled ? (
         <button
           type="button"
-          className="btn-sm-ghost shrink-0 px-1 py-0 text-[10px] text-ink-faint opacity-70 hover:text-brand group-hover:opacity-100"
+          className="btn-sm-ghost shrink-0 px-1 py-0 text-xs text-ink-faint opacity-70 hover:text-brand group-hover:opacity-100"
           aria-label="重命名会话"
           title="重命名"
           onClick={(e) => {

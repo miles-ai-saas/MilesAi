@@ -18,7 +18,7 @@ function SectionCard({ title, hint, count, accent, children }: { title: string; 
           {hint ? <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{hint}</p> : null}
         </div>
         {typeof count === "number" ? (
-          <span className="shrink-0 rounded-md bg-surface-muted px-2 py-0.5 text-[11px] tabular-nums text-ink-muted">已选 {count}</span>
+          <span className="shrink-0 rounded-md bg-surface-muted px-2 py-0.5 text-xs tabular-nums text-ink-muted">已选 {count}</span>
         ) : null}
       </header>
       {children}
@@ -52,7 +52,7 @@ function SelectChip({
       }
     >
       <span className="block">{label}</span>
-      {detail ? <span className="mt-0.5 block text-[11px] font-normal text-ink-faint">{detail}</span> : null}
+      {detail ? <span className="mt-0.5 block text-xs font-normal text-ink-faint">{detail}</span> : null}
     </button>
   );
 }
@@ -97,6 +97,7 @@ export function AgentFormStepCapabilitiesSection({ form, setForm, flows, skills,
           <div className="flex gap-2">
             <select
               className="input-field min-w-0 flex-1"
+              aria-label="编排流程"
               value={form.published_flow_id}
               onChange={(e) => setForm((f) => ({ ...f, published_flow_id: e.target.value }))}
             >

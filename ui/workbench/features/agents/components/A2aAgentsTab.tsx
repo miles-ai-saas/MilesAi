@@ -1,6 +1,7 @@
 "use client";
 
 /** 智能体页 A2A Tab（链路 §3 + §4）。 */
+import { InlineError } from "@/components/ui/InlineError";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { A2aHostFormDialog } from "@/features/agents/components/A2aHostFormDialog";
@@ -78,6 +79,7 @@ export function A2aAgentsTab() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="搜索互联宿主"
+            aria-label="搜索互联宿主"
             className="input-field max-w-xs py-2 text-sm"
           />
         )}
@@ -95,12 +97,17 @@ export function A2aAgentsTab() {
               setHostDialogOpen(true);
             }}
           />
+          {hosts.error ? (
+            <div className="col-span-full">
+              <InlineError message={hosts.error} onRetry={() => void hosts.reload().catch(() => {})} />
+            </div>
+          ) : null}
           {filteredHosts.map((a) => {
             const disabled = a.status !== "enabled";
             return (
               <ResourceItemCard
                 key={a.id}
-                title={<AgentRenameInline agentId={a.id} name={a.name} prominent onRenamed={() => hosts.reload()} />}
+                title={<AgentRenameInline agentId={a.id} name={a.name} prominent onRenamed={() => void hosts.reload().catch(() => {})} />}
                 description={a.description ?? "未填写描述"}
                 badge={agentStatusLabel(a.status, agentMeta)}
                 muted={disabled}
@@ -160,7 +167,7 @@ export function A2aAgentsTab() {
               />
             );
           })}
-          {!hosts.loading && filteredHosts.length === 0 && (
+          {!hosts.loading && !hosts.error && filteredHosts.length === 0 && (
             <p className="col-span-full py-8 text-center text-sm text-ink-muted">暂无互联宿主。请先在「外部登记」同步 Card，再创建宿主。</p>
           )}
           {!hosts.loading && hosts.total > hosts.size ? (
@@ -176,7 +183,7 @@ export function A2aAgentsTab() {
         title={editingHost ? "编辑 A2A 互联宿主" : "新建 A2A 互联宿主"}
         agent={editingHost}
         onClose={() => setHostDialogOpen(false)}
-        onSaved={() => hosts.reload()}
+        onSaved={() => void hosts.reload().catch(() => {})}
       />
       {confirmDialog}
     </>

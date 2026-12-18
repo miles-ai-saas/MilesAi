@@ -19,7 +19,7 @@ type Props = {
 const variantClass: Record<NonNullable<CardActionItem["variant"]>, string> = {
   default: "text-ink-muted hover:text-ink",
   primary: "text-brand font-medium hover:underline",
-  danger: "text-red-600 hover:underline",
+  danger: "text-rose-600 hover:underline",
 };
 
 export function CardActions({ actions = [], onView, onEdit, onDelete, deleteLabel = "删除" }: Props) {
@@ -69,7 +69,7 @@ export function CardActions({ actions = [], onView, onEdit, onDelete, deleteLabe
       {onDelete && (
         <button
           type="button"
-          className="text-xs text-red-600 hover:underline"
+          className="text-xs text-rose-600 hover:underline"
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();

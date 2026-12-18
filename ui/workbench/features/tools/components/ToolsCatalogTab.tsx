@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { AddResourceCard } from "@/components/resource/AddResourceCard";
 import { ResourceListLayout } from "@/components/resource/ResourceListLayout";
 import { TagFilterDropdown } from "@/components/tag/TagFilterDropdown";
@@ -17,6 +19,8 @@ export function ToolsCatalogTab({ vm }: { vm: ToolsPageVm }) {
       search={vm.search}
       onSearchChange={vm.setSearch}
       loading={vm.loading}
+      error={vm.catalogError}
+      onRetry={() => void vm.reloadCatalog().catch(() => {})}
       headerAction={
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-ghost shrink-0 text-sm" disabled={vm.loading} onClick={() => void vm.reloadCatalog()}>
@@ -31,9 +35,9 @@ export function ToolsCatalogTab({ vm }: { vm: ToolsPageVm }) {
     >
       <div className="col-span-full rounded-xl border border-brand/20 bg-brand-light/30 px-4 py-3 text-xs text-brand">
         外部 MCP 工具不在此列表展示，请前往{" "}
-        <a href="/workbench/mcp" className="font-medium underline">
+        <Link href="/workbench/mcp" className="font-medium underline">
           MCP 工作台
-        </a>
+        </Link>
         。
       </div>
 

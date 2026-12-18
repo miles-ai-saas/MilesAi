@@ -6,6 +6,7 @@ import { CardActions } from "@/components/resource/CardActions";
 import { ResourceDialog } from "@/components/resource/ResourceDialog";
 import { ResourceItemCard } from "@/components/resource/ResourceItemCard";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
+import { InlineError } from "@/components/ui/InlineError";
 import { LibraryWordDialog } from "@/features/compliance/components/LibraryWordDialog";
 import { useComplianceLibraryDetail } from "@/features/compliance/hooks/use-compliance-library-detail";
 import { sensitiveActionLabel } from "@/features/compliance/lib/compliance-labels";
@@ -83,6 +84,7 @@ function ComplianceLibraryBatchImportDialog({
         value={batchText}
         onChange={(e) => onBatchTextChange(e.target.value)}
         placeholder={"违禁品,block\n内部资料,warn"}
+              aria-label="批量词条"
       />
     </ResourceDialog>
   );
@@ -122,6 +124,10 @@ export function ComplianceLibraryDetail({ library, sensitiveActions = [], onBack
       <div className="resource-card-grid">
         {words.loading && words.items.length === 0 ? (
           <p className="col-span-full py-8 text-center text-sm text-ink-muted">加载词条…</p>
+        ) : words.error ? (
+          <div className="col-span-full">
+            <InlineError message={words.error} onRetry={() => void words.reload().catch(() => {})} />
+          </div>
         ) : words.items.length === 0 ? (
           <p className="col-span-full rounded-xl border border-dashed border-line py-12 text-center text-sm text-ink-faint">
             本词库暂无词条，点击「添加词条」或「批量导入」

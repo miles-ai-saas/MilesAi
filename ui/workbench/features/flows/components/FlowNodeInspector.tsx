@@ -93,7 +93,7 @@ export function FlowNodeInspector(props: FlowNodeInspectorProps) {
       <div className="border-b border-line bg-surface-muted/50 px-3 py-2.5">
         <p className="text-xs font-semibold uppercase text-ink-faint">节点属性</p>
         <p className="mt-1 truncate text-sm font-medium text-ink">{String((node.data as Record<string, unknown>)?.label ?? node.type)}</p>
-        <p className="font-mono text-[10px] text-ink-faint">{node.type}</p>
+        <p className="font-mono text-xs text-ink-faint">{node.type}</p>
       </div>
       <div className="flex-1 overflow-y-auto p-3">
         <InspectorForm {...props} node={node} />

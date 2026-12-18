@@ -9,6 +9,7 @@ import { ResourceListLayout } from "@/components/resource/ResourceListLayout";
 import { TagChips } from "@/components/tag/TagChips";
 import { TagFilterDropdown } from "@/components/tag/TagFilterDropdown";
 import { TagManageDialog } from "@/components/tag/TagManageDialog";
+import { InlineError } from "@/components/ui/InlineError";
 import type { PromptsPageVm } from "@/features/prompts/hooks/use-prompts-page";
 import { promptActiveLabel } from "@/features/prompts/lib/prompt-labels";
 
@@ -37,6 +38,8 @@ export function PromptsPageView({ vm }: { vm: PromptsPageVm }) {
     setTagFilterIds,
     tagManageOpen,
     setTagManageOpen,
+    actionError,
+    setActionError,
     confirmDialog,
     openCreate,
     openView,
@@ -69,10 +72,11 @@ export function PromptsPageView({ vm }: { vm: PromptsPageVm }) {
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
+                  setActionError("");
                   try {
                     await onImportFile(file);
                   } catch (err) {
-                    alert(`导入失败: ${err instanceof Error ? err.message : err}`);
+                    setActionError(`导入失败: ${err instanceof Error ? err.message : err}`);
                   }
                 }}
               />
@@ -83,12 +87,15 @@ export function PromptsPageView({ vm }: { vm: PromptsPageVm }) {
           </div>
         }
         loading={list.loading}
+        error={list.error}
+        onRetry={() => void list.reload().catch(() => {})}
         footer={
           !list.loading ? (
             <ResourceListFooter page={list.page} size={list.size} total={list.total} onPageChange={list.setPage} onSizeChange={list.setSize} />
           ) : null
         }
       >
+        {actionError ? <InlineError className="col-span-full" message={actionError} /> : null}
         <AddResourceCard label="新建提示词模板" hint="Markdown 正文 · 编辑 / 预览" onClick={openCreate} />
         {filtered.map((t) => (
           <ResourceItemCard
@@ -98,7 +105,7 @@ export function PromptsPageView({ vm }: { vm: PromptsPageVm }) {
             badge={promptActiveLabel(t.is_active, promptMeta)}
             meta={
               <div className="space-y-2">
-                <span className="inline-block rounded border border-line px-1.5 py-px text-[10px] text-ink-faint">Markdown</span>
+                <span className="inline-block rounded border border-line px-1.5 py-px text-xs text-ink-faint">Markdown</span>
                 <TagChips tags={t.tags} />
               </div>
             }
@@ -119,7 +126,7 @@ export function PromptsPageView({ vm }: { vm: PromptsPageVm }) {
         mode={dialogMode}
         template={editing}
         onClose={() => setDialogOpen(false)}
-        onSaved={() => list.reload()}
+        onSaved={() => void list.reload().catch(() => {})}
         onRequestEdit={
           editing
             ? () => {

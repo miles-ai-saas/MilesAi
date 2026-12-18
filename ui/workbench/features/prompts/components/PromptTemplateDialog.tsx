@@ -131,7 +131,7 @@ export function PromptTemplateDialog({ open, mode, template, onClose, onSaved, o
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm sm:col-span-2">
                 <span className="mb-1 block font-medium text-ink">
-                  <span className="text-red-500">*</span> 模板名称
+                  <span className="text-rose-500">*</span> 模板名称
                 </span>
                 <input className="input-field w-full" placeholder="例如：客服助手 · 系统提示" value={name} onChange={(e) => setName(e.target.value)} />
               </label>
@@ -146,7 +146,7 @@ export function PromptTemplateDialog({ open, mode, template, onClose, onSaved, o
         <section className="flex min-h-0 flex-1 flex-col gap-2 border-t border-line-soft pt-5">
           <div className="flex shrink-0 flex-wrap items-end justify-between gap-2">
             <div>
-              <h3 className="text-sm font-medium text-ink">{!isView && <span className="text-red-500">*</span>} 提示词正文</h3>
+              <h3 className="text-sm font-medium text-ink">{!isView && <span className="text-rose-500">*</span>} 提示词正文</h3>
               {!isView && <p className="mt-0.5 text-xs text-ink-faint">Markdown 格式 · 支持标题、列表、代码块与 GFM 表格</p>}
             </div>
           </div>
@@ -168,7 +168,11 @@ export function PromptTemplateDialog({ open, mode, template, onClose, onSaved, o
           )}
         </section>
 
-        {error && <p className="shrink-0 text-sm text-red-600">{error}</p>}
+        {error && (
+          <p className="shrink-0 text-sm text-rose-600" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </ResourceDialog>
   );

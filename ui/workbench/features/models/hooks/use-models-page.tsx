@@ -9,11 +9,12 @@ export function useModelsPage() {
   const listSlice = useModelsList();
   const navigation = useModelsNavigation();
   const [detailReloadKey, setDetailReloadKey] = useState(0);
+  const reloadList = listSlice.reload;
 
   const reloadAll = useCallback(async () => {
-    await listSlice.reload();
+    await reloadList();
     setDetailReloadKey((k) => k + 1);
-  }, [listSlice.reload]);
+  }, [reloadList]);
 
   const form = useModelsForm({
     reload: reloadAll,

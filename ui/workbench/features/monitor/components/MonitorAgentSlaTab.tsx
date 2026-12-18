@@ -25,13 +25,27 @@ function RouteTable({ rows }: { rows: AgentSlaRouteRow[] }) {
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead className="border-b border-line-soft bg-surface-muted text-xs text-ink-muted">
           <tr>
-            <th className="px-4 py-2 font-medium">路由</th>
-            <th className="px-4 py-2 font-medium">调用</th>
-            <th className="px-4 py-2 font-medium">成功率</th>
-            <th className="px-4 py-2 font-medium">P50</th>
-            <th className="px-4 py-2 font-medium">P95</th>
-            <th className="px-4 py-2 font-medium">平均延迟</th>
-            <th className="px-4 py-2 font-medium">Token/次</th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              路由
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              调用
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              成功率
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              P50
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              P95
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              平均延迟
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium">
+              Token/次
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -101,13 +115,27 @@ export function MonitorAgentSlaTab({ vm }: { vm: MonitorPageVm }) {
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-line-soft bg-surface-muted text-xs text-ink-muted">
                 <tr>
-                  <th className="px-4 py-2 font-medium">智能体</th>
-                  <th className="px-4 py-2 font-medium">调用</th>
-                  <th className="px-4 py-2 font-medium">成功率</th>
-                  <th className="px-4 py-2 font-medium">P50</th>
-                  <th className="px-4 py-2 font-medium">P95</th>
-                  <th className="px-4 py-2 font-medium">平均延迟</th>
-                  <th className="px-4 py-2 font-medium">Token/次</th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    智能体
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    调用
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    成功率
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    P50
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    P95
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    平均延迟
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Token/次
+                  </th>
                 </tr>
               </thead>
               <tbody>

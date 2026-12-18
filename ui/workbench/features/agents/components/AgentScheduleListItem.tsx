@@ -46,7 +46,11 @@ function AgentScheduleRunsPanel({ agentId, scheduleId }: { agentId: string; sche
     return <p className="mt-2 text-xs text-ink-faint">加载执行历史…</p>;
   }
   if (error) {
-    return <p className="mt-2 text-xs text-red-600">{error}</p>;
+    return (
+      <p className="mt-2 text-xs text-rose-600" role="alert">
+        {error}
+      </p>
+    );
   }
   if (runs.length === 0) {
     return <p className="mt-2 text-xs text-ink-faint">暂无执行记录</p>;
@@ -60,13 +64,17 @@ function AgentScheduleRunsPanel({ agentId, scheduleId }: { agentId: string; sche
             className={
               run.status === "success"
                 ? "rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700"
-                : "rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-700"
+                : "rounded-full bg-rose-50 px-2 py-0.5 font-medium text-rose-700"
             }
           >
             {run.status === "success" ? "成功" : "失败"}
           </span>
           <span className="tabular-nums text-ink-muted">{formatScheduleTime(run.started_at)}</span>
-          {run.error_message ? <p className="w-full text-[11px] text-red-700 line-clamp-2">{run.error_message}</p> : null}
+          {run.error_message ? (
+            <p className="w-full text-xs text-rose-700 line-clamp-2" role="alert">
+              {run.error_message}
+            </p>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -107,7 +115,7 @@ export function AgentScheduleListItem({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+              className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
                 schedule.enabled ? "bg-emerald-50 text-emerald-700" : "bg-surface-muted text-ink-faint"
               }`}
             >
@@ -117,9 +125,9 @@ export function AgentScheduleListItem({
           </div>
 
           <p className="mt-1.5 text-xs font-medium text-brand">{schedule.cron_description}</p>
-          <p className="mt-0.5 font-mono text-[11px] text-ink-faint">{schedule.cron}</p>
+          <p className="mt-0.5 font-mono text-xs text-ink-faint">{schedule.cron}</p>
 
-          <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-ink-muted sm:grid-cols-2">
+          <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-ink-muted sm:grid-cols-2">
             <div>
               <dt className="text-ink-faint">下次执行</dt>
               <dd className="tabular-nums text-ink">{formatScheduleTime(schedule.next_run_at)}</dd>
@@ -142,7 +150,7 @@ export function AgentScheduleListItem({
         <button type="button" className="text-xs text-ink-muted hover:text-ink" onClick={onToggle}>
           {schedule.enabled ? "停用" : "启用"}
         </button>
-        <button type="button" className="text-xs text-red-600 hover:underline" onClick={onDelete}>
+        <button type="button" className="text-xs text-rose-600 hover:underline" onClick={onDelete}>
           删除
         </button>
       </div>

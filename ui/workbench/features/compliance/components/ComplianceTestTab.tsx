@@ -12,7 +12,9 @@ function ScanStatusBadge({ blocked, warned, scanningEnabled }: { blocked: boolea
     );
   }
   if (blocked) {
-    return <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-200">将拦截</span>;
+    return (
+      <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-rose-200">将拦截</span>
+    );
   }
   if (warned) {
     return (
@@ -35,7 +37,7 @@ export function ComplianceTestTab({ vm }: { vm: CompliancePageVm }) {
           <p className="mt-1 text-sm text-ink-muted">使用当前「参与扫描的词库」试跑；未绑定词库时不会命中任何规则。</p>
           <textarea
             className="input-field mt-4 min-h-[140px] w-full resize-y"
-            placeholder="粘贴或输入待检测文本…"
+            placeholder="粘贴或输入待检测文本…" aria-label="待检测文本"
             value={testText}
             onChange={(e) => setTestText(e.target.value)}
           />
@@ -55,7 +57,7 @@ export function ComplianceTestTab({ vm }: { vm: CompliancePageVm }) {
                     <li
                       key={`${m.word}-${i}`}
                       className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
-                        m.action === "block" ? "bg-red-50 text-red-700 ring-1 ring-red-100" : "bg-amber-50 text-amber-800 ring-1 ring-amber-100"
+                        m.action === "block" ? "bg-rose-50 text-rose-700 ring-1 ring-rose-100" : "bg-amber-50 text-amber-800 ring-1 ring-amber-100"
                       }`}
                     >
                       {m.word}

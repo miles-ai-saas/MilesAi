@@ -40,12 +40,12 @@ export function SystemUserFormDialog({ vm }: { vm: SystemUsersPageVm }) {
         </>
       }
     >
-      {!editUser && <input className="input-field w-full" placeholder="用户名" value={username} onChange={(e) => setUsername(e.target.value)} />}
-      <input className="input-field w-full" placeholder="邮箱" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      {!editUser && <input className="input-field w-full" placeholder="用户名" aria-label="用户名" value={username} onChange={(e) => setUsername(e.target.value)} />}
+      <input className="input-field w-full" placeholder="邮箱" aria-label="邮箱" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       {!editUser && (
-        <input className="input-field w-full" placeholder="密码（至少 6 位）" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input className="input-field w-full" placeholder="密码（至少 6 位）" aria-label="密码" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
       )}
-      <input className="input-field w-full" placeholder="手机号（可选）" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <input className="input-field w-full" placeholder="手机号（可选）" aria-label="手机号" value={phone} onChange={(e) => setPhone(e.target.value)} />
       {editUser && (
         <label className="flex items-center gap-2 text-sm text-ink-muted">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />

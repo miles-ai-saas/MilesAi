@@ -177,7 +177,7 @@ export function MarketplaceAppDetailDrawer({
               </div>
               <textarea
                 className="input-field mt-2 min-h-[72px] w-full resize-y text-sm"
-                placeholder="可选评价内容"
+                placeholder="可选评价内容" aria-label="评价内容"
                 value={rateComment}
                 onChange={(e) => onRateCommentChange(e.target.value)}
               />

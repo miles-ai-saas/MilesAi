@@ -24,6 +24,8 @@ export function KbCatalogView({ vm }: { vm: KbPageVm }) {
       onSearchChange={setSearch}
       headerAction={<KbQuotaBar quota={quota} loading={quotaLoading} variant="inline" />}
       loading={list.loading}
+      error={list.error}
+      onRetry={() => void list.reload().catch(() => {})}
       footer={
         !list.loading ? (
           <ResourceListFooter page={list.page} size={list.size} total={list.total} onPageChange={list.setPage} onSizeChange={list.setSize} />
@@ -45,11 +47,11 @@ export function KbCatalogView({ vm }: { vm: KbPageVm }) {
           description={kb.description || "管理文档、检索测试与入库状态"}
           meta={
             <span className="flex flex-wrap gap-1.5 text-ink-faint">
-              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px]">{kb.embedding_model_name ?? "向量化"}</span>
-              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px]">{kb.embedding_dimension} 维</span>
-              <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[11px] text-brand">{retrievalModeLabel(kb.retrieval_mode, kbMeta?.retrieval_modes)}</span>
-              {kb.rerank_model_name ? <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px]">重排 {kb.rerank_model_name}</span> : null}
-              <span className="text-[11px]">
+              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs">{kb.embedding_model_name ?? "向量化"}</span>
+              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs">{kb.embedding_dimension} 维</span>
+              <span className="rounded bg-brand/10 px-1.5 py-0.5 text-xs text-brand">{retrievalModeLabel(kb.retrieval_mode, kbMeta?.retrieval_modes)}</span>
+              {kb.rerank_model_name ? <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs">重排 {kb.rerank_model_name}</span> : null}
+              <span className="text-xs">
                 分片 {kb.chunk_size ?? DEFAULT_CHUNK_SIZE}/{kb.chunk_overlap ?? DEFAULT_CHUNK_OVERLAP}
               </span>
             </span>

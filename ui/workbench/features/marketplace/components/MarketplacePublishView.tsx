@@ -58,7 +58,7 @@ export function MarketplacePublishView({ vm }: { vm: MarketplacePageVm }) {
               <option value="public">{marketplaceVisibilityLabel("public", vm.marketplaceMeta)}</option>
               <option value="tenant_only">{marketplaceVisibilityLabel("tenant_only", vm.marketplaceMeta)}</option>
             </select>
-            <p className="text-[11px] text-ink-faint">「租户内可见」审核通过后仅本租户成员可在广场浏览与安装。</p>
+            <p className="text-xs text-ink-faint">「租户内可见」审核通过后仅本租户成员可在广场浏览与安装。</p>
           </label>
           <label className="mt-4 block space-y-1">
             <span className="text-xs text-ink-muted">标签</span>
@@ -66,7 +66,7 @@ export function MarketplacePublishView({ vm }: { vm: MarketplacePageVm }) {
           </label>
           <p className="mt-5 text-xs font-medium text-ink-muted">关联资源（至少一项）</p>
           <div className="mt-2 space-y-2">
-            <select className="input-field w-full" value={vm.publishKbId} onChange={(e) => vm.setPublishKbId(e.target.value)}>
+            <select className="input-field w-full" aria-label="关联知识库" value={vm.publishKbId} onChange={(e) => vm.setPublishKbId(e.target.value)}>
               <option value="">不打包知识库</option>
               {vm.resourceOptions.kbs.map((k) => (
                 <option key={k.id} value={k.id}>
@@ -74,7 +74,7 @@ export function MarketplacePublishView({ vm }: { vm: MarketplacePageVm }) {
                 </option>
               ))}
             </select>
-            <select className="input-field w-full" value={vm.publishFlowId} onChange={(e) => vm.setPublishFlowId(e.target.value)}>
+            <select className="input-field w-full" aria-label="关联流程" value={vm.publishFlowId} onChange={(e) => vm.setPublishFlowId(e.target.value)}>
               <option value="">不打包流程</option>
               {vm.resourceOptions.flows.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -82,7 +82,7 @@ export function MarketplacePublishView({ vm }: { vm: MarketplacePageVm }) {
                 </option>
               ))}
             </select>
-            <select className="input-field w-full" value={vm.publishAgentId} onChange={(e) => vm.setPublishAgentId(e.target.value)}>
+            <select className="input-field w-full" aria-label="关联智能体" value={vm.publishAgentId} onChange={(e) => vm.setPublishAgentId(e.target.value)}>
               <option value="">不打包智能体</option>
               {vm.resourceOptions.agents.map((a) => (
                 <option key={a.id} value={a.id}>

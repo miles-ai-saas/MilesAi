@@ -15,7 +15,9 @@ export function AgentChatAgentColumn({
   compact,
   hasMore,
   loadingMore,
+  error,
   onLoadMore,
+  onRetry,
   onSelectAgent,
 }: {
   agents: Agent[];
@@ -24,7 +26,9 @@ export function AgentChatAgentColumn({
   compact: boolean;
   hasMore: boolean;
   loadingMore: boolean;
+  error?: string | null;
   onLoadMore: () => void;
+  onRetry?: () => void;
   onSelectAgent: (id: string) => void;
 }) {
   const scrollRef = useRef<HTMLUListElement>(null);
@@ -37,7 +41,8 @@ export function AgentChatAgentColumn({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && hasMore && !loadingMore) {
+        // 有错误时不再自动重试：避免观察器在「失败 → 停止 loading → 再次触发」间死循环
+        if (entries[0]?.isIntersecting && hasMore && !loadingMore && !error) {
           onLoadMore();
         }
       },
@@ -45,7 +50,7 @@ export function AgentChatAgentColumn({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasMore, loadingMore, onLoadMore, agents.length]);
+  }, [hasMore, loadingMore, error, onLoadMore, agents.length]);
 
   const listContent = agents.map((a) => (
     <li key={a.id}>
@@ -75,14 +80,29 @@ export function AgentChatAgentColumn({
     </li>
   ));
 
-  const loadTail =
-    hasMore || loadingMore ? (
-      <li className={compact ? "py-1" : "py-2"}>
-        <div ref={sentinelRef} className={`flex items-center justify-center text-[10px] text-ink-faint ${compact ? "min-h-6" : "min-h-8"}`}>
-          {loadingMore ? "加载中…" : ""}
-        </div>
-      </li>
-    ) : null;
+  const loadTail = error ? (
+    <li className={compact ? "py-1" : "py-2"}>
+      <div role="alert" className="flex flex-col items-center gap-1 text-center text-xs text-rose-600">
+        <span className={compact ? "sr-only" : undefined}>{error}</span>
+        {onRetry ? (
+          <button
+            type="button"
+            onClick={onRetry}
+            aria-label={compact ? "重试加载智能体" : undefined}
+            className="rounded px-1 text-xs font-medium text-brand underline underline-offset-2 hover:text-brand-dark"
+          >
+            重试
+          </button>
+        ) : null}
+      </div>
+    </li>
+  ) : hasMore || loadingMore ? (
+    <li className={compact ? "py-1" : "py-2"}>
+      <div ref={sentinelRef} className={`flex items-center justify-center text-xs text-ink-faint ${compact ? "min-h-6" : "min-h-8"}`}>
+        {loadingMore ? "加载中…" : ""}
+      </div>
+    </li>
+  ) : null;
 
   if (compact) {
     return (
@@ -97,7 +117,7 @@ export function AgentChatAgentColumn({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 border-b border-line-soft px-3 py-2.5">
         <p className="text-xs font-medium text-ink">智能体</p>
-        <p className="mt-0.5 text-[10px] text-ink-faint">
+        <p className="mt-0.5 text-xs text-ink-faint">
           共 {total} 个{agents.length < total ? ` · 已加载 ${agents.length}` : ""}
         </p>
       </div>

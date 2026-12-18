@@ -146,11 +146,21 @@ export function MonitorHealthTab({ vm }: { vm: MonitorPageVm }) {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="text-left text-ink-faint">
-                    <th className="px-2 py-1">Worker</th>
-                    <th className="px-2 py-1">并发</th>
-                    <th className="px-2 py-1">活跃</th>
-                    <th className="px-2 py-1">预留</th>
-                    <th className="px-2 py-1">队列</th>
+                    <th scope="col" className="px-2 py-1">
+                      Worker
+                    </th>
+                    <th scope="col" className="px-2 py-1">
+                      并发
+                    </th>
+                    <th scope="col" className="px-2 py-1">
+                      活跃
+                    </th>
+                    <th scope="col" className="px-2 py-1">
+                      预留
+                    </th>
+                    <th scope="col" className="px-2 py-1">
+                      队列
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

@@ -92,9 +92,15 @@ export function MarketplaceUpgradeDialog({ open, loading, preview, upgrading, on
                   <table className="w-full min-w-[480px] text-sm">
                     <thead>
                       <tr className="border-b border-line text-left text-xs text-ink-muted">
-                        <th className="px-4 py-2 font-medium">字段</th>
-                        <th className="px-4 py-2 font-medium">当前</th>
-                        <th className="px-4 py-2 font-medium">升级后</th>
+                        <th scope="col" className="px-4 py-2 font-medium">
+                          字段
+                        </th>
+                        <th scope="col" className="px-4 py-2 font-medium">
+                          当前
+                        </th>
+                        <th scope="col" className="px-4 py-2 font-medium">
+                          升级后
+                        </th>
                       </tr>
                     </thead>
                     <tbody>

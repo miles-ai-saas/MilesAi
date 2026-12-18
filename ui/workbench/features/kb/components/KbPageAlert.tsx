@@ -8,7 +8,7 @@ type Props = {
 
 const TONE_CLASS = {
   success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-  error: "border-red-200 bg-red-50 text-red-900",
+  error: "border-rose-200 bg-rose-50 text-rose-900",
   info: "border-sky-200 bg-sky-50 text-sky-900",
 };
 

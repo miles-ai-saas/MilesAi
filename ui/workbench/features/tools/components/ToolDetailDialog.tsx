@@ -34,10 +34,18 @@ function ParametersTable({ parameters }: { parameters: ToolParameterSpec[] }) {
       <table className="w-full min-w-[28rem] text-left text-xs">
         <thead className="bg-surface-muted/60 text-ink-muted">
           <tr>
-            <th className="px-3 py-2 font-medium">参数名</th>
-            <th className="px-3 py-2 font-medium">类型</th>
-            <th className="px-3 py-2 font-medium">必填</th>
-            <th className="px-3 py-2 font-medium">说明</th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              参数名
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              类型
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              必填
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              说明
+            </th>
           </tr>
         </thead>
         <tbody>

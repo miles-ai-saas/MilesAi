@@ -32,7 +32,7 @@ export function UsageQuotaRow({
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-line-soft">
             <div
-              className={`h-full rounded-full transition-all ${over ? "bg-red-500" : warn ? "bg-amber-500" : "bg-brand"}`}
+              className={`h-full rounded-full transition-all ${over ? "bg-rose-500" : warn ? "bg-amber-500" : "bg-brand"}`}
               style={{ width: `${max > 0 ? pct : 0}%` }}
             />
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth-store";
 import type { ConfigDefinition, InfraStatus, TenantObjectStorageConfig } from "@/lib/types";
@@ -13,18 +13,18 @@ export function useSystemConfigLoad() {
   const [msg, setMsg] = useState("");
   const [oss, setOss] = useState<TenantObjectStorageConfig | null>(null);
 
-  const reloadInfra = async () => {
+  const reloadInfra = useCallback(async () => {
     const status = await api.getInfraStatus();
     setInfra(status);
-  };
+  }, []);
 
-  const reloadOss = async () => {
+  const reloadOss = useCallback(async () => {
     const cfg = await api.getTenantObjectStorage();
     setOss(cfg);
     return cfg;
-  };
+  }, []);
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
     const d = await api.listConfigDefinitions();
     setDefs(d);
     await reloadInfra();
@@ -35,12 +35,12 @@ export function useSystemConfigLoad() {
       init[item.key] = v == null ? "" : String(v);
     }
     setValues(init);
-  };
+  }, [reloadInfra, reloadOss]);
 
   useEffect(() => {
     if (!ready) return;
     void reload().catch(() => undefined);
-  }, [ready]);
+  }, [ready, reload]);
 
   const onSave = async (key: string) => {
     setMsg("");

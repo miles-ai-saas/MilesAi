@@ -21,12 +21,12 @@ export function SystemAuditTable({ vm }: { vm: SystemAuditPageVm }) {
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b border-line bg-surface-muted text-xs text-ink-muted">
             <tr>
-              <th className="whitespace-nowrap px-4 py-2">时间</th>
-              <th className="whitespace-nowrap px-4 py-2">操作者</th>
-              <th className="whitespace-nowrap px-4 py-2">动作</th>
-              <th className="whitespace-nowrap px-4 py-2">资源</th>
-              <th className="whitespace-nowrap px-4 py-2">IP</th>
-              <th className="px-4 py-2">说明</th>
+              <th scope="col" className="whitespace-nowrap px-4 py-2">时间</th>
+              <th scope="col" className="whitespace-nowrap px-4 py-2">操作者</th>
+              <th scope="col" className="whitespace-nowrap px-4 py-2">动作</th>
+              <th scope="col" className="whitespace-nowrap px-4 py-2">资源</th>
+              <th scope="col" className="whitespace-nowrap px-4 py-2">IP</th>
+              <th scope="col" className="px-4 py-2">说明</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line-soft">

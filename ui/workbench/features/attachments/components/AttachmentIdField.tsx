@@ -3,6 +3,7 @@
 /** 画布/配置：选择图片 attachment_id（上传、最近附件、生成素材）。 */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { isSubmitEnter } from "@/lib/keyboard";
 import { api } from "@/lib/api";
 import type { Attachment, MediaAsset } from "@/lib/types";
 
@@ -46,12 +47,18 @@ export function AttachmentIdField({ value, onChange, disabled, uploadPurpose = "
     }
     let cancelled = false;
     let blobUrl: string | null = null;
-    void api.fetchAttachmentPreviewUrl(value).then((u) => {
-      if (!cancelled) {
-        blobUrl = u;
-        setPreviewUrl(u);
-      }
-    });
+    void api
+      .fetchAttachmentPreviewUrl(value)
+      .then((u) => {
+        if (!cancelled) {
+          blobUrl = u;
+          setPreviewUrl(u);
+        }
+      })
+      // 预览只是确认所选图片；取不到就隐藏缩略图，输入框与选择器照常可用
+      .catch(() => {
+        if (!cancelled) setPreviewUrl(null);
+      });
     return () => {
       cancelled = true;
       if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -125,12 +132,13 @@ export function AttachmentIdField({ value, onChange, disabled, uploadPurpose = "
           onChange={(e) => setManual(e.target.value)}
           onBlur={applyManual}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (isSubmitEnter(e)) {
               e.preventDefault();
               applyManual();
             }
           }}
           placeholder={placeholder}
+          aria-label="附件 ID"
           disabled={disabled}
           aria-describedby={open ? listId : undefined}
         />
@@ -174,7 +182,7 @@ export function AttachmentIdField({ value, onChange, disabled, uploadPurpose = "
                   >
                     <span className="font-medium">{item.label}</span>
                     {item.sublabel ? <span className="ml-1 text-ink-faint">· {item.sublabel}</span> : null}
-                    <span className="mt-0.5 block font-mono text-[10px] text-ink-muted">{item.attachmentId.slice(0, 8)}…</span>
+                    <span className="mt-0.5 block font-mono text-xs text-ink-muted">{item.attachmentId.slice(0, 8)}…</span>
                   </button>
                 </li>
               ))}

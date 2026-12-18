@@ -99,7 +99,7 @@ export function TaskDetailDialog({ open, taskId, taskMeta, onClose, onChanged }:
               {loading ? "刷新中…" : "刷新"}
             </button>
             {canCancelTask(task) && (
-              <button type="button" className="btn-ghost text-red-600" disabled={acting} onClick={() => void act("cancel")}>
+              <button type="button" className="btn-ghost text-rose-600" disabled={acting} onClick={() => void act("cancel")}>
                 取消任务
               </button>
             )}
@@ -122,7 +122,11 @@ export function TaskDetailDialog({ open, taskId, taskMeta, onClose, onChanged }:
       }
     >
       {loading && !task && <p className="text-sm text-ink-muted">加载中…</p>}
-      {!loading && !task && <p className="text-sm text-red-600">{msg || "任务不存在"}</p>}
+      {!loading && !task && (
+        <p className="text-sm text-rose-600" role="alert">
+          {msg || "任务不存在"}
+        </p>
+      )}
       {task && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
@@ -147,7 +151,7 @@ export function TaskDetailDialog({ open, taskId, taskMeta, onClose, onChanged }:
           </dl>
 
           {task.fail_reason && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
               <p className="font-medium">失败原因</p>
               <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs">{task.fail_reason}</pre>
             </div>

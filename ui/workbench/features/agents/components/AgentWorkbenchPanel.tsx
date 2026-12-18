@@ -126,7 +126,7 @@ export function AgentWorkbenchPanel({ agentId, agentName, activeTab, onSaved }: 
           <button type="button" className="btn-sm-outline" disabled={step === 0 || busy} onClick={() => setStep((s) => Math.max(0, s - 1))}>
             上一步
           </button>
-          <span className="text-[11px] tabular-nums text-ink-faint">
+          <span className="text-xs tabular-nums text-ink-faint">
             {step + 1} / {AGENT_FORM_STEPS.length}
           </span>
           <div className="flex items-center gap-2">

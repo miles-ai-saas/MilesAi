@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogEffects } from "@/hooks/use-dialog-effects";
 import Link from "next/link";
 import { agentCallRouteLabel, agentCallStatusLabel, formatCallRecordTime, hookTriggerLabel } from "@/features/agents/lib/agent-call-record-labels";
 import { api } from "@/lib/api";
@@ -55,6 +56,9 @@ export function AgentCallRecordDetailDialog({ agentId, callId, conversationId, o
     return () => window.clearTimeout(t);
   }, [copyHint]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogEffects(Boolean(callId), onClose, dialogRef);
+
   if (!callId) return null;
 
   const canPromote = Boolean(onPromote && detail && detail.query_preview);
@@ -73,8 +77,16 @@ export function AgentCallRecordDetailDialog({ agentId, callId, conversationId, o
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/30 p-4" role="dialog" aria-modal="true">
-      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-line bg-surface shadow-overlay">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/30 p-4" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-line bg-surface shadow-overlay outline-none"
+        role="dialog"
+        aria-modal="true"
+        aria-label="调用详情"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line-soft px-5 py-4">
           <div>
             <h3 className="text-base font-semibold text-ink">调用详情</h3>
@@ -91,7 +103,11 @@ export function AgentCallRecordDetailDialog({ agentId, callId, conversationId, o
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 text-sm">
           {loading && <p className="text-ink-muted">加载中…</p>}
-          {error && <p className="text-red-600">{error}</p>}
+          {error && (
+            <p className="text-rose-600" role="alert">
+              {error}
+            </p>
+          )}
           {detail && (
             <dl className="space-y-4">
               <div className="grid grid-cols-2 gap-3 text-xs">
@@ -131,7 +147,11 @@ export function AgentCallRecordDetailDialog({ agentId, callId, conversationId, o
                       复制
                     </button>
                   )}
-                  {copyHint && <span className="text-xs text-ink-faint">{copyHint}</span>}
+                  {copyHint && (
+                    <span role="status" className="text-xs text-ink-faint">
+                      {copyHint}
+                    </span>
+                  )}
                 </dd>
               </div>
 
@@ -148,7 +168,9 @@ export function AgentCallRecordDetailDialog({ agentId, callId, conversationId, o
               {detail.error_message && (
                 <div>
                   <dt className="text-xs text-ink-muted">错误</dt>
-                  <dd className="mt-1 rounded-lg bg-red-50 px-3 py-2 text-red-700">{detail.error_message}</dd>
+                  <dd className="mt-1 rounded-lg bg-rose-50 px-3 py-2 text-rose-700" role="alert">
+                    {detail.error_message}
+                  </dd>
                 </div>
               )}
 
@@ -185,7 +207,11 @@ export function AgentCallRecordDetailDialog({ agentId, callId, conversationId, o
                             <span className="badge bg-surface-muted text-ink-muted">{log.status}</span>
                             <span className="tabular-nums text-ink-faint">{log.latency_ms} ms</span>
                           </div>
-                          {log.error_message && <p className="mt-1 text-red-600">{log.error_message}</p>}
+                          {log.error_message && (
+                            <p className="mt-1 text-rose-600" role="alert">
+                              {log.error_message}
+                            </p>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -210,7 +236,11 @@ export function AgentCallRecordDetailDialog({ agentId, callId, conversationId, o
                             <span className="badge bg-surface-muted text-ink-muted">{log.status}</span>
                             {log.duration_ms != null && <span className="tabular-nums text-ink-faint">{log.duration_ms} ms</span>}
                           </div>
-                          {log.error_message && <p className="mt-1 text-red-600">{log.error_message}</p>}
+                          {log.error_message && (
+                            <p className="mt-1 text-rose-600" role="alert">
+                              {log.error_message}
+                            </p>
+                          )}
                         </li>
                       ))}
                     </ul>

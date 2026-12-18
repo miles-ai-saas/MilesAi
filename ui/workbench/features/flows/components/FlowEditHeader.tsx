@@ -95,7 +95,7 @@ export function FlowEditHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-1">
-        <span className="mr-1 hidden text-[10px] font-medium uppercase tracking-wide text-ink-faint sm:inline">画布</span>
+        <span className="mr-1 hidden text-xs font-medium uppercase tracking-wide text-ink-faint sm:inline">画布</span>
         <button type="button" className="btn-sm-outline" disabled={busy} onClick={onSave}>
           保存
         </button>
@@ -107,7 +107,7 @@ export function FlowEditHeader({
           版本历史
         </button>
         <Divider />
-        <span className="mr-1 hidden text-[10px] font-medium uppercase tracking-wide text-ink-faint sm:inline">校验</span>
+        <span className="mr-1 hidden text-xs font-medium uppercase tracking-wide text-ink-faint sm:inline">校验</span>
         <button type="button" className="btn-sm-outline" disabled={busy} onClick={onCompile}>
           编译检查
         </button>

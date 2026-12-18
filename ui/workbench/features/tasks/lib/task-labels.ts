@@ -42,7 +42,7 @@ export function taskStatusBadgeClass(status: string): string {
     case "success":
       return "bg-emerald-50 text-emerald-800 ring-emerald-200";
     case "failed":
-      return "bg-red-50 text-red-700 ring-red-200";
+      return "bg-rose-50 text-rose-700 ring-rose-200";
     case "running":
       return "bg-amber-50 text-amber-800 ring-amber-200";
     case "pending":

@@ -60,7 +60,7 @@ export function DocumentChunksDrawer({ kbId, doc, open, onClose }: Props) {
 
   useEffect(() => {
     if (open && doc) setExpandedReset((n) => n + 1);
-  }, [open, doc?.id]);
+  }, [open, doc]);
 
   if (!doc) return null;
 
@@ -85,7 +85,9 @@ export function DocumentChunksDrawer({ kbId, doc, open, onClose }: Props) {
           ))}
         </ul>
       ) : chunks.error ? (
-        <p className="mt-4 text-sm text-red-700">{chunks.error}</p>
+        <p className="mt-4 text-sm text-rose-700" role="alert">
+          {chunks.error}
+        </p>
       ) : chunks.items.length === 0 ? (
         <p className="mt-6 text-center text-sm text-ink-muted">暂无分片数据。</p>
       ) : (

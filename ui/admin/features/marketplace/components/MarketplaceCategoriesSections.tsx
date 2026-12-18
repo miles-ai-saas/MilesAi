@@ -10,11 +10,11 @@ export function MarketplaceCategoriesTableSection({ vm }: { vm: MarketplaceCateg
       <table className="admin-table">
         <thead>
           <tr>
-            <th>名称</th>
-            <th>标识 slug</th>
-            <th className="col-center col-numeric">排序</th>
-            <th className="col-center col-numeric">关联应用</th>
-            <th className="col-actions">操作</th>
+            <th scope="col">名称</th>
+            <th scope="col">标识 slug</th>
+            <th scope="col" className="col-center col-numeric">排序</th>
+            <th scope="col" className="col-center col-numeric">关联应用</th>
+            <th scope="col" className="col-actions">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -28,7 +28,7 @@ export function MarketplaceCategoriesTableSection({ vm }: { vm: MarketplaceCateg
                 <button type="button" className="text-brand hover:underline" onClick={() => openEdit(row)}>
                   编辑
                 </button>
-                <button type="button" className="text-red-600 hover:underline" onClick={() => void onDelete(row)}>
+                <button type="button" className="text-rose-600 hover:underline" onClick={() => void onDelete(row)}>
                   删除
                 </button>
               </td>
@@ -68,7 +68,7 @@ export function MarketplaceCategoryFormDialog({ vm }: { vm: MarketplaceCategorie
             <span className="mb-1 block text-ink-muted">排序</span>
             <input type="number" className="input-field w-full" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} />
           </label>
-          {msg ? <p className="text-sm text-red-600">{msg}</p> : null}
+          {msg ? <p className="text-sm text-rose-600">{msg}</p> : null}
         </div>
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={() => setDialogOpen(false)}>

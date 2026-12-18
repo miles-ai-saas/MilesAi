@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { copyText } from "@/features/agents/lib/agent-trace";
 import type { AgentApiKey, AgentApiKeyCreated } from "@/lib/types";
 
@@ -26,6 +27,7 @@ export function AgentApiKeyCard({ agentId, onDemoKeyChange, setError }: Props) {
   const [keysLoading, setKeysLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const { requestConfirm, confirmDialog } = useConfirmAction();
 
   const reloadKeys = useCallback(async () => {
     setKeysLoading(true);
@@ -69,18 +71,25 @@ export function AgentApiKeyCard({ agentId, onDemoKeyChange, setError }: Props) {
     }
   };
 
-  const onRevoke = async (keyId: string) => {
-    if (!window.confirm("确定吊销该密钥？吊销后立即失效不可恢复。")) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await api.revokeAgentApiKey(agentId, keyId);
-      await reloadKeys();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "吊销失败");
-    } finally {
-      setBusy(false);
-    }
+  const onRevoke = (keyId: string) => {
+    requestConfirm({
+      title: "吊销 API 密钥",
+      message: "吊销后立即失效且不可恢复；正在使用该密钥的调用会全部失败。",
+      confirmLabel: "吊销",
+      destructive: true,
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          await api.revokeAgentApiKey(agentId, keyId);
+          await reloadKeys();
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "吊销失败");
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   return (
@@ -90,7 +99,7 @@ export function AgentApiKeyCard({ agentId, onDemoKeyChange, setError }: Props) {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
               <p className="font-medium">密钥已创建，请立即复制明文（仅显示一次）</p>
-              <code className="block break-all font-mono text-[11px]">{created.secret}</code>
+              <code className="block break-all font-mono text-xs">{created.secret}</code>
               <p className="text-amber-900/80">{created.warning}</p>
             </div>
             <div className="flex gap-2">
@@ -112,7 +121,7 @@ export function AgentApiKeyCard({ agentId, onDemoKeyChange, setError }: Props) {
               className="input-field min-w-[8rem] flex-1 text-sm"
               value={keyName}
               onChange={(e) => setKeyName(e.target.value)}
-              placeholder="密钥名称"
+              placeholder="密钥名称" aria-label="密钥名称"
               maxLength={64}
             />
             <button type="button" className="btn-sm-primary shrink-0" disabled={busy || !keyName.trim()} onClick={() => void onCreate()}>
@@ -129,7 +138,7 @@ export function AgentApiKeyCard({ agentId, onDemoKeyChange, setError }: Props) {
                 <li key={k.id} className="flex items-center justify-between gap-2 px-3 py-2">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-ink">{k.name}</p>
-                    <p className="font-mono text-[11px] text-ink-muted">
+                    <p className="font-mono text-xs text-ink-muted">
                       mil_{k.key_prefix}…
                       <span className={`ml-2 ${k.status === "active" ? "text-emerald-700" : "text-ink-faint"}`}>
                         {k.status === "active" ? "有效" : "已吊销"}
@@ -137,7 +146,7 @@ export function AgentApiKeyCard({ agentId, onDemoKeyChange, setError }: Props) {
                     </p>
                   </div>
                   {k.status === "active" && (
-                    <button type="button" className="btn-sm-outline shrink-0 text-red-600" disabled={busy} onClick={() => void onRevoke(k.id)}>
+                    <button type="button" className="btn-sm-outline shrink-0 text-rose-600" disabled={busy} onClick={() => void onRevoke(k.id)}>
                       吊销
                     </button>
                   )}
@@ -147,6 +156,7 @@ export function AgentApiKeyCard({ agentId, onDemoKeyChange, setError }: Props) {
           )}
         </div>
       </section>
+      {confirmDialog}
     </>
   );
 }

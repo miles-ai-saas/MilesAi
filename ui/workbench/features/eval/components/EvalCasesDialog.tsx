@@ -171,7 +171,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
               CSV 表头：<span className="font-mono">query,name,expected_mode,expected_value</span>
               （mode=exact/contains/contains_all/rubric；contains_all 用 | 分隔）
             </p>
-            <label className="btn-ghost inline-flex cursor-pointer items-center text-xs">
+            <label className="btn-compact cursor-pointer">
               上传 CSV
               <input
                 type="file"
@@ -191,7 +191,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-ink">{editingId ? "编辑用例" : "新建用例"}</h3>
               {editingId ? (
-                <button type="button" className="btn-ghost text-xs" onClick={startCreate}>
+                <button type="button" className="btn-compact" onClick={startCreate}>
                   改为新建
                 </button>
               ) : null}
@@ -232,7 +232,7 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
                   onChange={(e) => setForm((f) => ({ ...f, expectedValue: e.target.value }))}
                   placeholder="例如：回答应包含退款时效，语气礼貌，不得编造政策"
                 />
-                <span className="text-[11px] text-ink-faint">运行请选「自动」或「LLM Judge」；纯「规则」模式不会调用 Judge。</span>
+                <span className="text-xs text-ink-faint">运行请选「自动」或「LLM Judge」；纯「规则」模式不会调用 Judge。</span>
               </label>
             ) : (
               <label className="block space-y-1">
@@ -263,13 +263,13 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-medium text-ink">{c.name || "未命名用例"}</p>
                     <p className="text-xs text-ink-muted line-clamp-2">{c.query}</p>
-                    <p className="text-[11px] text-ink-faint">{formatExpectedPreview(c.expected)}</p>
+                    <p className="text-xs text-ink-faint">{formatExpectedPreview(c.expected)}</p>
                   </div>
                   <div className="flex shrink-0 gap-3 text-xs">
                     <button type="button" className="text-brand hover:underline" onClick={() => startEdit(c)}>
                       编辑
                     </button>
-                    <button type="button" className="text-red-600 hover:underline" onClick={() => deleteCase(c)}>
+                    <button type="button" className="text-rose-600 hover:underline" onClick={() => deleteCase(c)}>
                       删除
                     </button>
                   </div>
@@ -278,7 +278,11 @@ export function EvalCasesDialog({ open, dataset, onClose, onChanged }: Props) {
             </ul>
           </section>
 
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          {error ? (
+            <p className="text-sm text-rose-600" role="alert">
+              {error}
+            </p>
+          ) : null}
         </div>
       </ResourceDialog>
       {confirmDialog}

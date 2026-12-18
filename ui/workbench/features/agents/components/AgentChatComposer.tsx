@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { isSubmitEnter } from "@/lib/keyboard";
 import type { ChatMessageMedia, PendingChatMedia } from "@/features/agents/lib/chat-sessions";
 import { CHAT_ATTACHMENT_ACCEPT } from "@/features/agents/lib/chat-attachments";
 import { api } from "@/lib/api";
@@ -43,23 +44,33 @@ function AttachIcon({ className }: { className?: string }) {
 /** 沿用附图：消息里的 preview_url 常为 blob（刷新后失效），统一走鉴权 content API。 */
 function CarriedAttachmentThumb({ attachmentId, filename, previewUrl }: { attachmentId: string; filename?: string; previewUrl?: string }) {
   const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let objectUrl: string | null = null;
     let cancelled = false;
+    setFailed(false);
     const isBlob = previewUrl?.startsWith("blob:");
     if (previewUrl && !isBlob) {
       setSrc(previewUrl);
       return;
     }
-    void api.fetchAttachmentPreviewUrl(attachmentId).then((u) => {
-      if (!cancelled) {
-        objectUrl = u;
-        setSrc(u);
-      } else {
-        URL.revokeObjectURL(u);
-      }
-    });
+    void api
+      .fetchAttachmentPreviewUrl(attachmentId)
+      .then((u) => {
+        if (!cancelled) {
+          objectUrl = u;
+          setSrc(u);
+        } else {
+          URL.revokeObjectURL(u);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSrc(null);
+          setFailed(true);
+        }
+      });
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -69,9 +80,16 @@ function CarriedAttachmentThumb({ attachmentId, filename, previewUrl }: { attach
   return (
     <div className="h-12 w-12 overflow-hidden rounded-md ring-1 ring-dashed ring-brand/35" title={filename ?? "上一轮附图"}>
       {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 静态导出且图片来自动态 OSS 或本地 blob，不适用 next/image
         <img src={src} alt={filename ?? "上一轮附图"} className="h-full w-full object-cover opacity-90" />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-surface-muted text-[10px] text-ink-faint">…</div>
+        <div
+          role={failed ? "img" : undefined}
+          aria-label={failed ? `${filename ?? "上一轮附图"} 预览加载失败` : undefined}
+          className="flex h-full w-full items-center justify-center bg-surface-muted text-xs text-ink-faint"
+        >
+          {failed ? "!" : "…"}
+        </div>
       )}
     </div>
   );
@@ -98,20 +116,32 @@ export function AgentChatComposer({
   onVideoDurationChange,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const attachDisabled = disabled || uploadingMedia || chatting;
+
+  // 输入框随内容自动长高，最高 160px 后内部滚动（与 max-h-[160px] 对齐）。
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const next = Math.min(Math.max(el.scrollHeight, 72), 160);
+    el.style.height = `${next}px`;
+    el.style.overflowY = el.scrollHeight > 160 ? "auto" : "hidden";
+  }, [query]);
 
   return (
     <div className="w-full space-y-2">
       {(pendingMedia.length > 0 || carriedMedia.length > 0) && (
         <div className="space-y-1.5 px-0.5">
-          {carryForwardHint ? <p className="text-[11px] text-ink-muted">{carryForwardHint}</p> : null}
+          {carryForwardHint ? <p className="text-xs text-ink-muted">{carryForwardHint}</p> : null}
           <div className="flex flex-wrap gap-1.5">
             {pendingMedia.map((m) => (
               <div key={m.attachment_id} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 静态导出且图片来自动态 OSS 或本地 blob，不适用 next/image */}
                 <img src={m.local_preview} alt={m.filename ?? "待发送"} className="h-12 w-12 rounded-md object-cover ring-1 ring-line" />
                 <button
                   type="button"
-                  className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-[10px] text-surface"
+                  className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-xs text-surface"
                   aria-label="移除附件"
                   onClick={() => onRemovePending(m.attachment_id)}
                 >
@@ -133,12 +163,13 @@ export function AgentChatComposer({
         ].join(" ")}
       >
         <textarea
+          ref={textareaRef}
           className="block w-full resize-none border-0 bg-transparent px-4 pb-11 pt-3.5 text-sm leading-relaxed text-ink outline-none placeholder:text-ink-faint disabled:cursor-not-allowed disabled:opacity-50 min-h-[72px] max-h-[160px]"
           rows={2}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (isSubmitEnter(e, { requireNoShift: true })) {
               e.preventDefault();
               onSend();
             }
@@ -177,7 +208,7 @@ export function AgentChatComposer({
           </button>
 
           {onImageNChange != null && (
-            <div className="flex items-center rounded-full border border-line/60 px-1.5 py-0.5 text-[11px]">
+            <div className="flex items-center rounded-full border border-line/60 px-1.5 py-0.5 text-xs">
               <button
                 type="button"
                 className="flex h-5 w-5 items-center justify-center rounded-full text-ink-muted transition hover:bg-surface-muted hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-muted"
@@ -209,7 +240,7 @@ export function AgentChatComposer({
           )}
 
           {onVideoDurationChange != null && (
-            <div className="flex items-center rounded-full border border-line/60 px-1.5 py-0.5 text-[11px]">
+            <div className="flex items-center rounded-full border border-line/60 px-1.5 py-0.5 text-xs">
               <div className="relative">
                 <select
                   className="appearance-none rounded bg-transparent py-px pl-0.5 pr-4 text-xs font-semibold text-ink outline-none disabled:opacity-40 cursor-pointer"
@@ -241,7 +272,7 @@ export function AgentChatComposer({
         </div>
 
         <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
-          {imageN > 1 && <span className="mr-0.5 rounded-full bg-brand-light px-1.5 py-px text-[10px] font-medium text-brand-dark">{imageN} 张</span>}
+          {imageN > 1 && <span className="mr-0.5 rounded-full bg-brand-light px-1.5 py-px text-xs font-medium text-brand-dark">{imageN} 张</span>}
           <button
             type="button"
             onClick={onSend}

@@ -8,7 +8,7 @@ export function useTraceTurnSelection(messages: ChatMessage[], sessionKey?: stri
 
   useEffect(() => {
     setSelectedTurnIndex(defaultTraceTurnIndex(turns));
-  }, [turns.length, sessionKey]);
+  }, [turns, sessionKey]);
 
   return { turns, selectedTurnIndex, setSelectedTurnIndex };
 }

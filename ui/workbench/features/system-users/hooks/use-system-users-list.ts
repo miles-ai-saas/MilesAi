@@ -16,7 +16,10 @@ export function useSystemUsersList() {
 
   useEffect(() => {
     if (!ready) return;
-    void api.listAssignableRoles().then(setRoles);
+    void api
+      .listAssignableRoles()
+      .then(setRoles)
+      .catch(() => setRoles([]));
   }, [ready]);
 
   return { currentUser, list, roles };

@@ -59,6 +59,7 @@ export function useEvalPage() {
     useCallback((p, s) => api.listEvalRuns(p, s), []),
     { enabled: ready },
   );
+  const reloadRunsList = runsList.reload;
 
   const filteredDatasets = useMemo(
     () => filterBySearch(datasetsList.items, datasetSearch, (d) => `${d.name} ${d.description ?? ""}`),
@@ -155,18 +156,19 @@ export function useEvalPage() {
   }, [ready, selectedRunId, tab, runItemsPage, loadRunDetail]);
 
   const reloadRuns = useCallback(() => {
-    void runsList.reload();
-  }, [runsList.reload]);
+    void reloadRunsList();
+  }, [reloadRunsList]);
 
+  const runDetailActive = !!runDetail && isEvalRunActive(runDetail.status);
   useEffect(() => {
     if (!ready || !selectedRunId || tab !== "run_detail") return;
-    if (!runDetail || !isEvalRunActive(runDetail.status)) return;
+    if (!runDetailActive) return;
     const timer = window.setInterval(() => {
       void loadRunDetail(selectedRunId, runItemsPage);
       reloadRuns();
     }, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [ready, selectedRunId, tab, runDetail?.status, runItemsPage, loadRunDetail, reloadRuns]);
+  }, [ready, selectedRunId, tab, runDetailActive, runItemsPage, loadRunDetail, reloadRuns]);
 
   const reloadRunDetail = useCallback(() => {
     if (selectedRunId) void loadRunDetail(selectedRunId, runItemsPage);

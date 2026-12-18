@@ -20,7 +20,7 @@ export function BillingPlanDetailPageView({ vm }: { vm: BillingPlanDetailPageVm 
       <BillingPlanDetailHeaderSection vm={vm} />
 
       {msg && <p className="text-sm text-emerald-600">{msg}</p>}
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {err && <p className="text-sm text-rose-600">{err}</p>}
 
       <BillingPlanDetailStatsSection vm={vm} />
 

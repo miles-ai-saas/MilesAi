@@ -2,6 +2,9 @@ import { defineConfig } from "vitest/config";
 import path from "path";
 
 export default defineConfig({
+  // Next 的 tsconfig 用 `jsx: preserve`（交给 SWC）；vitest 走 oxc 转译时读到这个值，
+  // `.tsx` 测试会以「Unexpected JSX expression」解析失败。测试里改成 automatic 运行时。
+  oxc: { jsx: { runtime: "automatic" } },
   test: {
     environment: "jsdom",
     globals: true,
@@ -19,6 +22,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "."),
+      // monorepo 软链包（@milesai/ui-shared）在自身 node_modules 下有独立 React，
+      // 不固定到本工程副本会触发 Invalid hook call（双 React 实例）。
+      react: path.resolve(__dirname, "node_modules/react"),
+      "react-dom": path.resolve(__dirname, "node_modules/react-dom"),
     },
+    dedupe: ["react", "react-dom"],
   },
 });

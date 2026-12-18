@@ -39,6 +39,8 @@ export function MonitorPageLayout({ vm, headerAction, children }: Props) {
       onSearchChange={() => {}}
       showSearch={false}
       loading={vm.loading}
+      error={vm.error}
+      onRetry={() => void vm.reload()}
       headerAction={headerAction ?? defaultHeader}
     >
       {children}

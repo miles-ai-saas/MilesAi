@@ -28,7 +28,7 @@ export function ProfilePasswordSection({ vm }: { vm: ProfilePageVm }) {
       <button type="button" onClick={() => void changePwd()} className="btn-primary mt-3">
         保存密码
       </button>
-      {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="mt-2 text-sm text-rose-600">{err}</p>}
     </section>
   );
 }
@@ -50,7 +50,7 @@ export function ProfileSessionsSection({ vm }: { vm: ProfilePageVm }) {
             {!s.is_current && (
               <button
                 type="button"
-                className="shrink-0 text-xs text-red-600 hover:underline disabled:opacity-50"
+                className="shrink-0 text-xs text-rose-600 hover:underline disabled:opacity-50"
                 disabled={revoking === s.admin_id}
                 onClick={() => void revokeSession(s.admin_id)}
               >

@@ -44,7 +44,7 @@ export function McpServiceCard({ service, mcpMeta, onDetail, onSync, onEdit, onD
           </span>
           <span className="line-clamp-1">{service.name}</span>
           {warn && (
-            <span className="shrink-0 text-[10px] text-amber-500" title={service.sync_error ?? "未同步"}>
+            <span className="shrink-0 text-xs text-amber-500" title={service.sync_error ?? "未同步"}>
               ⚠
             </span>
           )}
@@ -55,7 +55,7 @@ export function McpServiceCard({ service, mcpMeta, onDetail, onSync, onEdit, onD
       meta={
         <>
           <div className="flex flex-wrap gap-2">
-            <span className={`rounded border px-2 py-0.5 text-[10px] font-medium ${syncToneClass}`}>
+            <span className={`rounded border px-2 py-0.5 text-xs font-medium ${syncToneClass}`}>
               {sync.label}
               {toolCount > 0 && sync.tone === "ok" ? ` · ${toolCount} 工具` : ""}
             </span>

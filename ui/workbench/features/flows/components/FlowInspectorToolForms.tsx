@@ -32,7 +32,7 @@ function defaultParamsFromSpec(parameters: ToolParameterSpec[]): Record<string, 
 
 function ParamField({ spec, value, onChange }: { spec: ToolParameterSpec; value: unknown; onChange: (v: unknown) => void }) {
   const label = `${spec.name}${spec.required ? " *" : ""}`;
-  const desc = spec.description ? <span className="mt-0.5 block text-[10px] text-slate-500">{spec.description}</span> : null;
+  const desc = spec.description ? <span className="mt-0.5 block text-xs text-slate-500">{spec.description}</span> : null;
 
   if (spec.type === "boolean") {
     return (
@@ -142,10 +142,10 @@ function PlatformToolInspector({ data, catalog, onPatch }: PlatformToolInspector
           )}
         </select>
       </label>
-      {tool?.description && <p className="mb-3 text-[11px] leading-relaxed text-slate-500">{tool.description}</p>}
+      {tool?.description && <p className="mb-3 text-xs leading-relaxed text-slate-500">{tool.description}</p>}
       {tool?.parameters && tool.parameters.length > 0 ? (
         <div className="mb-2 border-t border-slate-200 pt-2">
-          <p className="mb-2 text-[10px] font-semibold uppercase text-slate-500">参数</p>
+          <p className="mb-2 text-xs font-semibold uppercase text-slate-500">参数</p>
           {tool.parameters.map((spec) => (
             <ParamField key={spec.name} spec={spec} value={params[spec.name]} onChange={(v) => setParam(spec.name, v)} />
           ))}
@@ -166,7 +166,7 @@ function PlatformToolInspector({ data, catalog, onPatch }: PlatformToolInspector
           />
         </label>
       ) : null}
-      <p className="mb-2 text-[10px] text-amber-700">skill_* 工具需在绑定技能包的智能体对话或流程中执行。</p>
+      <p className="mb-2 text-xs text-amber-700">skill_* 工具需在绑定技能包的智能体对话或流程中执行。</p>
     </>
   );
 }

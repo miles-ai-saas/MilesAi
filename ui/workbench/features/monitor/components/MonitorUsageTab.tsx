@@ -16,11 +16,21 @@ export function MonitorUsageTab({ vm }: { vm: MonitorPageVm }) {
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead className="border-b border-line-soft bg-surface-muted text-xs text-ink-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">模型</th>
-                <th className="px-4 py-2 font-medium">调用次数</th>
-                <th className="px-4 py-2 font-medium">输入 Token</th>
-                <th className="px-4 py-2 font-medium">输出 Token</th>
-                <th className="px-4 py-2 font-medium">合计</th>
+                <th scope="col" className="px-4 py-2 font-medium">
+                  模型
+                </th>
+                <th scope="col" className="px-4 py-2 font-medium">
+                  调用次数
+                </th>
+                <th scope="col" className="px-4 py-2 font-medium">
+                  输入 Token
+                </th>
+                <th scope="col" className="px-4 py-2 font-medium">
+                  输出 Token
+                </th>
+                <th scope="col" className="px-4 py-2 font-medium">
+                  合计
+                </th>
               </tr>
             </thead>
             <tbody>

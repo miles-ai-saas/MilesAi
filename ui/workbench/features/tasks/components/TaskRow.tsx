@@ -67,7 +67,11 @@ export function TaskRow({
               </Link>
             ) : null}
             <time className="mt-2 block text-xs text-ink-faint">创建于 {formatDateTime(task.created_at)}</time>
-            {task.fail_reason && <p className="mt-3 rounded-lg bg-red-50/80 px-3 py-2 text-xs text-red-700 line-clamp-2">{task.fail_reason}</p>}
+            {task.fail_reason && (
+              <p className="mt-3 rounded-lg bg-rose-50/80 px-3 py-2 text-xs text-rose-700 line-clamp-2" role="alert">
+                {task.fail_reason}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-3 sm:flex-col sm:items-end">
@@ -75,7 +79,7 @@ export function TaskRow({
             查看详情
           </button>
           {canCancelTask(task) && (
-            <button type="button" className="text-xs text-red-600 hover:underline" onClick={onCancel}>
+            <button type="button" className="text-xs text-rose-600 hover:underline" onClick={onCancel}>
               取消任务
             </button>
           )}

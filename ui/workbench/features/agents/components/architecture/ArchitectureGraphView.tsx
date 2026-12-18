@@ -35,9 +35,9 @@ function ArchitectureGraphNode({ data }: NodeProps<Node<ArchitectureNodeData>>) 
   return (
     <div className={`relative max-w-[200px] rounded-lg border px-3 py-2 text-left ${shell}`} title={data.description ?? undefined}>
       <Handle type="target" position={Position.Top} className="!h-1 !w-1 !border-0 !bg-line" />
-      {data.subtitle ? <p className="text-[10px] font-medium uppercase tracking-wide text-ink-faint">{data.subtitle}</p> : null}
+      {data.subtitle ? <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{data.subtitle}</p> : null}
       <p className={`truncate text-xs font-medium ${isHub ? "text-brand" : "text-ink"}`}>{data.label}</p>
-      {isStep && data.description ? <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-ink-faint">{data.description}</p> : null}
+      {isStep && data.description ? <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-ink-faint">{data.description}</p> : null}
       {active && !isHub ? <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-brand" aria-hidden /> : null}
       <Handle type="source" position={Position.Bottom} className="!h-1 !w-1 !border-0 !bg-line" />
     </div>

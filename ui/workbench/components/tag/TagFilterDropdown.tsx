@@ -63,7 +63,7 @@ export function TagFilterDropdown({ value, onChange }: Props) {
         onClick={() => setOpen((o) => !o)}
       >
         <span className="truncate">{triggerLabel}</span>
-        <span className="shrink-0 text-[10px] text-ink-faint" aria-hidden>
+        <span className="shrink-0 text-xs text-ink-faint" aria-hidden>
           ▼
         </span>
       </button>

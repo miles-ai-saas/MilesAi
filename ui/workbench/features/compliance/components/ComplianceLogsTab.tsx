@@ -16,6 +16,8 @@ export function ComplianceLogsTab({ vm }: { vm: CompliancePageVm }) {
       search={search}
       onSearchChange={setSearch}
       loading={logs.loading}
+      error={logs.error}
+      onRetry={() => void logs.reload().catch(() => {})}
       footer={
         !logs.loading ? (
           <ResourceListFooter page={logs.page} size={logs.size} total={logs.total} onPageChange={logs.setPage} onSizeChange={logs.setSize} />
@@ -32,7 +34,7 @@ export function ComplianceLogsTab({ vm }: { vm: CompliancePageVm }) {
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="font-medium text-ink">{l.module}</span>
                 <span className="badge bg-brand-light text-brand">{l.direction === "in" ? "输入" : "输出"}</span>
-                <span className={`badge ${l.action === "block" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{actionLabel(l.action)}</span>
+                <span className={`badge ${l.action === "block" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>{actionLabel(l.action)}</span>
                 {l.matched_word && <span className="text-sm text-brand">命中「{l.matched_word}」</span>}
               </div>
               <time className="shrink-0 font-mono text-xs text-ink-faint">{formatDateTime(l.created_at)}</time>

@@ -36,8 +36,12 @@ function ToolsTable({ tools }: { tools: Record<string, unknown>[] }) {
       <table className="w-full min-w-[24rem] text-left text-xs">
         <thead className="bg-surface-muted/60 text-ink-muted">
           <tr>
-            <th className="px-3 py-2 font-medium">工具名</th>
-            <th className="px-3 py-2 font-medium">说明</th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              工具名
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              说明
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -113,7 +117,7 @@ export function McpServiceDetailDialog({ open, service, mcpMeta, syncing, onClos
             关闭
           </button>
           {onDelete && (
-            <button type="button" className="btn-ghost text-red-600" onClick={onDelete}>
+            <button type="button" className="btn-ghost text-rose-600" onClick={onDelete}>
               删除
             </button>
           )}
@@ -140,7 +144,7 @@ export function McpServiceDetailDialog({ open, service, mcpMeta, syncing, onClos
             </McpDetailRow>
             <McpDetailRow label="运行状态">{mcpStatusLabel(service.status, mcpMeta)}</McpDetailRow>
             <McpDetailRow label="同步状态">
-              <span className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-medium ${syncToneClass}`}>
+              <span className={`inline-flex rounded border px-2 py-0.5 text-xs font-medium ${syncToneClass}`}>
                 {sync.label}
                 {tools.length > 0 && sync.tone === "ok" ? ` · ${tools.length} 工具` : ""}
               </span>

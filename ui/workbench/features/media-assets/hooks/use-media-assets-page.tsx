@@ -34,7 +34,11 @@ export function useMediaAssetsPage() {
 
   useEffect(() => {
     if (!ready) return;
-    void api.listKbs(1, 100).then((r) => setKbs(r.items));
+    void api
+      .listKbs(1, 100)
+      .then((r) => setKbs(r.items))
+      // 知识库列表只影响「沉淀到知识库」的可选项；失败时退化为空列表，不阻断素材管理
+      .catch(() => setKbs([]));
   }, [ready]);
 
   const filtered = useMemo(

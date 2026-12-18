@@ -7,6 +7,7 @@
 
 import { useCallback, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "@/components/resource/ConfirmDialog";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 export type ConfirmRequest = {
   title: string;
@@ -22,21 +23,29 @@ export type ConfirmRequest = {
 export function useConfirmAction() {
   const [state, setState] = useState<ConfirmRequest | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const requestConfirm = useCallback((req: ConfirmRequest) => {
+    setError(null);
     setState(req);
   }, []);
 
   const close = useCallback(() => {
-    if (!loading) setState(null);
+    if (loading) return;
+    setError(null);
+    setState(null);
   }, [loading]);
 
   const handleConfirm = useCallback(async () => {
     if (!state) return;
     setLoading(true);
+    setError(null);
     try {
       await state.onConfirm();
       setState(null);
+    } catch (e) {
+      // 操作失败时保留弹窗并在窗内提示原因：此前未捕获会让拒绝静默冒泡、弹窗停住却没有反馈
+      setError(getApiErrorMessage(e, "操作失败，请稍后重试"));
     } finally {
       setLoading(false);
     }
@@ -51,6 +60,7 @@ export function useConfirmAction() {
       confirmLabel={state?.confirmLabel}
       cancelLabel={state?.cancelLabel}
       destructive={state?.destructive}
+      error={error}
       loading={loading}
       onClose={close}
       onConfirm={handleConfirm}

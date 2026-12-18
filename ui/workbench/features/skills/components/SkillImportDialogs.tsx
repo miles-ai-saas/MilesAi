@@ -16,7 +16,7 @@ function SkillImportCategorySelect({ categories, value, onChange }: { categories
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-ink-muted">
-        技能分类 <span className="text-red-500">*</span>
+        技能分类 <span className="text-rose-500">*</span>
       </span>
       <select className="input-field w-full" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">请选择</option>
@@ -94,12 +94,16 @@ export function SkillImportLocalDialog({ open, categories, onClose, onDone }: Sk
       <SkillImportCategorySelect categories={categories} value={effectiveCat} onChange={setCategoryId} />
       <label className="block text-sm">
         <span className="mb-1 block text-ink-muted">
-          本地路径 <span className="text-red-500">*</span>
+          本地路径 <span className="text-rose-500">*</span>
         </span>
         <input className="input-field w-full" value={localPath} onChange={(e) => setLocalPath(e.target.value)} placeholder=".data/skills" />
       </label>
       <SkillImportOverwriteToggle checked={overwrite} onChange={setOverwrite} />
-      {err && <p className="text-xs text-red-600">{err}</p>}
+      {err && (
+        <p className="text-xs text-rose-600" role="alert">
+          {err}
+        </p>
+      )}
     </ResourceDialog>
   );
 }
@@ -157,7 +161,11 @@ export function SkillImportZipDialog({ open, categories, onClose, onDone }: Skil
         <input type="file" accept=".zip" className="input-field w-full" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
       <SkillImportOverwriteToggle checked={overwrite} onChange={setOverwrite} />
-      {err && <p className="text-xs text-red-600">{err}</p>}
+      {err && (
+        <p className="text-xs text-rose-600" role="alert">
+          {err}
+        </p>
+      )}
     </ResourceDialog>
   );
 }
@@ -216,12 +224,16 @@ export function SkillImportGitDialog({ open, categories, onClose, onDone }: Skil
       <SkillImportCategorySelect categories={categories} value={effectiveCat} onChange={setCategoryId} />
       <label className="block text-sm">
         <span className="mb-1 block text-ink-muted">
-          仓库地址 <span className="text-red-500">*</span>
+          仓库地址 <span className="text-rose-500">*</span>
         </span>
         <input className="input-field w-full" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="https://github.com/user/repo.git" />
       </label>
       <SkillImportOverwriteToggle checked={overwrite} onChange={setOverwrite} />
-      {err && <p className="text-xs text-red-600">{err}</p>}
+      {err && (
+        <p className="text-xs text-rose-600" role="alert">
+          {err}
+        </p>
+      )}
     </ResourceDialog>
   );
 }

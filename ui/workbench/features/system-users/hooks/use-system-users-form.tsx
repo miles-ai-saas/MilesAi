@@ -8,7 +8,11 @@ import type { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type ListSlice = ReturnType<typeof useSystemUsersList>;
 
-export function useSystemUsersForm({ list, roles }: ListSlice, requestConfirm: ReturnType<typeof useConfirmAction>["requestConfirm"]) {
+export function useSystemUsersForm(
+  { list, roles }: ListSlice,
+  requestConfirm: ReturnType<typeof useConfirmAction>["requestConfirm"],
+  onNotice: (message: string) => void,
+) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<TenantUser | null>(null);
   const [username, setUsername] = useState("");
@@ -93,7 +97,7 @@ export function useSystemUsersForm({ list, roles }: ListSlice, requestConfirm: R
     await api.resetUserPassword(resetUser.id, resetPassword);
     setResetUser(null);
     setResetPassword("");
-    alert("密码已重置，该用户所有会话已下线");
+    onNotice("密码已重置，该用户所有会话已下线");
   };
 
   return {

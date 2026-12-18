@@ -29,7 +29,7 @@ export function RiskIpBlacklistSection({ vm }: { vm: RiskPageVm }) {
                   {ip.reason && <span className="cell-muted"> — {ip.reason}</span>}
                   {!ip.is_active && <span className="text-amber-600"> (已禁用)</span>}
                 </span>
-                <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => void onToggleIp(ip.id, !ip.is_active)}>
+                <button type="button" className="text-xs text-rose-600 hover:underline" onClick={() => void onToggleIp(ip.id, !ip.is_active)}>
                   {ip.is_active ? "禁用规则" : "启用规则"}
                 </button>
               </li>

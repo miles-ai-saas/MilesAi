@@ -87,12 +87,21 @@ function ChatMediaImage({ attachmentId, previewUrl, filename }: { attachmentId: 
 
   return (
     <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 静态导出且图片来自动态 OSS 或本地 blob，不适用 next/image */}
       <img
         key={attachmentId}
         src={src}
         alt={filename ?? "附图"}
-        className="max-h-32 max-w-[140px] cursor-pointer rounded-lg object-cover transition-opacity hover:opacity-80"
+        className="max-h-32 max-w-[140px] cursor-pointer rounded-lg object-cover transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
         onClick={() => setPreviewOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setPreviewOpen(true);
+          }
+        }}
+        role="button"
+        tabIndex={0}
         title="点击查看大图"
       />
       <ImagePreviewDialog open={previewOpen} src={src} alt={filename ?? "附图"} onClose={() => setPreviewOpen(false)} />
@@ -260,7 +269,7 @@ export function ChatMessageThread({
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <p className="text-xs font-medium text-brand">助手</p>
                   {showTraceBtn ? (
-                    <button type="button" className="btn-sm-ghost text-[10px] text-ink-muted" onClick={() => onOpenTraceTurn(traceTurn)}>
+                    <button type="button" className="btn-sm-ghost text-xs text-ink-muted" onClick={() => onOpenTraceTurn(traceTurn)}>
                       Trace
                     </button>
                   ) : null}

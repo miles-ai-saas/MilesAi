@@ -80,12 +80,12 @@ export function MultiSelectDropdown({
         disabled={disabled}
         className="input-field flex w-full items-center justify-between gap-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
         aria-expanded={open}
-        aria-haspopup="listbox"
+        aria-haspopup="true"
         aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
       >
         <span className={selected.length === 0 ? "truncate text-ink-faint" : "truncate text-ink"}>{triggerLabel}</span>
-        <span className="shrink-0 text-[10px] text-ink-faint" aria-hidden>
+        <span className="shrink-0 text-xs text-ink-faint" aria-hidden>
           {open ? "▲" : "▼"}
         </span>
       </button>
@@ -94,8 +94,7 @@ export function MultiSelectDropdown({
         <div
           id={listId}
           className="absolute left-0 right-0 z-50 mt-1 rounded-lg border border-line bg-surface py-1 shadow-panel"
-          role="listbox"
-          aria-multiselectable
+          role="group"
           aria-label={panelTitle}
         >
           <div className="flex items-center justify-between border-b border-line-soft px-3 py-2">
@@ -110,12 +109,12 @@ export function MultiSelectDropdown({
             {options.map((o) => {
               const checked = value.includes(o.value);
               return (
-                <li key={o.value} role="option" aria-selected={checked}>
+                <li key={o.value}>
                   <label className="flex cursor-pointer items-start gap-2 px-3 py-1.5 text-sm hover:bg-surface-muted">
                     <input type="checkbox" className="mt-0.5 rounded border-line text-brand" checked={checked} onChange={() => toggle(o.value)} />
                     <span className="min-w-0">
                       <span className="block text-ink">{o.label}</span>
-                      {o.detail ? <span className="block text-[11px] text-ink-faint">{o.detail}</span> : null}
+                      {o.detail ? <span className="block text-xs text-ink-faint">{o.detail}</span> : null}
                     </span>
                   </label>
                 </li>

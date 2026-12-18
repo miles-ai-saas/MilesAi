@@ -14,16 +14,16 @@ export function SystemAuditPageView({ vm }: { vm: SystemAuditPageVm }) {
         title="审计日志"
         description={SYSTEM_AUDIT_PAGE_DESC}
         action={
-          <button type="button" className="btn-sm-outline" disabled={list.loading} onClick={() => void list.reload()}>
+          <button type="button" className="btn-sm-outline" disabled={list.loading} onClick={() => void list.reload().catch(() => {})}>
             {list.loading ? "刷新中…" : "刷新"}
           </button>
         }
       />
 
       {list.error ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           <span>{list.error}</span>
-          <button type="button" className="btn-sm-outline text-red-700" onClick={() => void list.reload()}>
+          <button type="button" className="btn-sm-outline text-rose-700" onClick={() => void list.reload().catch(() => {})}>
             重试
           </button>
         </div>

@@ -93,7 +93,7 @@ export function AdminSidebar({ pathname, collapsed = false, hideCollapseButton, 
         <nav className={`min-h-0 flex-1 overflow-y-auto py-4 ${collapsed ? "px-2" : "px-3"}`}>
           {navGroups.map((group, groupIndex) => (
             <div key={group.title} className={groupIndex > 0 ? (collapsed ? "mt-3 border-t border-line pt-3" : "mt-5") : undefined}>
-              {!collapsed ? <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-ink-faint">{group.title}</p> : null}
+              {!collapsed ? <p className="mb-2 px-3 text-xs font-semibold tracking-wider text-ink-faint">{group.title}</p> : null}
               <ul className="space-y-0.5">
                 {group.items.map((item) => (
                   <li key={item.href}>

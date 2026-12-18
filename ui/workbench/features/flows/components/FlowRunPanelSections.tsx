@@ -149,7 +149,7 @@ function FlowRunArtifactsPreview({ artifacts }: { artifacts: FlowRunArtifact[] }
       <div className="flex max-h-[420px] flex-wrap gap-4 overflow-y-auto">
         {artifacts.map((a) => (
           <div key={`${a.kind}-${a.attachmentId}`} className="flex flex-col items-center rounded-lg bg-surface-subtle p-3">
-            {a.label && <p className="mb-2 max-w-[16rem] truncate text-[11px] text-ink-faint">{a.label}</p>}
+            {a.label && <p className="mb-2 max-w-[16rem] truncate text-xs text-ink-faint">{a.label}</p>}
             <ChatArtifactMedia kind={a.kind} attachmentId={a.attachmentId} mimeType={a.mimeType} caption={a.kind === "image" ? "流程生图" : "流程生视频"} />
           </div>
         ))}
@@ -194,7 +194,7 @@ export function FlowRunPanelErrors({
   return (
     <div className="shrink-0 border-b border-line px-3 py-2">
       {runState?.compileErrorDetails && runState.compileErrorDetails.length > 0 ? (
-        <ul className="max-h-20 space-y-1 overflow-y-auto text-xs text-red-700">
+        <ul className="max-h-20 space-y-1 overflow-y-auto text-xs text-rose-700">
           {runState.compileErrorDetails.map((e, i) => (
             <li key={`${e.code}-${i}`}>
               {e.node_id && onSelectCompileNode ? (
@@ -213,7 +213,11 @@ export function FlowRunPanelErrors({
       ) : (
         runState?.compileInfo && <p className="text-xs leading-relaxed text-ink-muted whitespace-pre-wrap">{runState.compileInfo}</p>
       )}
-      {runState?.error && <p className="mt-1 text-xs text-red-600">{runState.error}</p>}
+      {runState?.error && (
+        <p className="mt-1 text-xs text-rose-600" role="alert">
+          {runState.error}
+        </p>
+      )}
     </div>
   );
 }
@@ -255,7 +259,7 @@ export function FlowRunPanelResults({
             {hasSteps && <span className="ml-1 text-ink-faint">●</span>}
           </button>
         </div>
-        <pre className="min-h-[80px] flex-1 overflow-auto bg-surface-muted px-3 py-2 font-mono text-[11px] leading-relaxed text-ink">
+        <pre className="min-h-[80px] flex-1 overflow-auto bg-surface-muted px-3 py-2 font-mono text-xs leading-relaxed text-ink">
           {tab === "output" ? runState?.output || "运行后展示最终输出" : runState?.steps?.length ? formatFlowSteps(runState.steps) : "运行后展示逐步 steps"}
         </pre>
       </div>

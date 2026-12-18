@@ -1,5 +1,6 @@
 "use client";
 
+import { isSubmitEnter } from "@/lib/keyboard";
 import type { FlowRunPanelProps } from "@/features/flows/components/FlowRunPanel";
 import { useFlowRunPanelMedia } from "@/features/flows/hooks/use-flow-run-panel-media";
 
@@ -46,7 +47,11 @@ export function FlowRunPanelInputs({
   | "pendingMedia"
   | "onPendingMediaChange"
 > & { canRun: boolean }) {
-  const { uploadingMedia, fileInputRef, onPickImages, removePending } = useFlowRunPanelMedia(pendingMedia ?? [], onPendingMediaChange, flowId);
+  const { uploadingMedia, uploadError, clearUploadError, fileInputRef, onPickImages, removePending } = useFlowRunPanelMedia(
+    pendingMedia ?? [],
+    onPendingMediaChange,
+    flowId,
+  );
 
   const toggleKb = (id: string) => {
     if (selectedKbIds.includes(id)) {
@@ -88,15 +93,15 @@ export function FlowRunPanelInputs({
       <div className="min-w-0 space-y-2">
         <label className="block text-xs font-medium text-ink-muted">测试问题 (query)</label>
         {generativeHint && !busy ? (
-          <p className="rounded-lg border border-amber-200/80 bg-amber-50/90 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-900">{generativeHint}</p>
+          <p className="rounded-lg border border-amber-200/80 bg-amber-50/90 px-2.5 py-1.5 text-xs leading-relaxed text-amber-900">{generativeHint}</p>
         ) : null}
-        {generativeHint && busy ? <p className="text-[11px] leading-relaxed text-amber-800">{runBusyLabel}</p> : null}
+        {generativeHint && busy ? <p className="text-xs leading-relaxed text-amber-800">{runBusyLabel}</p> : null}
         {generativePollMsg ? (
-          <div className="rounded-lg border border-amber-200/80 bg-amber-50/90 px-2.5 py-1.5 text-[11px] text-amber-900">
+          <div className="rounded-lg border border-amber-200/80 bg-amber-50/90 px-2.5 py-1.5 text-xs text-amber-900">
             <div className="flex items-center justify-between gap-2">
               <span>{generativePollMsg}</span>
               {canCancelGenerative && onCancelGenerativeJobs ? (
-                <button type="button" className="btn-sm-ghost shrink-0 !px-1.5 text-[10px]" onClick={onCancelGenerativeJobs}>
+                <button type="button" className="btn-sm-ghost shrink-0 !px-1.5 text-xs" onClick={onCancelGenerativeJobs}>
                   取消
                 </button>
               ) : null}
@@ -125,6 +130,14 @@ export function FlowRunPanelInputs({
             ))}
           </div>
         )}
+        {uploadError ? (
+          <p className="flex items-center justify-between gap-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700" role="alert">
+            <span className="min-w-0 flex-1">{uploadError}</span>
+            <button type="button" className="btn-compact" onClick={clearUploadError}>
+              知道了
+            </button>
+          </p>
+        ) : null}
         <div className="flex gap-2">
           <input
             ref={fileInputRef}
@@ -147,8 +160,9 @@ export function FlowRunPanelInputs({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="输入问题或附图后运行"
+            aria-label="运行问题"
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && canRun) {
+              if (isSubmitEnter(e, { requireNoShift: true }) && canRun) {
                 e.preventDefault();
                 onRun?.();
               }

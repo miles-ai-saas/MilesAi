@@ -4,7 +4,7 @@ import { PageMessage } from "@/components/ui/PageMessage";
 import type { MonitorPageVm } from "@/features/monitor/hooks/use-monitor-page";
 
 export function MonitorAlertsTab({ vm }: { vm: MonitorPageVm }) {
-  const { alerts, setAlerts, alertMsg, setAlertMsg, onSaveAlerts, onTestAlert } = vm;
+  const { alerts, setAlerts, alertMsg, setAlertMsg, alertsBusy, onSaveAlerts, onTestAlert } = vm;
 
   return (
     <>
@@ -80,11 +80,16 @@ export function MonitorAlertsTab({ vm }: { vm: MonitorPageVm }) {
             </label>
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={() => void onSaveAlerts()} className="btn-primary">
-              保存配置
+            <button type="button" onClick={() => void onSaveAlerts()} className="btn-primary" disabled={alertsBusy !== null}>
+              {alertsBusy === "save" ? "保存中…" : "保存配置"}
             </button>
-            <button type="button" onClick={() => void onTestAlert()} className="btn-ghost" disabled={!alerts.webhook_url && !alerts.email_notify_to}>
-              发送测试
+            <button
+              type="button"
+              onClick={() => void onTestAlert()}
+              className="btn-ghost"
+              disabled={alertsBusy !== null || (!alerts.webhook_url && !alerts.email_notify_to)}
+            >
+              {alertsBusy === "test" ? "发送中…" : "发送测试"}
             </button>
           </div>
         </section>

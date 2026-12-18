@@ -53,10 +53,10 @@ export function HookFormDialog({ vm }: { vm: HooksPageVm }) {
       }
     >
       <div className="space-y-3">
-        <input className="input-field w-full" placeholder="名称，如：访问审计" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input-field w-full" placeholder="名称，如：访问审计" aria-label="名称" value={name} onChange={(e) => setName(e.target.value)} />
         <input
           className="input-field w-full font-mono text-sm"
-          placeholder="https://your-service/hooks/agent"
+          placeholder="https://your-service/hooks/agent" aria-label="回调 URL"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
         />

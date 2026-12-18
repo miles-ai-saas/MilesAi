@@ -11,7 +11,7 @@ type Props = {
 };
 
 export function AgentFormStepper({ step, onStepClick, designMode }: Props) {
-  const circle = designMode ? "h-7 w-7 text-[11px]" : "h-8 w-8 text-xs";
+  const circle = designMode ? "h-7 w-7 text-xs" : "h-8 w-8 text-xs";
   const connectorMt = designMode ? "mt-3.5" : "mt-4";
 
   return (
@@ -42,9 +42,7 @@ export function AgentFormStepper({ step, onStepClick, designMode }: Props) {
                   )}
                 </span>
                 <span
-                  className={`mt-1.5 text-center leading-tight ${
-                    designMode ? "text-[10px]" : "text-[11px]"
-                  } ${active ? "font-medium text-brand" : "text-ink-muted"}`}
+                  className={`mt-1.5 text-center leading-tight ${designMode ? "text-xs" : "text-xs"} ${active ? "font-medium text-brand" : "text-ink-muted"}`}
                 >
                   {s.title}
                 </span>

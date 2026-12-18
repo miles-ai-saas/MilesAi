@@ -15,7 +15,7 @@ function CopyButton({ label, copied, onClick, className = "" }: { label: string;
 
 function CodeBlock({ children }: { children: string }) {
   return (
-    <pre className="max-h-[22rem] overflow-auto rounded-lg border border-line-soft bg-surface-subtle/80 p-3 font-mono text-[11px] leading-relaxed text-ink">
+    <pre className="max-h-[22rem] overflow-auto rounded-lg border border-line-soft bg-surface-subtle/80 p-3 font-mono text-xs leading-relaxed text-ink">
       {children}
     </pre>
   );

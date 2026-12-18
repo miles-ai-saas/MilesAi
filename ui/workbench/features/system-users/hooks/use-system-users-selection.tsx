@@ -8,7 +8,11 @@ import type { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type ListSlice = ReturnType<typeof useSystemUsersList>;
 
-export function useSystemUsersSelection({ currentUser, list, roles }: ListSlice, requestConfirm: ReturnType<typeof useConfirmAction>["requestConfirm"]) {
+export function useSystemUsersSelection(
+  { currentUser, list, roles }: ListSlice,
+  requestConfirm: ReturnType<typeof useConfirmAction>["requestConfirm"],
+  onNotice: (message: string) => void,
+) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchRolesOpen, setBatchRolesOpen] = useState(false);
   const [batchRoleIds, setBatchRoleIds] = useState<string[]>([]);
@@ -31,7 +35,7 @@ export function useSystemUsersSelection({ currentUser, list, roles }: ListSlice,
     const res = await api.batchUsers(selectedIds, action, roleIdsArg);
     setSelectedIds([]);
     const n = "deactivated" in res && typeof res.deactivated === "number" ? res.deactivated : res.processed;
-    alert(
+    onNotice(
       action === "deactivate"
         ? `已删除 ${n} 个用户${res.skipped ? `，跳过 ${res.skipped} 个` : ""}`
         : `已处理 ${n} 个用户${res.skipped ? `，跳过 ${res.skipped} 个` : ""}`,
@@ -89,7 +93,7 @@ export function useSystemUsersSelection({ currentUser, list, roles }: ListSlice,
       confirmLabel: "确认下线",
       onConfirm: async () => {
         const res = await api.revokeAllUserSessions(u.id);
-        alert(`已下线 ${res.revoked} 个会话`);
+        onNotice(`已下线 ${res.revoked} 个会话`);
       },
     });
   };

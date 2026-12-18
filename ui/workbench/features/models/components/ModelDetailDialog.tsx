@@ -91,7 +91,7 @@ export function ModelDetailDialog({ open, modelId, meta, reloadKey = 0, onClose,
           <button type="button" className="btn-sm-outline" onClick={() => onEdit(model)}>
             编辑
           </button>
-          <button type="button" className="btn-sm-outline text-red-600" onClick={() => onDelete(model)}>
+          <button type="button" className="btn-sm-outline text-rose-600" onClick={() => onDelete(model)}>
             删除
           </button>
         </>
@@ -109,7 +109,11 @@ export function ModelDetailDialog({ open, modelId, meta, reloadKey = 0, onClose,
   return (
     <ResourceDialog open={open} title={model?.name ?? "模型详情"} size="lg" onClose={onClose} footer={footer}>
       {loading ? <p className="text-sm text-ink-muted">加载中…</p> : null}
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? (
+        <p className="text-sm text-rose-600" role="alert">
+          {error}
+        </p>
+      ) : null}
       {model && !loading ? (
         <div className="space-y-4">
           {model.description ? <p className="text-sm text-ink-muted">{model.description}</p> : null}

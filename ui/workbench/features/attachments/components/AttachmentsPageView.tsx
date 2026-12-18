@@ -24,12 +24,12 @@ export function AttachmentsTable({ vm }: { vm: AttachmentsPageVm }) {
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line bg-surface-muted text-xs text-ink-muted">
           <tr>
-            <th className="px-4 py-2 font-medium">文件名</th>
-            <th className="px-4 py-2 font-medium">用途</th>
-            <th className="px-4 py-2 font-medium">大小</th>
-            <th className="px-4 py-2 font-medium">类型</th>
-            <th className="px-4 py-2 font-medium">上传时间</th>
-            <th className="px-4 py-2 font-medium" />
+            <th scope="col" className="px-4 py-2 font-medium">文件名</th>
+            <th scope="col" className="px-4 py-2 font-medium">用途</th>
+            <th scope="col" className="px-4 py-2 font-medium">大小</th>
+            <th scope="col" className="px-4 py-2 font-medium">类型</th>
+            <th scope="col" className="px-4 py-2 font-medium">上传时间</th>
+            <th scope="col" className="px-4 py-2 font-medium" />
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -41,7 +41,7 @@ export function AttachmentsTable({ vm }: { vm: AttachmentsPageVm }) {
               <td className="px-4 py-2 text-xs text-ink-faint">{a.mime_type}</td>
               <td className="px-4 py-2 text-xs text-ink-faint">{formatDateTime(a.created_at)}</td>
               <td className="px-4 py-2 text-right">
-                <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => onDelete(a)}>
+                <button type="button" className="text-xs text-rose-600 hover:underline" onClick={() => onDelete(a)}>
                   删除
                 </button>
               </td>
@@ -82,18 +82,20 @@ export function AttachmentsPageView({ vm }: { vm: AttachmentsPageVm }) {
         search={search}
         onSearchChange={setSearch}
         loading={list.loading}
+        error={list.error}
+        onRetry={() => void list.reload().catch(() => {})}
         headerAction={
           <div className="flex flex-wrap items-center gap-3">
             <KbQuotaBar quota={quota} loading={quotaLoading} variant="inline" />
             <div className="flex flex-wrap items-center gap-2">
-              <select className="input-field w-auto text-sm" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+              <select className="input-field w-auto text-sm" aria-label="按用途筛选附件" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
                 {purposeFilterOptions.map((o) => (
                   <option key={o.value || "all"} value={o.value}>
                     {o.label}
                   </option>
                 ))}
               </select>
-              <select className="input-field w-auto text-sm" value={uploadPurpose} onChange={(e) => setUploadPurpose(e.target.value)} title="上传用途">
+              <select className="input-field w-auto text-sm" aria-label="上传用途" value={uploadPurpose} onChange={(e) => setUploadPurpose(e.target.value)} title="上传用途">
                 {purposeUploadOptions.map((o) => (
                   <option key={o.value} value={o.value}>
                     上传为：{o.label}

@@ -151,7 +151,7 @@ export function useToolsFormDialog({ reloadCatalog }: Params) {
 
     const built = buildCustomToolPayload(form);
     if ("error" in built) {
-      alert(built.error);
+      setSaveError(built.error);
       return;
     }
 

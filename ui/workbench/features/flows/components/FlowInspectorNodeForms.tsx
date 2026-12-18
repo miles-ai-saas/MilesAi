@@ -226,7 +226,7 @@ export function PromptTemplateInspectorForm({ node, data, patch, labelField, pro
           />
         </InspectorField>
       )}
-      <p className="text-[11px] leading-relaxed text-ink-faint">
+      <p className="text-xs leading-relaxed text-ink-faint">
         占位符：{"{{检索结果}}"}、{"{{用户提问}}"}、{"{{query}}"}、{"{{context}}"}。 智能体配置中的系统提示词会拼在本模板之前。
       </p>
     </>

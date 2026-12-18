@@ -27,7 +27,7 @@ export function SystemUserResetPasswordDialog({ vm }: { vm: SystemUsersPageVm })
       </p>
       <input
         className="input-field mt-3 w-full"
-        placeholder="新密码（至少 6 位）"
+        placeholder="新密码（至少 6 位）" aria-label="新密码"
         type="password"
         value={resetPassword}
         onChange={(e) => setResetPassword(e.target.value)}

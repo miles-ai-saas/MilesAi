@@ -55,10 +55,20 @@ export function SystemConfigInfraSection({ vm }: { vm: SystemConfigPageVm }) {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line bg-surface-muted text-xs text-ink-muted">
             <tr>
-              <th className="px-3 py-2">组件</th>
-              <th className="px-3 py-2">状态</th>
-              <th className="px-3 py-2">耗时</th>
-              {user?.is_superuser && <th className="px-3 py-2 text-right">操作</th>}
+              <th scope="col" className="px-3 py-2">
+                组件
+              </th>
+              <th scope="col" className="px-3 py-2">
+                状态
+              </th>
+              <th scope="col" className="px-3 py-2">
+                耗时
+              </th>
+              {user?.is_superuser && (
+                <th scope="col" className="px-3 py-2 text-right">
+                  操作
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-line-soft">

@@ -1,6 +1,7 @@
 "use client";
 
 import { retrievalModeLabel } from "@/features/kb/lib/kb-labels";
+import { isSubmitEnter } from "@/lib/keyboard";
 import type { KbDetailPageVm } from "@/features/kb/hooks/use-kb-detail-page";
 
 export function KbDetailSearchTab({ vm }: { vm: KbDetailPageVm }) {
@@ -21,12 +22,13 @@ export function KbDetailSearchTab({ vm }: { vm: KbDetailPageVm }) {
               value={vm.searchQ}
               onChange={(e) => vm.setSearchQ(e.target.value)}
               placeholder="输入问题或关键词（以图搜图时可留空）"
-              onKeyDown={(e) => e.key === "Enter" && void vm.onSearch()}
+              onKeyDown={(e) => isSubmitEnter(e) && void vm.onSearch()}
             />
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <select
               className="input-field w-auto min-w-[7rem]"
+              aria-label="检索模式"
               value={vm.searchMode}
               onChange={(e) => vm.setSearchMode(e.target.value as typeof vm.searchMode)}
             >

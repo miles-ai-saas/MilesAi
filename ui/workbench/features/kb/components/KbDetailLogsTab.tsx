@@ -1,6 +1,7 @@
 "use client";
 
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
+import { InlineError } from "@/components/ui/InlineError";
 import { searchSourceLabel } from "@/features/kb/lib/kb-labels";
 import type { KbDetailPageVm } from "@/features/kb/hooks/use-kb-detail-page";
 import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
@@ -12,6 +13,8 @@ export function KbDetailLogsTab({ vm }: { vm: KbDetailPageVm }) {
       <p className="mt-1 text-xs text-ink-faint">记录本库的 API 调试、智能体 RAG 与流程检索（仅本租户可见）</p>
       {vm.logs.loading ? (
         <p className="mt-4 text-sm text-ink-muted">加载中…</p>
+      ) : vm.logs.error ? (
+        <InlineError className="mt-4" message={vm.logs.error} onRetry={() => void vm.logs.reload().catch(() => {})} />
       ) : vm.logs.items.length === 0 ? (
         <p className="mt-6 text-center text-sm text-ink-muted">暂无记录。在「检索测试」或绑定本库的智能体对话后会出现。</p>
       ) : (

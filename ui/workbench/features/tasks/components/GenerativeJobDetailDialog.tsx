@@ -102,7 +102,9 @@ function GenerativeJobDetailBody({ vm, jobMeta }: { vm: GenerativeJobDetailDialo
       {job.error_message ? (
         <div className="col-span-full">
           <DetailField label="失败原因">
-            <p className="text-sm text-red-700">{job.error_message}</p>
+            <p className="text-sm text-rose-700" role="alert">
+              {job.error_message}
+            </p>
           </DetailField>
         </div>
       ) : null}
@@ -150,7 +152,7 @@ export function GenerativeJobDetailDialog({ open, jobId, jobMeta, onClose, onCha
               </button>
             )}
             {vm.canCancel && (
-              <button type="button" className="btn-secondary text-sm text-red-600" disabled={vm.acting} onClick={() => void vm.onCancel()}>
+              <button type="button" className="btn-secondary text-sm text-rose-600" disabled={vm.acting} onClick={() => void vm.onCancel()}>
                 取消任务
               </button>
             )}
@@ -158,7 +160,11 @@ export function GenerativeJobDetailDialog({ open, jobId, jobMeta, onClose, onCha
         ) : null
       }
     >
-      {vm.msg ? <p className="mb-3 text-sm text-red-600">{vm.msg}</p> : null}
+      {vm.msg ? (
+        <p className="mb-3 text-sm text-rose-600" role="alert">
+          {vm.msg}
+        </p>
+      ) : null}
       <GenerativeJobDetailBody vm={vm} jobMeta={jobMeta} />
     </ResourceDialog>
   );

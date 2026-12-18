@@ -75,7 +75,7 @@ export function ImageGenerateInspectorForm({ data, patch, labelField, models }: 
           required
         />
       </GenerativeInspectorField>
-      {data.model_config_id && <p className="-mt-2 mb-3 text-[10px] text-ink-muted">已选：{modelLabel(models, data.model_config_id)}</p>}
+      {data.model_config_id && <p className="-mt-2 mb-3 text-xs text-ink-muted">已选：{modelLabel(models, data.model_config_id)}</p>}
       <GenerativeInspectorField label="固定 prompt（可选，留空则用上游 prompt/input）">
         <textarea
           className="input-field min-h-[72px] w-full text-sm"
@@ -111,7 +111,7 @@ export function ImageGenerateInspectorForm({ data, patch, labelField, models }: 
           placeholder="选择/上传，或由入边 image_attachment_id 传入"
         />
       </GenerativeInspectorField>
-      <p className="text-[10px] leading-relaxed text-ink-muted">
+      <p className="text-xs leading-relaxed text-ink-muted">
         文生图：prompt/input + image_gen 模型。图生图：另传参考图（豆包 SeedEdit / 万相 ref_image）。
       </p>
     </>
@@ -150,8 +150,8 @@ export function VideoGenerateInspectorForm({ data, patch, labelField, models }: 
           onChange={(id) => patch({ model_config_id: id ?? "" })}
         />
       </GenerativeInspectorField>
-      {data.model_config_id && <p className="-mt-2 mb-3 text-[10px] text-ink-muted">已选：{modelLabel(models, data.model_config_id)}（万相优先）</p>}
-      {!data.model_config_id && <p className="-mt-2 mb-3 text-[10px] text-ink-muted">未选时运行将使用租户默认 video_gen 模型</p>}
+      {data.model_config_id && <p className="-mt-2 mb-3 text-xs text-ink-muted">已选：{modelLabel(models, data.model_config_id)}（万相优先）</p>}
+      {!data.model_config_id && <p className="-mt-2 mb-3 text-xs text-ink-muted">未选时运行将使用租户默认 video_gen 模型</p>}
       <GenerativeInspectorField label="固定 prompt（可选）">
         <textarea
           className="input-field min-h-[72px] w-full text-sm"
@@ -195,7 +195,7 @@ export function VideoGenerateInspectorForm({ data, patch, labelField, models }: 
           placeholder="须与首帧同时提供；或由入边传入"
         />
       </GenerativeInspectorField>
-      <p className="text-[10px] leading-relaxed text-ink-muted">
+      <p className="text-xs leading-relaxed text-ink-muted">
         文生视频仅 prompt。首帧图生视频：首帧 attachment。首尾帧：首帧+尾帧（万相 wan2.7-i2v / 豆包 Seedance lite i2v）。
       </p>
     </>
@@ -241,7 +241,7 @@ export function RelevanceGradeInspectorForm({ data, patch, labelField, models }:
           </select>
         </InspectorField>
       )}
-      <p className="text-[10px] leading-relaxed text-ink-muted">出边须连 good / poor / none 三支；good 与 poor 通常接生成链，none 接固定回复。</p>
+      <p className="text-xs leading-relaxed text-ink-muted">出边须连 good / poor / none 三支；good 与 poor 通常接生成链，none 接固定回复。</p>
     </>
   );
 }

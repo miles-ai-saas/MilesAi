@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useDialogEffects } from "@/hooks/use-dialog-effects";
 
 type Props = {
   open: boolean;
@@ -12,28 +13,21 @@ type Props = {
 /** 图片预览弹窗：点击缩略图后居中放大展示原图，支持 Esc/点击遮罩关闭。 */
 export function ImagePreviewDialog({ open, src, alt, onClose }: Props) {
   const imageRef = useRef<HTMLImageElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogEffects(open, onClose, dialogRef);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" onClick={onClose}>
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt ?? "预览图片"}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm outline-none"
+      onClick={onClose}
+    >
       {/* 关闭按钮 */}
       <button
         type="button"
@@ -57,6 +51,7 @@ export function ImagePreviewDialog({ open, src, alt, onClose }: Props) {
         </svg>
       </button>
 
+      {/* eslint-disable-next-line @next/next/no-img-element -- 静态导出且图片来自动态 OSS 或本地 blob，不适用 next/image */}
       <img
         ref={imageRef}
         src={src}

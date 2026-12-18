@@ -6,6 +6,7 @@ import { AddResourceCard } from "@/components/resource/AddResourceCard";
 import { ResourceDialog } from "@/components/resource/ResourceDialog";
 import { ResourceItemCard } from "@/components/resource/ResourceItemCard";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
+import { InlineError } from "@/components/ui/InlineError";
 import { useA2aPeersPanel } from "@/features/agents/hooks/use-a2a-peers-panel";
 import { a2aPeerStatusLabel } from "@/features/agents/lib/a2a-labels";
 
@@ -15,7 +16,11 @@ export function A2aPeersPanel() {
 
   return (
     <>
-      {vm.msg ? <p className="col-span-full mb-2 rounded-lg border border-line-soft bg-surface-muted px-3 py-2 text-xs text-ink-muted">{vm.msg}</p> : null}
+      {vm.msg ? (
+        <p role="status" aria-live="polite" className="col-span-full mb-2 rounded-lg border border-line-soft bg-surface-muted px-3 py-2 text-xs text-ink-muted">
+          {vm.msg}
+        </p>
+      ) : null}
 
       <div className="col-span-full mb-2 flex items-center justify-end gap-2">
         <input
@@ -23,11 +28,18 @@ export function A2aPeersPanel() {
           value={vm.search}
           onChange={(e) => vm.setSearch(e.target.value)}
           placeholder="搜索外部 Agent"
+          aria-label="搜索外部 Agent"
           className="input-field w-full max-w-xs py-2 text-sm"
         />
       </div>
 
       <AddResourceCard label="登记外部 Agent" hint="填写对方服务根地址，拉取 /.well-known/agent-card.json" onClick={() => setDialogOpen(true)} />
+
+      {list.error ? (
+        <div className="col-span-full">
+          <InlineError message={list.error} onRetry={() => void list.reload().catch(() => {})} />
+        </div>
+      ) : null}
 
       {filtered.map((p) => (
         <ResourceItemCard
@@ -69,7 +81,7 @@ export function A2aPeersPanel() {
         />
       ))}
 
-      {!list.loading && filtered.length === 0 ? (
+      {!list.loading && !list.error && filtered.length === 0 ? (
         <p className="col-span-full py-8 text-center text-sm text-ink-muted">暂无外部 Agent。登记后可同步 Agent Card，供后续 A2A 宿主智能体绑定（P2）。</p>
       ) : null}
 
@@ -105,7 +117,13 @@ export function A2aPeersPanel() {
         <div className="space-y-4">
           <label className="block text-sm">
             <span className="mb-1 block text-ink-muted">显示名称</span>
-            <input className="input-field w-full" value={vm.name} onChange={(e) => vm.setName(e.target.value)} placeholder="例如：合作伙伴客服 Agent" />
+            <input
+              className="input-field w-full"
+              value={vm.name}
+              onChange={(e) => vm.setName(e.target.value)}
+              placeholder="例如：合作伙伴客服 Agent"
+              aria-label="名称"
+            />
           </label>
           <label className="block text-sm">
             <span className="mb-1 block text-ink-muted">根地址或 Agent Card URL</span>
@@ -114,6 +132,7 @@ export function A2aPeersPanel() {
               value={vm.baseUrl}
               onChange={(e) => vm.setBaseUrl(e.target.value)}
               placeholder="https://partner.example.com"
+              aria-label="Base URL"
             />
           </label>
           <label className="block text-sm">
@@ -124,6 +143,7 @@ export function A2aPeersPanel() {
               value={vm.apiKey}
               onChange={(e) => vm.setApiKey(e.target.value)}
               placeholder="对方要求鉴权时填写，作为 X-API-Key 发送"
+              aria-label="API Key"
             />
           </label>
           <label className="block text-sm">

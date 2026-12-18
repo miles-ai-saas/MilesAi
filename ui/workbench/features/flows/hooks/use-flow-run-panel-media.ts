@@ -6,11 +6,13 @@ import type { FlowRunPendingMedia } from "@/features/flows/components/FlowRunPan
 
 export function useFlowRunPanelMedia(pendingMedia: FlowRunPendingMedia[], onPendingMediaChange?: (items: FlowRunPendingMedia[]) => void, flowId?: string) {
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const onPickImages = async (files: FileList | null) => {
     if (!files?.length || !onPendingMediaChange || uploadingMedia) return;
     setUploadingMedia(true);
+    setUploadError("");
     try {
       const next: FlowRunPendingMedia[] = [];
       for (const file of Array.from(files)) {
@@ -29,7 +31,7 @@ export function useFlowRunPanelMedia(pendingMedia: FlowRunPendingMedia[], onPend
         onPendingMediaChange([...pendingMedia, ...next].slice(0, 4));
       }
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : "图片上传失败");
+      setUploadError(e instanceof Error ? e.message : "图片上传失败");
     } finally {
       setUploadingMedia(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -43,5 +45,7 @@ export function useFlowRunPanelMedia(pendingMedia: FlowRunPendingMedia[], onPend
     onPendingMediaChange(pendingMedia.filter((p) => p.attachment_id !== id));
   };
 
-  return { uploadingMedia, fileInputRef, onPickImages, removePending };
+  const clearUploadError = () => setUploadError("");
+
+  return { uploadingMedia, uploadError, clearUploadError, fileInputRef, onPickImages, removePending };
 }

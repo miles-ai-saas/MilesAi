@@ -23,6 +23,7 @@ export function EvalPageLayout({ vm, headerAction, children }: Props) {
   const onSearchChange = vm.tab === "datasets" ? vm.setDatasetSearch : vm.tab === "runs" ? vm.setRunSearch : () => {};
   const showSearch = vm.tab === "datasets" || vm.tab === "runs";
   const loading = vm.tab === "datasets" ? vm.datasetsList.loading : vm.tab === "runs" ? vm.runsList.loading : vm.runDetailLoading;
+  const loadError = vm.tab === "datasets" ? vm.datasetsList.error : vm.tab === "runs" ? vm.runsList.error : vm.runDetailError || null;
 
   const defaultHeader = (
     <button
@@ -51,6 +52,12 @@ export function EvalPageLayout({ vm, headerAction, children }: Props) {
       searchPlaceholder={vm.tab === "datasets" ? "搜索数据集" : "搜索运行"}
       showSearch={showSearch}
       loading={loading}
+      error={loadError}
+      onRetry={() => {
+        if (vm.tab === "datasets") void vm.datasetsList.reload().catch(() => {});
+        else if (vm.tab === "runs") void vm.runsList.reload().catch(() => {});
+        else vm.reloadRunDetail();
+      }}
       headerAction={headerAction ?? defaultHeader}
     >
       {children}

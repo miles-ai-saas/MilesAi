@@ -76,13 +76,15 @@ export function useGenerativeJobsSection({ enabled, search, filter, onMsg, onExp
     { enabled, resetKey: `${filter}-${kindFilter}` },
   );
 
+  const reloadList = list.reload;
+  const listLoading = list.loading;
   useEffect(() => {
     if (!enabled) return;
     onExposeList?.({
-      reload: () => void list.reload(),
-      loading: list.loading,
+      reload: () => void reloadList(),
+      loading: listLoading,
     });
-  }, [enabled, list.reload, list.loading, onExposeList]);
+  }, [enabled, reloadList, listLoading, onExposeList]);
 
   const filtered = useMemo(
     () =>

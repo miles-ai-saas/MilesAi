@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isSubmitEnter } from "@/lib/keyboard";
+import { CLICKABLE_ROW_CLASS, rowActivation } from "@/lib/row-activate";
 import { FilterChip } from "@/components/ui/FilterChip";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
 import { AgentCallRecordDetailDialog } from "@/features/agents/components/AgentCallRecordDetailDialog";
@@ -19,7 +21,7 @@ function StatusBadge({ status }: { status: string }) {
   const ok = status === "success";
   const blocked = status === "blocked";
   return (
-    <span className={`badge ${ok ? "bg-emerald-50 text-emerald-800" : blocked ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700"}`}>
+    <span className={`badge ${ok ? "bg-emerald-50 text-emerald-800" : blocked ? "bg-amber-50 text-amber-800" : "bg-rose-50 text-rose-700"}`}>
       {agentCallStatusLabel(status)}
     </span>
   );
@@ -56,8 +58,10 @@ export function AgentCallRecordsPanel({ agentId, conversationId, vm, onOpenTrace
   if (list.error) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm">
-        <p className="text-red-600">{list.error}</p>
-        <button type="button" className="btn-sm-outline" onClick={() => void list.reload()}>
+        <p className="text-rose-600" role="alert">
+          {list.error}
+        </p>
+        <button type="button" className="btn-sm-outline" onClick={() => void list.reload().catch(() => {})}>
           重试
         </button>
       </div>
@@ -90,7 +94,7 @@ export function AgentCallRecordsPanel({ agentId, conversationId, vm, onOpenTrace
               placeholder="问题摘要或 trace_id"
               onChange={(e) => setDraft({ ...draft, q: e.target.value })}
               onKeyDown={(e) => {
-                if (e.key === "Enter") applyFilters();
+                if (isSubmitEnter(e)) applyFilters();
               }}
             />
           </label>
@@ -115,14 +119,14 @@ export function AgentCallRecordsPanel({ agentId, conversationId, vm, onOpenTrace
           <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="border-b border-line bg-surface-muted text-xs text-ink-muted">
               <tr>
-                <th className="whitespace-nowrap px-4 py-2">时间</th>
-                <th className="whitespace-nowrap px-4 py-2">状态</th>
-                <th className="whitespace-nowrap px-4 py-2">路径</th>
-                <th className="whitespace-nowrap px-4 py-2">用户</th>
-                <th className="px-4 py-2">问题摘要</th>
-                <th className="whitespace-nowrap px-4 py-2">耗时</th>
-                <th className="whitespace-nowrap px-4 py-2">Token</th>
-                <th className="whitespace-nowrap px-4 py-2">trace_id</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2">时间</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2">状态</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2">路径</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2">用户</th>
+                <th scope="col" className="px-4 py-2">问题摘要</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2">耗时</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2">Token</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2">trace_id</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line-soft">
@@ -134,7 +138,7 @@ export function AgentCallRecordsPanel({ agentId, conversationId, vm, onOpenTrace
                 </tr>
               ) : (
                 list.items.map((row: AgentCallRecord) => (
-                  <tr key={row.id} className="cursor-pointer transition hover:bg-surface-muted/60" onClick={() => setSelectedId(row.id)}>
+                  <tr key={row.id} className={CLICKABLE_ROW_CLASS} {...rowActivation(() => setSelectedId(row.id))} onClick={() => setSelectedId(row.id)}>
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{formatCallRecordTime(row.created_at)}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={row.status} />

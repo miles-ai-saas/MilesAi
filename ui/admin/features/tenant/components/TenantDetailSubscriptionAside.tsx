@@ -49,10 +49,10 @@ export function TenantDetailSubscriptionAside({ vm }: { vm: TenantDetailPageVm }
         </div>
       </section>
 
-      <section className="card border-red-200 p-5">
-        <h2 className="text-sm font-semibold text-red-700">危险操作</h2>
+      <section className="card border-rose-200 p-5">
+        <h2 className="text-sm font-semibold text-rose-700">危险操作</h2>
         <p className="mt-1 text-xs cell-muted">删除后租户业务数据不可恢复。</p>
-        <button type="button" className="mt-3 text-sm text-red-600 hover:underline" onClick={() => void onDelete()}>
+        <button type="button" className="mt-3 text-sm text-rose-600 hover:underline" onClick={() => void onDelete()}>
           删除租户
         </button>
       </section>

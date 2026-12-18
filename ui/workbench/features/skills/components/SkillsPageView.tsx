@@ -26,7 +26,7 @@ function SkillAddPanel({
   onImportGit: () => void;
 }) {
   return (
-    <div className="resource-card border border-dashed border-line-soft bg-surface-elevated/50 p-5">
+    <div className="resource-card border border-dashed border-line-soft bg-surface-subtle/60 p-5">
       <p className="mb-3 text-sm font-medium text-ink">添加技能包</p>
       <ul className="space-y-2 text-sm text-brand">
         <li>
@@ -103,8 +103,8 @@ function SkillCreateBlankDialog({
         </>
       }
     >
-      <input className="input-field w-full" placeholder="技能名称" value={name} onChange={(e) => setName(e.target.value)} />
-      <input className="input-field w-full" placeholder="描述（可选）" value={description} onChange={(e) => setDescription(e.target.value)} />
+      <input className="input-field w-full" placeholder="技能名称" aria-label="技能名称" value={name} onChange={(e) => setName(e.target.value)} />
+      <input className="input-field w-full" placeholder="描述（可选）" aria-label="描述" value={description} onChange={(e) => setDescription(e.target.value)} />
       <label className="block text-sm">
         <span className="mb-1 block text-ink-muted">分类</span>
         <select className="input-field w-full" value={effectiveCat} onChange={(e) => setCategoryId(e.target.value)}>
@@ -163,6 +163,8 @@ export function SkillsPageView({ vm }: { vm: SkillsPageVm }) {
         activeTab={cat.activeId}
         onTabChange={cat.setActiveId}
         loading={list.loading}
+        error={list.error}
+        onRetry={() => void list.reload().catch(() => {})}
         headerAction={
           <div className="flex flex-wrap items-center gap-2">
             <TagFilterDropdown value={tagFilterIds} onChange={setTagFilterIds} />
@@ -185,6 +187,12 @@ export function SkillsPageView({ vm }: { vm: SkillsPageVm }) {
         />
 
         {importMsg ? <p className="col-span-full rounded-md bg-brand/10 px-3 py-2 text-sm text-brand">{importMsg}</p> : null}
+
+        {list.error ? (
+          <p className="col-span-full rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+            {list.error}
+          </p>
+        ) : null}
 
         {filtered.map((s) => (
           <SkillCard

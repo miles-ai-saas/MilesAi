@@ -24,7 +24,7 @@ const TABS: { id: ArchViewTab; label: string }[] = [
 
 function ArchitectureLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-[10px] text-ink-faint">
+    <div className="flex flex-wrap items-center gap-3 text-xs text-ink-faint">
       <span className="flex items-center gap-1.5">
         <span className="h-2 w-2 rounded-full bg-brand" />
         当前路径

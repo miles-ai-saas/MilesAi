@@ -2,10 +2,15 @@
 
 /** 创建/编辑弹窗壳（链路 §3）：档位见 design.md §5.7；业务表单作为 children 传入。 */
 
-import { useEffect } from "react";
+import { useId, useRef } from "react";
 import type { ReactNode } from "react";
+import { useDialogEffects } from "@/hooks/use-dialog-effects";
 
 type PanelSize = "md" | "lg" | "sheet" | "drawer" | "fullscreen";
+
+/** 弹窗右上角关闭按钮：固定方形容器保证触控命中区，不随字号变形 */
+const closeBtnClass =
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-faint transition hover:bg-brand-light hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:ring-offset-1";
 
 type Props = {
   open: boolean;
@@ -23,6 +28,8 @@ type Props = {
 function PanelChrome({
   title,
   description,
+  titleId,
+  descId,
   onClose,
   children,
   footer,
@@ -30,6 +37,8 @@ function PanelChrome({
 }: {
   title: string;
   description?: string;
+  titleId: string;
+  descId?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -37,21 +46,27 @@ function PanelChrome({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-6 py-4">
+      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-ink">{title}</h2>
-          {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+          <h2 id={titleId} className="text-lg font-semibold text-ink">
+            {title}
+          </h2>
+          {description && (
+            <p id={descId} className="mt-1 text-sm text-ink-muted">
+              {description}
+            </p>
+          )}
         </div>
-        <button type="button" onClick={onClose} className="btn-ghost shrink-0 text-ink-faint" aria-label="关闭">
+        <button type="button" onClick={onClose} className={`${closeBtnClass} shrink-0`} aria-label="关闭">
           ✕
         </button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
           <div className={`mx-auto w-full ${contentMaxWidth}`}>{children}</div>
         </div>
         {footer && (
-          <footer className="shrink-0 border-t border-line bg-surface px-6 py-4">
+          <footer className="shrink-0 border-t border-line bg-surface px-4 py-3 sm:px-6 sm:py-4">
             <div className={`mx-auto flex w-full flex-wrap items-center justify-end gap-2 ${contentMaxWidth}`}>{footer}</div>
           </footer>
         )}
@@ -60,35 +75,39 @@ function PanelChrome({
   );
 }
 
-function useDialogEffects(open: boolean, size: PanelSize, onClose: () => void) {
-  useEffect(() => {
-    if (!open || (size !== "fullscreen" && size !== "sheet" && size !== "drawer")) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open, size]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-}
-
 export function ResourceDialog({ open, title, description, onClose, children, footer, size = "md", contentMaxWidth = "max-w-5xl" }: Props) {
-  useDialogEffects(open, size, onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descId = description ? `${titleId}-desc` : undefined;
+  useDialogEffects(open, onClose, dialogRef);
 
   if (!open) return null;
 
+  const ariaProps = {
+    role: "dialog" as const,
+    "aria-modal": true,
+    "aria-labelledby": titleId,
+    "aria-describedby": descId,
+    tabIndex: -1,
+  };
+  const focusClass = "outline-none";
+
   if (size === "sheet") {
     return (
-      <div role="dialog" aria-modal="true" className="fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col border-t border-line bg-surface shadow-panel">
-        <PanelChrome title={title} description={description} onClose={onClose} footer={footer} contentMaxWidth={contentMaxWidth}>
+      <div
+        ref={dialogRef}
+        {...ariaProps}
+        className={`fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col border-t border-line bg-surface shadow-panel ${focusClass}`}
+      >
+        <PanelChrome
+          title={title}
+          description={description}
+          titleId={titleId}
+          descId={descId}
+          onClose={onClose}
+          footer={footer}
+          contentMaxWidth={contentMaxWidth}
+        >
           {children}
         </PanelChrome>
       </div>
@@ -98,13 +117,13 @@ export function ResourceDialog({ open, title, description, onClose, children, fo
   if (size === "drawer") {
     return (
       <div className="fixed inset-0 z-50 flex justify-end" role="presentation">
-        <button type="button" className="absolute inset-0 bg-ink/30" aria-label="关闭" onClick={onClose} />
+        <button type="button" className="absolute inset-0 bg-ink/30" aria-label="关闭弹窗" onClick={onClose} />
         <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed bottom-0 right-0 top-14 z-10 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-panel sm:max-w-[28rem]"
+          ref={dialogRef}
+          {...ariaProps}
+          className={`fixed bottom-0 right-0 top-14 z-10 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-panel sm:max-w-[28rem] ${focusClass}`}
         >
-          <PanelChrome title={title} description={description} onClose={onClose} footer={footer} contentMaxWidth="max-w-none">
+          <PanelChrome title={title} description={description} titleId={titleId} descId={descId} onClose={onClose} footer={footer} contentMaxWidth="max-w-none">
             {children}
           </PanelChrome>
         </div>
@@ -114,8 +133,16 @@ export function ResourceDialog({ open, title, description, onClose, children, fo
 
   if (size === "fullscreen") {
     return (
-      <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex flex-col bg-surface">
-        <PanelChrome title={title} onClose={onClose} footer={footer} contentMaxWidth={contentMaxWidth}>
+      <div ref={dialogRef} {...ariaProps} className={`fixed inset-0 z-50 flex flex-col bg-surface ${focusClass}`}>
+        <PanelChrome
+          title={title}
+          description={description}
+          titleId={titleId}
+          descId={descId}
+          onClose={onClose}
+          footer={footer}
+          contentMaxWidth={contentMaxWidth}
+        >
           {children}
         </PanelChrome>
       </div>
@@ -123,21 +150,27 @@ export function ResourceDialog({ open, title, description, onClose, children, fo
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button type="button" className="absolute inset-0 bg-ink/30" aria-label="关闭" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+      <button type="button" className="absolute inset-0 bg-ink/30" aria-label="关闭弹窗" onClick={onClose} />
       <div
-        role="dialog"
-        aria-modal="true"
-        className={`relative z-10 flex max-h-[90vh] w-full flex-col rounded-xl border border-line bg-surface p-5 shadow-panel ${
+        ref={dialogRef}
+        {...ariaProps}
+        className={`relative z-10 flex max-h-[90vh] w-full flex-col rounded-xl border border-line bg-surface p-4 shadow-panel sm:p-5 ${focusClass} ${
           size === "lg" ? "max-w-3xl" : "max-w-lg"
         }`}
       >
         <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-ink">{title}</h2>
-            {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-lg font-semibold text-ink">
+              {title}
+            </h2>
+            {description && (
+              <p id={descId} className="mt-1 text-sm text-ink-muted">
+                {description}
+              </p>
+            )}
           </div>
-          <button type="button" onClick={onClose} className="btn-ghost shrink-0 text-ink-faint" aria-label="关闭">
+          <button type="button" onClick={onClose} className={`${closeBtnClass} shrink-0`} aria-label="关闭">
             ✕
           </button>
         </div>

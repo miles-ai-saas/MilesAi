@@ -170,11 +170,12 @@ export function AgentScheduleDialog({ open, agentId, schedule, onClose, onSaved 
       <div className="space-y-5">
         <section className="space-y-2">
           <h3 className="text-sm font-medium text-ink">
-            <span className="text-red-500">*</span> 触发消息
+            <span className="text-rose-500">*</span> 触发消息
           </h3>
           <textarea
             className="input-field min-h-[100px] w-full resize-y"
             placeholder="任务触发后将作为用户消息发送给当前智能体"
+            aria-label="触发后发送给智能体的消息"
             value={content}
             maxLength={CONTENT_MAX}
             onChange={(e) => setContent(e.target.value)}
@@ -187,7 +188,7 @@ export function AgentScheduleDialog({ open, agentId, schedule, onClose, onSaved 
         <section className="space-y-3 rounded-xl border border-line-soft bg-surface-subtle/50 p-4">
           <div>
             <h3 className="text-sm font-medium text-ink">
-              <span className="text-red-500">*</span> 执行计划
+              <span className="text-rose-500">*</span> 执行计划
             </h3>
             <p className="mt-0.5 text-xs text-ink-faint">标准 5 段 Cron（分 时 日 月 周），最小粒度 1 分钟</p>
           </div>
@@ -204,7 +205,11 @@ export function AgentScheduleDialog({ open, agentId, schedule, onClose, onSaved 
           <ToggleSwitch checked={enabled} onChange={setEnabled} label={enabled ? "启用" : "停用"} />
         </section>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && (
+          <p className="text-sm text-rose-600" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </ResourceDialog>
   );

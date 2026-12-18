@@ -16,7 +16,7 @@ type Props = {
 const STATUS_DOT: Record<AgentStepStatus, string> = {
   success: "bg-emerald-500 ring-emerald-100",
   pending: "bg-amber-500 ring-amber-100 animate-pulse",
-  error: "bg-red-500 ring-red-100",
+  error: "bg-rose-500 ring-rose-100",
   warning: "bg-amber-500 ring-amber-100",
   skipped: "bg-ink-faint ring-line",
   neutral: "bg-brand ring-brand-light",
@@ -50,7 +50,7 @@ export function AgentExecutionTimeline({ steps, pendingTool, onConfirmTool, conf
         <Chevron expanded={expanded} />
         <span className="font-medium text-ink">执行步骤</span>
         <span className="min-w-0 flex-1 truncate text-ink-muted">{summary}</span>
-        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[10px] text-ink-muted">{parsed.length}</span>
+        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-xs text-ink-muted">{parsed.length}</span>
       </button>
 
       {expanded && (
@@ -69,11 +69,11 @@ export function AgentExecutionTimeline({ steps, pendingTool, onConfirmTool, conf
           </ol>
 
           <div className="mt-3 border-t border-line-soft pt-2">
-            <button type="button" className="text-[11px] text-ink-muted hover:text-brand" onClick={() => setShowRaw((v) => !v)}>
+            <button type="button" className="text-xs text-ink-muted hover:text-brand" onClick={() => setShowRaw((v) => !v)}>
               {showRaw ? "隐藏原始数据" : "查看原始数据"}
             </button>
             {showRaw && (
-              <pre className="mt-2 max-h-48 overflow-auto rounded-md bg-surface p-2 font-mono text-[10px] text-ink-muted">{JSON.stringify(steps, null, 2)}</pre>
+              <pre className="mt-2 max-h-48 overflow-auto rounded-md bg-surface p-2 font-mono text-xs text-ink-muted">{JSON.stringify(steps, null, 2)}</pre>
             )}
           </div>
         </div>
@@ -108,9 +108,9 @@ function StepRow({
           <span className="text-xs font-medium text-ink">{step.title}</span>
           {statusLabel ? (
             <span
-              className={`text-[10px] ${
+              className={`text-xs ${
                 step.status === "error"
-                  ? "text-red-600"
+                  ? "text-rose-600"
                   : step.status === "pending"
                     ? "text-amber-700"
                     : step.status === "warning"
@@ -122,21 +122,21 @@ function StepRow({
             </span>
           ) : null}
         </div>
-        {step.detail ? <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">{step.detail}</p> : null}
+        {step.detail ? <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{step.detail}</p> : null}
 
         {showConfirm && pendingTool ? (
           <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/80 p-2.5">
             <div className="flex items-start gap-2">
-              <span className="text-[11px] font-medium text-amber-900">{pendingTool.name}</span>
+              <span className="text-xs font-medium text-amber-900">{pendingTool.name}</span>
               {(() => {
                 const n = Number(pendingTool.params?.n ?? 1);
-                if (n >= 2) return <span className="shrink-0 rounded-full bg-amber-200 px-1.5 py-px text-[10px] font-medium text-amber-800">{n} 张</span>;
+                if (n >= 2) return <span className="shrink-0 rounded-full bg-amber-200 px-1.5 py-px text-xs font-medium text-amber-800">{n} 张</span>;
                 return null;
               })()}
             </div>
-            {pendingTool.description ? <p className="mt-0.5 text-[11px] text-amber-800/80">{pendingTool.description}</p> : null}
-            {confirmNote ? <p className="mt-1.5 text-[11px] leading-relaxed text-amber-900/90">{confirmNote}</p> : null}
-            <p className="mt-1.5 font-mono text-[10px] text-amber-900/90">{formatToolParams(pendingTool.params)}</p>
+            {pendingTool.description ? <p className="mt-0.5 text-xs text-amber-800/80">{pendingTool.description}</p> : null}
+            {confirmNote ? <p className="mt-1.5 text-xs leading-relaxed text-amber-900/90">{confirmNote}</p> : null}
+            <p className="mt-1.5 font-mono text-xs text-amber-900/90">{formatToolParams(pendingTool.params)}</p>
             {onConfirmTool ? (
               <button type="button" className="btn-primary mt-2 px-3 py-1 text-xs" disabled={confirmToolDisabled} onClick={onConfirmTool}>
                 {generativeToolConfirmButtonLabel(pendingTool.slug, pendingTool.params)}
@@ -145,7 +145,7 @@ function StepRow({
           </div>
         ) : null}
 
-        {step.type === "grade" && step.raw.reason ? <p className="mt-1 text-[10px] text-ink-faint">{String(step.raw.reason)}</p> : null}
+        {step.type === "grade" && step.raw.reason ? <p className="mt-1 text-xs text-ink-faint">{String(step.raw.reason)}</p> : null}
       </div>
     </li>
   );

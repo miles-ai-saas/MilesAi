@@ -6,6 +6,8 @@
  */
 
 import type { ReactNode } from "react";
+import { InlineError } from "@/components/ui/InlineError";
+import { PageLoading } from "@/components/ui/PageLoading";
 
 export type ResourceTab = { key: string; label: string };
 
@@ -19,6 +21,9 @@ type Props = {
   activeTab?: string;
   onTabChange?: (key: string) => void;
   loading?: boolean;
+  /** 列表加载失败原因：非空时显示错误条（优先于空态），配合 onRetry 可重试 */
+  error?: string | null;
+  onRetry?: () => void;
   headerAction?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
@@ -35,6 +40,8 @@ export function ResourceListLayout({
   activeTab = "",
   onTabChange,
   loading,
+  error,
+  onRetry,
   headerAction,
   footer,
   children,
@@ -91,8 +98,9 @@ export function ResourceListLayout({
         </div>
       </div>
 
+      {error ? <InlineError className="mb-4" message={error} onRetry={onRetry} /> : null}
       {loading ? (
-        <p className="py-16 text-center text-sm text-ink-muted">加载中…</p>
+        <PageLoading className="py-16 text-center" />
       ) : (
         <>
           <div className="resource-card-grid">{children}</div>

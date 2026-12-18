@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { ResourceDialog } from "@/components/resource/ResourceDialog";
 import { KbPageAlert } from "@/features/kb/components/KbPageAlert";
 import type { KbPageVm } from "@/features/kb/hooks/use-kb-page";
@@ -57,8 +59,8 @@ export function KbFormDialog({ vm }: { vm: KbPageVm }) {
       }
     >
       {saveError && <KbPageAlert tone="error" message={saveError} onDismiss={() => setSaveError("")} />}
-      <input className="input-field w-full" placeholder="知识库名称" value={name} onChange={(e) => setName(e.target.value)} />
-      <input className="input-field w-full" placeholder="描述（可选）" value={description} onChange={(e) => setDescription(e.target.value)} />
+      <input className="input-field w-full" placeholder="知识库名称" aria-label="知识库名称" value={name} onChange={(e) => setName(e.target.value)} />
+      <input className="input-field w-full" placeholder="描述（可选）" aria-label="知识库描述" value={description} onChange={(e) => setDescription(e.target.value)} />
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-xs text-ink-muted">
           分片大小
@@ -86,9 +88,9 @@ export function KbFormDialog({ vm }: { vm: KbPageVm }) {
       {!editing && (
         <label className="block text-xs text-ink-muted">
           向量化模型（创建后不可修改，来自
-          <a href="/workbench/models" className="text-brand hover:underline">
+          <Link href="/workbench/models" className="text-brand hover:underline">
             模型供应商
-          </a>
+          </Link>
           ）
           <select className="input-field mt-1 w-full" value={embeddingModelId} onChange={(e) => setEmbeddingModelId(e.target.value)}>
             {textEmbeddingModels.map((m) => (

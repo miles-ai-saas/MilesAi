@@ -70,8 +70,10 @@ export function McpPageView({ vm }: { vm: McpPageVm }) {
         activeTab={activeTab}
         onTabChange={onTabChange}
         loading={list.loading}
+        error={list.error}
+        onRetry={() => void list.reload().catch(() => {})}
         headerAction={
-          <button type="button" className="btn-ghost shrink-0 text-sm" disabled={list.loading} onClick={() => void list.reload()}>
+          <button type="button" className="btn-ghost shrink-0 text-sm" disabled={list.loading} onClick={() => void list.reload().catch(() => {})}>
             {list.loading ? "刷新中…" : "刷新"}
           </button>
         }

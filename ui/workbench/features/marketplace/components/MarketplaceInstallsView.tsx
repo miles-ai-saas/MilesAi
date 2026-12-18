@@ -21,6 +21,8 @@ export function MarketplaceInstallsView({ vm }: { vm: MarketplacePageVm }) {
       search={vm.search}
       onSearchChange={vm.setSearch}
       loading={vm.installs.loading}
+      error={vm.installs.error}
+      onRetry={() => void vm.installs.reload().catch(() => {})}
       footer={
         !vm.installs.loading ? (
           <ResourceListFooter

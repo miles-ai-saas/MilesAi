@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useId, useRef } from "react";
+import { useDialogEffects } from "@/hooks/use-dialog-effects";
 
 type Props = {
   open: boolean;
@@ -11,23 +12,26 @@ type Props = {
 
 /** API 错误弹窗：网络异常、后端不可用等提示，替代 window.alert 与内联错误文本。 */
 export function ApiErrorDialog({ open, title = "请求失败", message, onClose }: Props) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useDialogEffects(open, onClose, dialogRef);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="relative z-10 w-full max-w-md rounded-xl border border-line bg-surface shadow-panel" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="relative z-10 w-full max-w-md rounded-xl border border-line bg-surface shadow-panel outline-none"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* 顶部红色提示条 */}
-        <div className="flex items-center gap-3 rounded-t-xl border-b border-red-200 bg-red-50 px-5 py-3.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+        <div className="flex items-center gap-3 rounded-t-xl border-b border-rose-200 bg-rose-50 px-5 py-3.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="18"
@@ -45,8 +49,12 @@ export function ApiErrorDialog({ open, title = "请求失败", message, onClose 
             </svg>
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-red-800">{title}</p>
-            <p className="mt-0.5 text-xs text-red-600/80">请检查后端服务状态或网络连接后重试</p>
+            <p id={titleId} className="text-sm font-semibold text-rose-800">
+              {title}
+            </p>
+            <p className="mt-0.5 text-xs text-rose-600/80" role="alert">
+              请检查后端服务状态或网络连接后重试
+            </p>
           </div>
         </div>
 

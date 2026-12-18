@@ -12,6 +12,7 @@ export type { ApiErrorOptions };
 
 const API_ENV_VAR = "NEXT_PUBLIC_API_URL";
 
-export function getApiErrorMessage(err: unknown, options?: ApiErrorOptions): string {
+export function getApiErrorMessage(err: unknown, fallbackOrOptions?: string | ApiErrorOptions): string {
+  const options = typeof fallbackOrOptions === "string" ? { fallback: fallbackOrOptions } : fallbackOrOptions;
   return sharedGetApiErrorMessage(err, { apiEnvVar: API_ENV_VAR, ...options });
 }

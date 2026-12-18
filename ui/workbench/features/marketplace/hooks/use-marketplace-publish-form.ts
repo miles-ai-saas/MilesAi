@@ -32,13 +32,16 @@ export function useMarketplacePublishForm({ ready, mainView, setMsg, switchView,
 
   useEffect(() => {
     if (!ready || mainView !== "publish") return;
-    Promise.all([api.listKbs(1, 100), api.listFlows(1, 100), api.listAgents(1, 100)]).then(([kbRes, flowRes, agentRes]) => {
-      setResourceOptions({
-        kbs: kbRes.items,
-        flows: flowRes.items,
-        agents: agentRes.items,
-      });
-    });
+    Promise.all([api.listKbs(1, 100), api.listFlows(1, 100), api.listAgents(1, 100)])
+      .then(([kbRes, flowRes, agentRes]) => {
+        setResourceOptions({
+          kbs: kbRes.items,
+          flows: flowRes.items,
+          agents: agentRes.items,
+        });
+      })
+      // 发布表单需要至少选一个资源：拉不到选项时由提交校验提示，不产生未处理的拒绝
+      .catch(() => setResourceOptions({ kbs: [], flows: [], agents: [] }));
   }, [ready, mainView]);
 
   const onCreateDraft = async () => {

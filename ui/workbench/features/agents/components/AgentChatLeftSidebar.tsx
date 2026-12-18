@@ -26,7 +26,9 @@ type Props = {
   hideCollapseButton?: boolean;
   hasMoreAgents: boolean;
   loadingMoreAgents: boolean;
+  agentsError?: string | null;
   onLoadMoreAgents: () => void;
+  onRetryAgents?: () => void;
   onToggleCollapse: () => void;
   onSelectAgent: (id: string) => void;
   onNewSession: () => void;
@@ -46,7 +48,9 @@ export function AgentChatLeftSidebar({
   hideCollapseButton,
   hasMoreAgents,
   loadingMoreAgents,
+  agentsError,
   onLoadMoreAgents,
+  onRetryAgents,
   onToggleCollapse,
   onSelectAgent,
   onNewSession,
@@ -60,7 +64,9 @@ export function AgentChatLeftSidebar({
     selectedAgentId,
     hasMore: hasMoreAgents,
     loadingMore: loadingMoreAgents,
+    error: agentsError,
     onLoadMore: onLoadMoreAgents,
+    onRetry: onRetryAgents,
     onSelectAgent,
   };
 
@@ -96,7 +102,7 @@ export function AgentChatLeftSidebar({
             >
               <div className="shrink-0 border-b border-line-soft px-3 py-2.5">
                 <p className="text-xs font-medium text-ink">会话</p>
-                <p className="mt-0.5 truncate text-[10px] text-ink-faint">{selectedAgentId ? "当前智能体的对话记录" : "选择智能体后显示"}</p>
+                <p className="mt-0.5 truncate text-xs text-ink-faint">{selectedAgentId ? "当前智能体的对话记录" : "选择智能体后显示"}</p>
               </div>
               <AgentChatSessionPanel
                 agentSelected={Boolean(selectedAgentId)}

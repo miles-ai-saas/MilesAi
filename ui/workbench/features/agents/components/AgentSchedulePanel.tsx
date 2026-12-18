@@ -21,8 +21,10 @@ export function AgentSchedulePanel({ agentId }: Props) {
   if (vm.list.error) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm">
-        <p className="text-red-600">{vm.list.error}</p>
-        <button type="button" className="btn-sm-outline" onClick={() => void vm.list.reload()}>
+        <p className="text-rose-600" role="alert">
+          {vm.list.error}
+        </p>
+        <button type="button" className="btn-sm-outline" onClick={() => void vm.list.reload().catch(() => {})}>
           重试
         </button>
       </div>
@@ -83,7 +85,7 @@ export function AgentSchedulePanel({ agentId }: Props) {
         agentId={agentId}
         schedule={vm.editing}
         onClose={() => vm.setDialogOpen(false)}
-        onSaved={() => void vm.list.reload()}
+        onSaved={() => void vm.list.reload().catch(() => {})}
       />
       {vm.confirmDialog}
     </div>

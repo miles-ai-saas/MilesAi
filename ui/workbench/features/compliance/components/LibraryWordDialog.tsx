@@ -159,7 +159,11 @@ export function LibraryWordDialog({ open, mode, libraryId, word, onClose, onSave
             )}
           </>
         )}
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && (
+          <p className="text-sm text-rose-600" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </ResourceDialog>
   );

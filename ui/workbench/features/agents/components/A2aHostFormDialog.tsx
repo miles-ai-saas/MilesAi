@@ -164,7 +164,7 @@ function A2aHostFormPeersStep({
               {bound && (
                 <input
                   className="input-field mt-2 w-full py-1"
-                  placeholder="规则关键词，逗号分隔"
+                  placeholder="规则关键词，逗号分隔" aria-label="规则关键词"
                   value={(bound.trigger_keywords ?? []).join(", ")}
                   onChange={(e) => setKeywords(p.id, e.target.value)}
                 />

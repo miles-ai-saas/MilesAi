@@ -16,11 +16,11 @@ export function AdminsTableSection({ vm }: { vm: AdminsPageVm }) {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>用户名</th>
-                  <th>显示名</th>
-                  <th className="col-center">角色</th>
-                  <th className="col-center">状态</th>
-                  <th className="col-actions">操作</th>
+                  <th scope="col">用户名</th>
+                  <th scope="col">显示名</th>
+                  <th scope="col" className="col-center">角色</th>
+                  <th scope="col" className="col-center">状态</th>
+                  <th scope="col" className="col-actions">操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -48,7 +48,7 @@ export function AdminsTableSection({ vm }: { vm: AdminsPageVm }) {
                         </button>
                       )}
                       {a.is_active && a.id !== currentId && (
-                        <button type="button" className="text-red-600 hover:underline" onClick={() => void onDisable(a.id)}>
+                        <button type="button" className="text-rose-600 hover:underline" onClick={() => void onDisable(a.id)}>
                           禁用
                         </button>
                       )}

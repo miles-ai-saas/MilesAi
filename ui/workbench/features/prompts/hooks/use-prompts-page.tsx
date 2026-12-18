@@ -36,6 +36,7 @@ export function usePromptsPage() {
   const [editing, setEditing] = useState<PromptTemplate | null>(null);
   const [tagFilterIds, setTagFilterIds] = useState<string[]>([]);
   const [tagManageOpen, setTagManageOpen] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   const list = usePagedList(
     useCallback((p, s) => api.listPromptTemplates(p, s, undefined, tagFilterIds.length ? tagFilterIds : undefined), [tagFilterIds]),
@@ -89,7 +90,7 @@ export function usePromptsPage() {
     const pkg = JSON.parse(text);
     const t = pkg.agent || pkg;
     if (!t.name || !t.content) {
-      alert("JSON 格式错误：需要 name 和 content 字段");
+      setActionError("JSON 格式错误：需要 name 和 content 字段");
       return;
     }
     await api.createPromptTemplate(t.name, t.content, t.category_id, t.tag_ids ?? t.tags?.map((tg: { id: string }) => tg.id));
@@ -111,6 +112,8 @@ export function usePromptsPage() {
     setTagFilterIds,
     tagManageOpen,
     setTagManageOpen,
+    actionError,
+    setActionError,
     confirmDialog,
     openCreate,
     openView,

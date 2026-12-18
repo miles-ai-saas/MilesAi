@@ -21,6 +21,8 @@ export function HookCatalogView({ vm }: { vm: HooksPageVm }) {
       search={search}
       onSearchChange={setSearch}
       loading={list.loading}
+      error={list.error}
+      onRetry={() => void list.reload().catch(() => {})}
       footer={
         !list.loading ? (
           <ResourceListFooter page={list.page} size={list.size} total={list.total} onPageChange={list.setPage} onSizeChange={list.setSize} />

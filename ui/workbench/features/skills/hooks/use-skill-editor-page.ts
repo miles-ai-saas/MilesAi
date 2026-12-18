@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, getApiErrorMessage } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth-store";
 import type { SkillFileNode, SkillPackage } from "@/lib/types";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 export const SKILL_EDITOR_DEFAULT_PATH = "SKILL.md";
 
@@ -95,6 +96,7 @@ export function useSkillEditorPage(id: string) {
   const [newFilePrefix, setNewFilePrefix] = useState<"references" | "scripts" | "assets">("references");
   const [newFileName, setNewFileName] = useState("");
   const [err, setErr] = useState("");
+  const { requestConfirm, confirmDialog } = useConfirmAction();
 
   const loadFile = useCallback(
     async (path: string) => {
@@ -179,22 +181,29 @@ export function useSkillEditorPage(id: string) {
     }
   };
 
-  const onDeleteFile = async (path: string) => {
+  const onDeleteFile = (path: string) => {
     if (path === SKILL_EDITOR_DEFAULT_PATH) return;
-    if (!window.confirm(`确定删除 ${path}？`)) return;
-    setErr("");
-    try {
-      await api.deleteSkillFile(id, path);
-      const [s, tree] = await Promise.all([api.getSkillPackage(id), api.listSkillFiles(id)]);
-      setSkill(s);
-      setFiles(tree);
-      if (activePath === path) {
-        setActivePath(SKILL_EDITOR_DEFAULT_PATH);
-        await loadFile(SKILL_EDITOR_DEFAULT_PATH);
-      }
-    } catch (e) {
-      setErr(getApiErrorMessage(e));
-    }
+    requestConfirm({
+      title: `删除文件 ${path}`,
+      message: "删除后无法恢复；若当前正在编辑该文件，会切回 SKILL.md。",
+      confirmLabel: "删除",
+      destructive: true,
+      onConfirm: async () => {
+        setErr("");
+        try {
+          await api.deleteSkillFile(id, path);
+          const [s, tree] = await Promise.all([api.getSkillPackage(id), api.listSkillFiles(id)]);
+          setSkill(s);
+          setFiles(tree);
+          if (activePath === path) {
+            setActivePath(SKILL_EDITOR_DEFAULT_PATH);
+            await loadFile(SKILL_EDITOR_DEFAULT_PATH);
+          }
+        } catch (e) {
+          setErr(getApiErrorMessage(e));
+        }
+      },
+    });
   };
 
   const onCreatePack = async () => {
@@ -251,6 +260,7 @@ export function useSkillEditorPage(id: string) {
     onReindex,
     onCreateFile,
     onDeleteFile,
+    confirmDialog,
     onCreatePack,
     selectPath,
     updateContent,

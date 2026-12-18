@@ -78,7 +78,7 @@ export function AgentChatDebugHeader({
 
         <div className="hidden flex-wrap items-center justify-end gap-1.5 sm:flex">
           <span
-            className={`rounded-md px-2 py-0.5 font-mono text-[10px] ${
+            className={`rounded-md px-2 py-0.5 font-mono text-xs ${
               wsEnabled && wsReady ? "bg-emerald-50 text-emerald-800" : "bg-surface-muted text-ink-faint"
             }`}
             title={wsEnabled ? "WebSocket 已连接" : "HTTP 流式"}
@@ -86,7 +86,7 @@ export function AgentChatDebugHeader({
             {transportLabel}
           </span>
           {lastTraceId ? (
-            <span className="max-w-[8rem] truncate rounded-md bg-surface-muted px-2 py-0.5 font-mono text-[10px] text-ink-muted" title={lastTraceId}>
+            <span className="max-w-[8rem] truncate rounded-md bg-surface-muted px-2 py-0.5 font-mono text-xs text-ink-muted" title={lastTraceId}>
               trace …{lastTraceId.slice(-8)}
             </span>
           ) : null}

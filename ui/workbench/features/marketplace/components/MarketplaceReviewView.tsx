@@ -18,6 +18,8 @@ export function MarketplaceReviewView({ vm }: { vm: MarketplacePageVm }) {
       search={vm.search}
       onSearchChange={vm.setSearch}
       loading={vm.pendingApps.loading}
+      error={vm.pendingApps.error}
+      onRetry={() => void vm.pendingApps.reload().catch(() => {})}
       headerAction={<TagFilterDropdown value={vm.tagFilterIds} onChange={vm.setTagFilterIds} />}
       footer={
         !vm.pendingApps.loading ? (

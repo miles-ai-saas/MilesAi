@@ -60,7 +60,7 @@ export function HookBindingsDialog({ vm }: { vm: HooksPageVm }) {
                     {optionLabel(scopes, b.scope)} · {optionLabel(triggers, b.trigger)}
                     {b.target_id ? ` · ${b.target_id.slice(0, 8)}…` : ""} · 优先级 {b.priority}
                   </span>
-                  <button type="button" className="shrink-0 text-xs text-red-600" onClick={() => void removeBinding(b.id)}>
+                  <button type="button" className="shrink-0 text-xs text-rose-600" onClick={() => void removeBinding(b.id)}>
                     删除
                   </button>
                 </li>
@@ -75,7 +75,7 @@ export function HookBindingsDialog({ vm }: { vm: HooksPageVm }) {
               {executions.map((ex) => (
                 <li key={ex.id} className="space-y-0.5 px-3 py-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={ex.status === "ok" ? "text-green-700" : ex.status === "blocked" ? "text-amber-700" : "text-red-600"}>{ex.status}</span>
+                    <span className={ex.status === "ok" ? "text-green-700" : ex.status === "blocked" ? "text-amber-700" : "text-rose-600"}>{ex.status}</span>
                     <span className="text-ink-muted">
                       {optionLabel(triggers, ex.trigger)} · {optionLabel(scopes, ex.scope)}
                     </span>
@@ -90,10 +90,22 @@ export function HookBindingsDialog({ vm }: { vm: HooksPageVm }) {
 
           <section className="border-t border-line-soft pt-4">
             <p className="mb-2 text-xs font-medium text-ink-muted">新增绑定</p>
-            <select className="input-field mb-2 w-full" value={bindTrigger} onChange={(e) => setBindTrigger(e.target.value)} disabled={!triggers.length}>
+            <select
+              className="input-field mb-2 w-full"
+              aria-label="事件触发器"
+              value={bindTrigger}
+              onChange={(e) => setBindTrigger(e.target.value)}
+              disabled={!triggers.length}
+            >
               {triggers.map(renderTriggerOption)}
             </select>
-            <select className="input-field mb-2 w-full" value={bindScope} onChange={(e) => setBindScope(e.target.value)} disabled={!scopes.length}>
+            <select
+              className="input-field mb-2 w-full"
+              aria-label="绑定作用范围"
+              value={bindScope}
+              onChange={(e) => setBindScope(e.target.value)}
+              disabled={!scopes.length}
+            >
               {scopes.map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
@@ -103,7 +115,7 @@ export function HookBindingsDialog({ vm }: { vm: HooksPageVm }) {
             </select>
             <input
               className="input-field mb-2 w-full font-mono text-xs"
-              placeholder="目标 ID（global 可留空）"
+              placeholder="目标 ID（global 可留空）" aria-label="目标 ID"
               value={bindTargetId}
               onChange={(e) => setBindTargetId(e.target.value)}
             />

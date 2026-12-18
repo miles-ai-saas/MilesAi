@@ -41,7 +41,7 @@ const MCP_TRANSPORT_HINTS: Record<Exclude<McpTransportTab, "">, string> = {
 
 export function McpTransportBadge({ transport, mcpMeta }: { transport: Exclude<McpTransportTab, "">; mcpMeta?: McpMeta | null }) {
   return (
-    <span className="inline-flex rounded border border-brand/20 bg-brand-light/30 px-2 py-0.5 text-[10px] font-medium text-brand">
+    <span className="inline-flex rounded border border-brand/20 bg-brand-light/30 px-2 py-0.5 text-xs font-medium text-brand">
       {mcpTransportLabel(transport, mcpMeta)}
     </span>
   );
@@ -200,7 +200,7 @@ function McpServiceDialogForm({
               />
             </label>
             <p className="text-xs text-amber-800">
-              npx 包须在平台白名单内；在线拉包需 <code className="font-mono text-[11px]">network_mode=allow</code>
+              npx 包须在平台白名单内；在线拉包需 <code className="font-mono text-xs">network_mode=allow</code>
               ，或使用 Runner 镜像预装包。
             </p>
           </>

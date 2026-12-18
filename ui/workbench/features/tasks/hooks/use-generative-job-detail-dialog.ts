@@ -55,8 +55,9 @@ export function useGenerativeJobDetailDialog({ open, jobId, onChanged }: Params)
     }
   }, [open, jobId]);
 
+  const jobStatus = job?.status;
   useEffect(() => {
-    if (!open || !jobId || !job || isGenerativeJobTerminal(job.status)) {
+    if (!open || !jobId || !jobStatus || isGenerativeJobTerminal(jobStatus)) {
       abortRef.current?.abort();
       abortRef.current = null;
       return;
@@ -74,7 +75,7 @@ export function useGenerativeJobDetailDialog({ open, jobId, onChanged }: Params)
       ac.signal,
     ).catch(() => setSseFailed(true));
     return () => ac.abort();
-  }, [open, jobId, job?.status, applyJob, onChanged]);
+  }, [open, jobId, jobStatus, applyJob, onChanged]);
 
   const onCancel = async () => {
     if (!jobId) return;

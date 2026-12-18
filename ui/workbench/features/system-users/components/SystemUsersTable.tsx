@@ -1,6 +1,7 @@
 "use client";
 
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
+import { InlineError } from "@/components/ui/InlineError";
 import type { SystemUsersPageVm } from "@/features/system-users/hooks/use-system-users-page";
 import type { TenantUser } from "@/lib/types";
 
@@ -12,20 +13,24 @@ export function SystemUsersTable({ vm }: { vm: SystemUsersPageVm }) {
     return <p className="text-sm text-ink-muted">加载中…</p>;
   }
 
+  if (list.error) {
+    return <InlineError message={list.error} onRetry={() => void list.reload().catch(() => {})} />;
+  }
+
   return (
     <>
       <div className="card overflow-hidden">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line bg-surface-muted text-xs text-ink-muted">
             <tr>
-              <th className="w-10 px-4 py-2">
+              <th scope="col" className="w-10 px-4 py-2">
                 <input type="checkbox" aria-label="全选" onChange={toggleSelectAll} checked={allSelectableSelected} />
               </th>
-              <th className="px-4 py-2">用户名</th>
-              <th className="px-4 py-2">邮箱</th>
-              <th className="px-4 py-2">状态</th>
-              <th className="px-4 py-2">角色</th>
-              <th className="px-4 py-2 text-right">操作</th>
+              <th scope="col" className="px-4 py-2">用户名</th>
+              <th scope="col" className="px-4 py-2">邮箱</th>
+              <th scope="col" className="px-4 py-2">状态</th>
+              <th scope="col" className="px-4 py-2">角色</th>
+              <th scope="col" className="px-4 py-2 text-right">操作</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line-soft">
@@ -66,7 +71,7 @@ export function SystemUsersTable({ vm }: { vm: SystemUsersPageVm }) {
                     </button>
                   )}
                   {u.is_active && (
-                    <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => onDeactivate(u)}>
+                    <button type="button" className="text-xs text-rose-600 hover:underline" onClick={() => onDeactivate(u)}>
                       删除
                     </button>
                   )}

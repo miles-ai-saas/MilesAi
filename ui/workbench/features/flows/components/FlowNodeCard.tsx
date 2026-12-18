@@ -55,23 +55,21 @@ export function FlowNodeCard({ type, data, selected }: NodeProps) {
       </div>
       <p className="mt-1 text-xs text-ink-muted">{nodeType}</p>
       {nodeType === "PlatformTool" && (
-        <p className="mt-1 truncate text-[10px] text-sky-700">{String((data as Record<string, unknown>)?.tool_slug ?? "未配置 tool_slug")}</p>
+        <p className="mt-1 truncate text-xs text-sky-700">{String((data as Record<string, unknown>)?.tool_slug ?? "未配置 tool_slug")}</p>
       )}
-      {nodeType === "SubFlow" && (
-        <p className="mt-1 truncate text-[10px] text-indigo-700">{String((data as Record<string, unknown>)?.label ?? "未选子流程")}</p>
-      )}
-      {nodeType === "PromptTemplate" && Boolean(d.prompt_template_id) && <p className="mt-1 truncate text-[10px] text-violet-700">模板库引用</p>}
-      {isCondition && <p className="mt-1 text-[10px] text-pink-600">模式: {String((data as Record<string, unknown>)?.mode ?? "has_hits")}</p>}
-      {isGrade && <p className="mt-1 text-[10px] text-violet-600">阈值: {String(d.relevance_threshold ?? 0.35)}</p>}
+      {nodeType === "SubFlow" && <p className="mt-1 truncate text-xs text-indigo-700">{String((data as Record<string, unknown>)?.label ?? "未选子流程")}</p>}
+      {nodeType === "PromptTemplate" && Boolean(d.prompt_template_id) && <p className="mt-1 truncate text-xs text-violet-700">模板库引用</p>}
+      {isCondition && <p className="mt-1 text-xs text-pink-600">模式: {String((data as Record<string, unknown>)?.mode ?? "has_hits")}</p>}
+      {isGrade && <p className="mt-1 text-xs text-violet-600">阈值: {String(d.relevance_threshold ?? 0.35)}</p>}
       {isImageGen && (
-        <p className="mt-1 text-[10px] text-rose-700">
+        <p className="mt-1 text-xs text-rose-700" role="alert">
           {d.model_config_id ? "image_gen 已配置" : "未选 image_gen 模型"}
           {d.size ? ` · ${String(d.size)}` : ""}
           {d.image_attachment_id ? " · 图生图" : ""}
         </p>
       )}
       {isVideoGen && (
-        <p className="mt-1 text-[10px] text-violet-700">
+        <p className="mt-1 text-xs text-violet-700">
           {d.model_config_id ? "video_gen 已配置" : "未选 video_gen 模型"}
           {` · ${String(d.duration ?? 5)}s · ${String(d.resolution ?? "720P")}`}
           {d.image_attachment_id && d.last_frame_attachment_id ? " · 首尾帧" : d.image_attachment_id ? " · 首帧" : ""}

@@ -138,7 +138,11 @@ export function EvalRunCreateDialog({ open, datasets, onClose, onCreate }: Props
         ) : (
           <p className="text-xs text-ink-muted">规则模式仅使用 exact / contains，忽略 rubric。</p>
         )}
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {error ? (
+          <p className="text-sm text-rose-600" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
     </ResourceDialog>
   );

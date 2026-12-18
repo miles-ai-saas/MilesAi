@@ -60,14 +60,21 @@ export function MediaAssetsPageView({ vm }: { vm: MediaAssetsPageVm }) {
         search={search}
         onSearchChange={setSearch}
         loading={list.loading}
+        error={list.error}
+        onRetry={() => void list.reload().catch(() => {})}
         headerAction={
           <div className="flex flex-wrap items-center gap-2">
-            <select className="input-field w-auto text-sm" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <select className="input-field w-auto text-sm" aria-label="按类型筛选" value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="">全部类型</option>
               <option value="image">图片</option>
               <option value="video">视频</option>
             </select>
-            <select className="input-field w-auto text-sm" value={promoted} onChange={(e) => setPromoted(e.target.value as "" | "yes" | "no")}>
+            <select
+              className="input-field w-auto text-sm"
+              aria-label="按入库状态筛选"
+              value={promoted}
+              onChange={(e) => setPromoted(e.target.value as "" | "yes" | "no")}
+            >
               <option value="">全部状态</option>
               <option value="no">未入库</option>
               <option value="yes">已入库</option>

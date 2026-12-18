@@ -75,7 +75,7 @@ export function MediaAssetCard({
             {asset.prompt}
           </p>
         )}
-        <p className="text-[11px] text-ink-faint">
+        <p className="text-xs text-ink-faint">
           {formatDateTime(asset.created_at)}
           {asset.kb_document_id ? " · 已入库" : ""}
         </p>
@@ -85,7 +85,7 @@ export function MediaAssetCard({
               加入知识库
             </button>
           )}
-          <button type="button" className="btn-sm-ghost text-xs text-red-600" onClick={onDelete}>
+          <button type="button" className="btn-sm-ghost text-xs text-rose-600" onClick={onDelete}>
             删除
           </button>
         </div>

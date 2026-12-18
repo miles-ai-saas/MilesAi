@@ -161,6 +161,8 @@ export function ComplianceWordsTab({ vm }: { vm: CompliancePageVm }) {
         search={search}
         onSearchChange={setSearch}
         loading={libraries.loading && !libraryId}
+        error={libraryId ? null : libraries.error}
+        onRetry={() => void libraries.reload().catch(() => {})}
         headerAction={
           <button type="button" className="btn-sm-primary" onClick={openCreateLib}>
             新建词库

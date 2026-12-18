@@ -75,6 +75,8 @@ export function TasksPageView({ vm }: { vm: TasksPageVm }) {
       activeTab={filter}
       onTabChange={onFilterChange}
       loading={!isGenerative && list.loading}
+      error={isGenerative ? null : list.error}
+      onRetry={() => void list.reload().catch(() => {})}
       headerAction={
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
           <label className="relative block w-full sm:w-72">
@@ -90,6 +92,7 @@ export function TasksPageView({ vm }: { vm: TasksPageVm }) {
             <input
               type="search"
               className="input w-full pl-9"
+              aria-label="搜索任务"
               placeholder={isGenerative ? "搜索 Prompt、ID 或错误信息" : "搜索任务名称、ID 或失败原因"}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -99,7 +102,7 @@ export function TasksPageView({ vm }: { vm: TasksPageVm }) {
             {listRefreshing ? "刷新中…" : "刷新"}
           </button>
           {!isGenerative && selectedTaskIds.size > 0 ? (
-            <button type="button" className="btn-sm-outline shrink-0 text-red-600" onClick={() => void batchCancelSelected()}>
+            <button type="button" className="btn-sm-outline shrink-0 text-rose-600" onClick={() => void batchCancelSelected()}>
               批量取消 ({selectedTaskIds.size})
             </button>
           ) : null}
@@ -148,7 +151,13 @@ export function TasksPageView({ vm }: { vm: TasksPageVm }) {
             ))}
           </div>
 
-          <TaskDetailDialog open={!!detailTaskId} taskId={detailTaskId} taskMeta={taskMeta} onClose={closeDetail} onChanged={() => void list.reload()} />
+          <TaskDetailDialog
+            open={!!detailTaskId}
+            taskId={detailTaskId}
+            taskMeta={taskMeta}
+            onClose={closeDetail}
+            onChanged={() => void list.reload().catch(() => {})}
+          />
         </>
       )}
     </ResourceListLayout>

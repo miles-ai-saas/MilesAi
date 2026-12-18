@@ -27,7 +27,7 @@ export function ToolParameterEditor({ value, onChange }: Props) {
   return (
     <div className="space-y-2">
       {value.length > 0 && (
-        <div className="hidden grid-cols-[1fr_120px_72px_56px] gap-2 px-3 text-[10px] font-medium uppercase tracking-wide text-ink-faint md:grid">
+        <div className="hidden grid-cols-[1fr_120px_72px_56px] gap-2 px-3 text-xs font-medium uppercase tracking-wide text-ink-faint md:grid">
           <span>参数名</span>
           <span>类型</span>
           <span>必填</span>
@@ -36,8 +36,13 @@ export function ToolParameterEditor({ value, onChange }: Props) {
       )}
       {value.map((row, idx) => (
         <div key={idx} className="grid gap-2 rounded-lg border border-line-soft bg-surface p-3 md:grid-cols-[1fr_120px_72px_56px] md:items-center">
-          <input className="input-field w-full" placeholder="参数名" value={row.name} onChange={(e) => update(idx, { name: e.target.value })} />
-          <select className="input-field w-full" value={row.type} onChange={(e) => update(idx, { type: e.target.value as ToolParameterSpec["type"] })}>
+          <input className="input-field w-full" placeholder="参数名" aria-label="参数名" value={row.name} onChange={(e) => update(idx, { name: e.target.value })} />
+          <select
+            className="input-field w-full"
+            aria-label={`参数 ${idx + 1} 类型`}
+            value={row.type}
+            onChange={(e) => update(idx, { type: e.target.value as ToolParameterSpec["type"] })}
+          >
             <option value="string">string</option>
             <option value="integer">integer</option>
             <option value="number">number</option>
@@ -48,12 +53,12 @@ export function ToolParameterEditor({ value, onChange }: Props) {
             <span className="md:sr-only">必填</span>
             <span className="md:hidden">必填</span>
           </label>
-          <button type="button" className="text-xs text-red-600 hover:underline md:text-center" onClick={() => remove(idx)}>
+          <button type="button" className="text-xs text-rose-600 hover:underline md:text-center" onClick={() => remove(idx)}>
             删除
           </button>
           <input
             className="input-field w-full md:col-span-4"
-            placeholder="描述（供 LLM 理解参数含义）"
+            placeholder="描述（供 LLM 理解参数含义）" aria-label="参数描述"
             value={row.description ?? ""}
             onChange={(e) => update(idx, { description: e.target.value })}
           />

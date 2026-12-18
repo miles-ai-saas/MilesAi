@@ -174,7 +174,7 @@ function StatsTrendChart({
           ))}
         </div>
         <div className="text-right">
-          <p className="text-[11px] text-ink-faint">近 {days} 天合计</p>
+          <p className="text-xs text-ink-faint">近 {days} 天合计</p>
           <p className="text-2xl font-bold tabular-nums" style={{ color: active.color }}>
             {active.formatTotal(stats[active.totalKey])}
           </p>
@@ -210,11 +210,21 @@ function StatsDailyTable({ rows }: { rows: DailyRow[] }) {
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="sticky top-0 z-[1] border-b border-line bg-surface-muted text-xs text-ink-muted">
             <tr>
-              <th className="whitespace-nowrap px-4 py-3 font-medium">日期</th>
-              <th className="whitespace-nowrap px-4 py-3 text-right font-medium">会话数</th>
-              <th className="whitespace-nowrap px-4 py-3 text-right font-medium">活跃用户</th>
-              <th className="whitespace-nowrap px-4 py-3 text-right font-medium">消息数</th>
-              <th className="whitespace-nowrap px-4 py-3 text-right font-medium">平均轮次</th>
+              <th scope="col" className="whitespace-nowrap px-4 py-3 font-medium">
+                日期
+              </th>
+              <th scope="col" className="whitespace-nowrap px-4 py-3 text-right font-medium">
+                会话数
+              </th>
+              <th scope="col" className="whitespace-nowrap px-4 py-3 text-right font-medium">
+                活跃用户
+              </th>
+              <th scope="col" className="whitespace-nowrap px-4 py-3 text-right font-medium">
+                消息数
+              </th>
+              <th scope="col" className="whitespace-nowrap px-4 py-3 text-right font-medium">
+                平均轮次
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line-soft">

@@ -17,6 +17,8 @@ export function MarketplaceMineView({ vm }: { vm: MarketplacePageVm }) {
       search={vm.search}
       onSearchChange={vm.setSearch}
       loading={vm.myApps.loading}
+      error={vm.myApps.error}
+      onRetry={() => void vm.myApps.reload().catch(() => {})}
       headerAction={
         <div className="flex flex-wrap items-center gap-2">
           <TagFilterDropdown value={vm.tagFilterIds} onChange={vm.setTagFilterIds} />

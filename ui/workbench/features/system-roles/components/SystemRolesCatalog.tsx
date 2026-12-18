@@ -3,6 +3,7 @@
 import { CardActions } from "@/components/resource/CardActions";
 import { ResourceItemCard } from "@/components/resource/ResourceItemCard";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
+import { InlineError } from "@/components/ui/InlineError";
 import type { SystemRolesPageVm } from "@/features/system-roles/hooks/use-system-roles-page";
 
 export function SystemRolesCatalog({ vm }: { vm: SystemRolesPageVm }) {
@@ -10,6 +11,10 @@ export function SystemRolesCatalog({ vm }: { vm: SystemRolesPageVm }) {
 
   if (list.loading) {
     return <p className="text-sm text-ink-muted">加载中…</p>;
+  }
+
+  if (list.error) {
+    return <InlineError message={list.error} onRetry={() => void list.reload().catch(() => {})} />;
   }
 
   return (

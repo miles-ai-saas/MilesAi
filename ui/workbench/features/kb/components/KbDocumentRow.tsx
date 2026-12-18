@@ -16,7 +16,7 @@ import { formatDateTime } from "@milesai/ui-shared/lib/datetime";
 const DOC_STATUS_TONE_CLASS: Record<DocumentStatusTone, string> = {
   success: "bg-emerald-50 text-emerald-800 ring-emerald-200",
   progress: "bg-sky-50 text-sky-800 ring-sky-200",
-  error: "bg-red-50 text-red-800 ring-red-200",
+  error: "bg-rose-50 text-rose-800 ring-rose-200",
   neutral: "bg-surface-muted text-ink-muted ring-line",
 };
 
@@ -72,7 +72,7 @@ export function KbDocumentRow({
   return (
     <li className="flex gap-3 rounded-lg border border-line bg-surface-muted/20 px-3 py-3 transition hover:bg-surface-muted/40">
       <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-[10px] font-bold text-ink-muted ring-1 ring-line"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-xs font-bold text-ink-muted ring-1 ring-line"
         aria-hidden
       >
         {icon}
@@ -88,16 +88,20 @@ export function KbDocumentRow({
         </p>
         {(hasFail || isDocumentFailed(doc.status)) && (
           <div className="mt-2">
-            <button type="button" className="text-left text-xs text-red-700 hover:underline" onClick={onToggleFail}>
+            <button type="button" className="text-left text-xs text-rose-700 hover:underline" onClick={onToggleFail}>
               {expanded ? "收起失败原因" : "查看失败原因"}
             </button>
-            {expanded && <p className="mt-1 whitespace-pre-wrap rounded-md bg-red-50 px-2 py-1.5 text-xs text-red-900">{doc.fail_reason}</p>}
+            {expanded && (
+              <p className="mt-1 whitespace-pre-wrap rounded-md bg-rose-50 px-2 py-1.5 text-xs text-rose-900" role="alert">
+                {doc.fail_reason}
+              </p>
+            )}
           </div>
         )}
       </div>
       <div className="flex shrink-0 flex-col items-end justify-center gap-1 sm:flex-row sm:items-center">
         {doc.status === "ready" && (doc.chunk_count ?? 0) > 0 && (
-          <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={onViewChunks}>
+          <button type="button" className="btn-compact" onClick={onViewChunks}>
             查看分片
           </button>
         )}
@@ -106,7 +110,7 @@ export function KbDocumentRow({
             {retrying ? "提交中…" : "重试入库"}
           </button>
         )}
-        <button type="button" className="btn-ghost px-2 py-1 text-xs text-red-600 hover:bg-red-50" onClick={onDelete}>
+        <button type="button" className="btn-compact-danger" onClick={onDelete}>
           删除
         </button>
       </div>

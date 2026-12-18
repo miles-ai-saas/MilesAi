@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { api } from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { filterBySearch } from "@/lib/filter-search";
 import type { ToolPageTab, ToolSourceTab } from "@/features/tools/lib/tool-labels";
 import type { ToolCatalogItem } from "@/lib/types";
@@ -18,6 +19,7 @@ type Params = {
 export function useToolsCatalog({ ready, pageTab, search, sourceTab, tagFilterIds }: Params) {
   const [catalog, setCatalog] = useState<ToolCatalogItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const logList = usePagedList(
     useCallback((p, s) => api.listToolInvocationLogs(p, s), []),
@@ -28,9 +30,12 @@ export function useToolsCatalog({ ready, pageTab, search, sourceTab, tagFilterId
 
   const reloadCatalog = useCallback(async () => {
     setLoading(true);
+    setCatalogError(null);
     try {
       const rows = await api.listToolCatalog(sourceTab || undefined, undefined, tagFilterIds.length ? tagFilterIds : undefined);
       setCatalog(rows);
+    } catch (e) {
+      setCatalogError(getApiErrorMessage(e, "工具目录加载失败"));
     } finally {
       setLoading(false);
     }
@@ -61,6 +66,7 @@ export function useToolsCatalog({ ready, pageTab, search, sourceTab, tagFilterId
   return {
     catalog,
     loading,
+    catalogError,
     logList,
     filtered,
     filteredLogs,

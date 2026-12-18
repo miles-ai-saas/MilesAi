@@ -38,7 +38,12 @@ export function AgentFormStepBindingsSection({ form, setForm, kbs, allAgents, a2
                   {a.name}
                 </label>
                 {bound && (
-                  <select className="input-field py-0.5 text-xs" value={bound.role_hint ?? ""} onChange={(e) => setSubRole(a.id, e.target.value)}>
+                  <select
+                    className="input-field py-0.5 text-xs"
+                    aria-label={`${a.name} 的协同角色`}
+                    value={bound.role_hint ?? ""}
+                    onChange={(e) => setSubRole(a.id, e.target.value)}
+                  >
                     {roleOptions.map((o) => (
                       <option key={o.value || "none"} value={o.value}>
                         {o.label}
@@ -109,7 +114,7 @@ export function AgentFormStepBindingsSection({ form, setForm, kbs, allAgents, a2
                 {bound && (
                   <input
                     className="input-field mt-2 w-full py-1 text-xs"
-                    placeholder="规则关键词，逗号分隔（命中则必调此外部 Agent）"
+                    placeholder="规则关键词，逗号分隔（命中则必调此外部 Agent）" aria-label="规则关键词"
                     value={(bound.trigger_keywords ?? []).join(", ")}
                     onChange={(e) => setA2aKeywords(p.id, e.target.value)}
                   />

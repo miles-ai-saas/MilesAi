@@ -39,16 +39,16 @@ export function AgentApiPanel({ agentId }: Props) {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line-soft bg-surface-subtle/50 px-6 py-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-md bg-brand-light px-2 py-0.5 font-mono text-[11px] font-semibold text-brand">POST</span>
+            <span className="inline-flex items-center rounded-md bg-brand-light px-2 py-0.5 font-mono text-xs font-semibold text-brand">POST</span>
             <span className="text-sm font-medium text-ink">正式 API 对接</span>
-            <span className="rounded border border-line px-1.5 py-px text-[10px] text-ink-faint">X-API-Key</span>
+            <span className="rounded border border-line px-1.5 py-px text-xs text-ink-faint">X-API-Key</span>
           </div>
           <p className="text-xs text-ink-muted">创建并保管 API Key，调用开放入口完成生产对接；调试 Token 仅建议本地试通。</p>
         </div>
       </div>
 
       {error && (
-        <p className="shrink-0 border-b border-line-soft bg-red-50/90 px-6 py-2 text-xs text-red-700" role="alert">
+        <p className="shrink-0 border-b border-line-soft bg-rose-50/90 px-6 py-2 text-xs text-rose-700" role="alert">
           {error}
         </p>
       )}
@@ -66,25 +66,25 @@ export function AgentApiPanel({ agentId }: Props) {
                   <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 text-xs sm:grid-cols-[6.5rem_minmax(0,1fr)]">
                     <dt className="pt-0.5 text-ink-muted">Method</dt>
                     <dd className="min-w-0 text-ink">
-                      <span className="inline-flex rounded-md bg-brand-light px-1.5 py-0.5 font-mono text-[11px] font-semibold text-brand">POST</span>
+                      <span className="inline-flex rounded-md bg-brand-light px-1.5 py-0.5 font-mono text-xs font-semibold text-brand">POST</span>
                     </dd>
                   </div>
                   <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 text-xs sm:grid-cols-[6.5rem_minmax(0,1fr)]">
                     <dt className="pt-0.5 text-ink-muted">URL</dt>
                     <dd className="min-w-0 text-ink">
-                      <code className="block break-all rounded-md bg-surface-subtle px-2 py-1.5 font-mono text-[11px] leading-snug">{openUrl}</code>
+                      <code className="block break-all rounded-md bg-surface-subtle px-2 py-1.5 font-mono text-xs leading-snug">{openUrl}</code>
                     </dd>
                   </div>
                   <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 text-xs sm:grid-cols-[6.5rem_minmax(0,1fr)]">
                     <dt className="pt-0.5 text-ink-muted">Auth</dt>
                     <dd className="min-w-0 text-ink">
-                      <code className="font-mono text-[11px]">X-API-Key: mil_…</code>
+                      <code className="font-mono text-xs">X-API-Key: mil_…</code>
                     </dd>
                   </div>
                   <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 text-xs sm:grid-cols-[6.5rem_minmax(0,1fr)]">
                     <dt className="pt-0.5 text-ink-muted">兼容</dt>
                     <dd className="min-w-0 text-ink">
-                      <span className="text-[11px] text-ink-muted">亦可对 `/agents/{"{id}"}/chat` 使用同一 X-API-Key</span>
+                      <span className="text-xs text-ink-muted">亦可对 `/agents/{"{id}"}/chat` 使用同一 X-API-Key</span>
                     </dd>
                   </div>
                 </dl>

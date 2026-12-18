@@ -2,6 +2,7 @@
 
 /** 资源表单内标签选择（链路 §3）。 */
 import { useCallback, useEffect, useState } from "react";
+import { isSubmitEnter } from "@/lib/keyboard";
 import { api } from "@/lib/api";
 import type { TenantTag } from "@/lib/types";
 
@@ -70,11 +71,11 @@ export function TagPicker({ value, onChange, disabled }: Props) {
         <div className="flex flex-wrap gap-2">
           <input
             className="input-field min-w-[8rem] flex-1 text-sm"
-            placeholder="输入新标签名，回车创建"
+            placeholder="输入新标签名，回车创建" aria-label="新标签名"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (isSubmitEnter(e)) {
                 e.preventDefault();
                 void createAndAdd();
               }

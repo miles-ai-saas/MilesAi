@@ -45,10 +45,10 @@ export function ModelCatalogDetailAside({ vm }: { vm: ModelCatalogDetailPageVm }
       </section>
 
       {model.publish_status !== "published" && (
-        <section className="card border-red-200 p-5">
-          <h2 className="text-sm font-semibold text-red-700">危险操作</h2>
+        <section className="card border-rose-200 p-5">
+          <h2 className="text-sm font-semibold text-rose-700">危险操作</h2>
           <p className="mt-1 text-xs cell-muted">已发布模型需先下架才能删除。</p>
-          <button type="button" className="mt-3 text-sm text-red-600 hover:underline" disabled={actionBusy} onClick={() => void onDelete()}>
+          <button type="button" className="mt-3 text-sm text-rose-600 hover:underline" disabled={actionBusy} onClick={() => void onDelete()}>
             删除模型
           </button>
         </section>

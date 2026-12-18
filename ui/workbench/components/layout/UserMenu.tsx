@@ -1,13 +1,16 @@
 "use client";
 
 /** 顶栏用户菜单与退出（链路 §1 `api.logout`）。 */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useAuthStore } from "@/lib/auth-store";
 
 export function UserMenu({ variant = "sidebar" }: { variant?: "sidebar" | "header" }) {
   const user = useAuthStore((s) => s.user);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
   const isHeader = variant === "header";
 
   useEffect(() => {
@@ -18,15 +21,42 @@ export function UserMenu({ variant = "sidebar" }: { variant?: "sidebar" | "heade
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    // 打开后把焦点移入菜单第一项，键盘用户可直接回车执行
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
+
+  const onMenuKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    if (items.length === 0) return;
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      items[(index + 1) % items.length].focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(index - 1 + items.length) % items.length].focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    } else if (e.key === "Tab") {
+      // 菜单非模态：Tab 离开即收起，不打断焦点按文档顺序移动
+      setOpen(false);
+    }
+  };
 
   if (!user) {
     return isHeader ? null : <div className="h-14 border-t border-line-soft" />;
@@ -44,8 +74,10 @@ export function UserMenu({ variant = "sidebar" }: { variant?: "sidebar" | "heade
             ? `px-2 py-1.5 ${open ? "bg-brand-light" : "hover:bg-surface-muted"}`
             : `w-full px-2 py-2 text-left ${open ? "bg-brand-light" : "hover:bg-surface-muted"}`
         }`}
+        ref={triggerRef}
         aria-expanded={open}
         aria-haspopup="menu"
+        aria-controls={open ? menuId : undefined}
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-foreground">{initial}</span>
         {!isHeader && (
@@ -66,7 +98,11 @@ export function UserMenu({ variant = "sidebar" }: { variant?: "sidebar" | "heade
 
       {open && (
         <div
+          ref={menuRef}
+          id={menuId}
           role="menu"
+          aria-label="账户菜单"
+          onKeyDown={onMenuKeyDown}
           className={`absolute z-50 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-panel ${
             isHeader ? "right-0 top-full mt-1 w-48" : "bottom-full left-3 right-3 mb-1"
           }`}

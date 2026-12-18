@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_PAGE_SIZE, normalizePageResult, type PageResult } from "../lib/pagination";
+import { DEFAULT_PAGE_SIZE, normalizePageResult, totalPages, type PageResult } from "../lib/pagination";
 
 export type UsePagedListOptions = {
   enabled?: boolean;
@@ -45,6 +45,14 @@ export function usePagedList<T>(fetcher: (page: number, size: number) => Promise
         const raw = await fetcherRef.current(page, size);
         const res = normalizePageResult<T>(raw);
         if (!cancelled) {
+          // 当前页被删空（如删除末页最后一条）：自动退到仍存在的最后一页，而不是停在空页
+          const last = totalPages(res.total, size);
+          if (res.items.length === 0 && res.total > 0 && page > last) {
+            setTotal(res.total);
+            setItems([]);
+            setPage(last);
+            return;
+          }
           setItems(res.items);
           setTotal(res.total);
         }
@@ -67,6 +75,13 @@ export function usePagedList<T>(fetcher: (page: number, size: number) => Promise
     setError(null);
     try {
       const res = normalizePageResult<T>(await fetcherRef.current(page, size));
+      const last = totalPages(res.total, size);
+      if (res.items.length === 0 && res.total > 0 && page > last) {
+        setTotal(res.total);
+        setItems([]);
+        setPage(last);
+        return;
+      }
       setItems(res.items);
       setTotal(res.total);
     } catch (e) {

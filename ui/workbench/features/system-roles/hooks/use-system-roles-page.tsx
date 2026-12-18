@@ -25,7 +25,10 @@ export function useSystemRolesPage() {
 
   useEffect(() => {
     if (!ready) return;
-    void api.listPermissionGroups().then(setGroups);
+    void api
+      .listPermissionGroups()
+      .then(setGroups)
+      .catch(() => setGroups([]));
   }, [ready]);
 
   const allPerms = groups.flatMap((g) => g.permissions);

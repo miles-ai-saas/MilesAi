@@ -98,11 +98,7 @@ export function SimpleLineChart({ points, color = "var(--brand)", className = ""
         {visibleXLabels.map((c) => {
           const leftPct = n === 1 ? 50 : (c.index / (n - 1)) * 100;
           return (
-            <span
-              key={`${c.label}-${c.index}`}
-              className="absolute -translate-x-1/2 whitespace-nowrap text-[10px] text-ink-faint"
-              style={{ left: `${leftPct}%` }}
-            >
+            <span key={`${c.label}-${c.index}`} className="absolute -translate-x-1/2 whitespace-nowrap text-xs text-ink-faint" style={{ left: `${leftPct}%` }}>
               {c.label}
             </span>
           );

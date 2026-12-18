@@ -93,7 +93,11 @@ export function WordLibraryDialog({ open, library, onClose, onSaved }: Props) {
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="rounded border-line text-brand" />
           <span>启用词库（停用后库内词条不参与扫描）</span>
         </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && (
+          <p className="text-sm text-rose-600" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </ResourceDialog>
   );

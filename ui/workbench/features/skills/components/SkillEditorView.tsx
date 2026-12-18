@@ -115,7 +115,11 @@ function SkillEditorMain({ vm }: { vm: SkillEditorPageVm }) {
           <CodeEditor fill language={codeLanguageFromPath(activePath)} value={content} onChange={updateContent} aria-label={`编辑 ${activePath}`} />
         </>
       )}
-      {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
+      {err && (
+        <p className="mt-2 text-xs text-rose-600" role="alert">
+          {err}
+        </p>
+      )}
     </main>
   );
 }
@@ -141,7 +145,7 @@ function SkillEditorSidebar({ vm }: { vm: SkillEditorPageVm }) {
   } = vm;
 
   return (
-    <aside className="w-56 shrink-0 border-r border-line bg-surface-elevated p-3">
+    <aside className="w-56 shrink-0 border-r border-line bg-surface p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-ink-muted">文件</p>
         <button type="button" className="text-xs text-brand hover:underline disabled:opacity-50" disabled={reindexing} onClick={() => void onReindex()}>
@@ -180,8 +184,8 @@ function SkillEditorSidebar({ vm }: { vm: SkillEditorPageVm }) {
                     <button
                       type="button"
                       title="删除文件"
-                      className="shrink-0 rounded px-1 text-xs text-red-600 opacity-0 hover:bg-red-50 group-hover:opacity-100"
-                      onClick={() => void onDeleteFile(f.path)}
+                      className="shrink-0 rounded px-1 text-xs text-rose-600 opacity-0 hover:bg-rose-50 group-hover:opacity-100"
+                      onClick={() => onDeleteFile(f.path)}
                     >
                       ×
                     </button>
@@ -197,6 +201,7 @@ function SkillEditorSidebar({ vm }: { vm: SkillEditorPageVm }) {
         <p className="text-xs font-medium text-ink-muted">新建文件</p>
         <select
           className="w-full rounded border border-line bg-surface px-2 py-1 text-xs"
+          aria-label="新建文件所在目录"
           value={newFilePrefix}
           onChange={(e) => setNewFilePrefix(e.target.value as "references" | "scripts" | "assets")}
         >
@@ -208,6 +213,7 @@ function SkillEditorSidebar({ vm }: { vm: SkillEditorPageVm }) {
           type="text"
           className="w-full rounded border border-line bg-surface px-2 py-1 text-xs"
           placeholder={newFilePrefix === "scripts" ? "example.py" : "guide.md"}
+          aria-label="新文件名"
           value={newFileName}
           onChange={(e) => setNewFileName(e.target.value)}
         />
@@ -242,7 +248,9 @@ export function SkillEditorView({ vm }: { vm: SkillEditorPageVm }) {
   if (!skill) {
     return (
       <div className="p-8">
-        <p className="text-red-600">{err || "技能包不存在"}</p>
+        <p className="text-rose-600" role="alert">
+          {err || "技能包不存在"}
+        </p>
         <Link href="/workbench/skills" className="mt-4 text-sm text-brand hover:underline">
           返回列表
         </Link>
@@ -251,12 +259,15 @@ export function SkillEditorView({ vm }: { vm: SkillEditorPageVm }) {
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col">
-      <SkillEditorHeader vm={vm} />
-      <div className="flex min-h-0 flex-1">
-        <SkillEditorSidebar vm={vm} />
-        <SkillEditorMain vm={vm} />
+    <>
+      <div className="flex h-[calc(100vh-4rem)] flex-col">
+        <SkillEditorHeader vm={vm} />
+        <div className="flex min-h-0 flex-1">
+          <SkillEditorSidebar vm={vm} />
+          <SkillEditorMain vm={vm} />
+        </div>
       </div>
-    </div>
+      {vm.confirmDialog}
+    </>
   );
 }

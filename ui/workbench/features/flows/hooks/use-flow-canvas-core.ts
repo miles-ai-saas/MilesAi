@@ -1,7 +1,7 @@
 "use client";
 
 import { addEdge, useEdgesState, useNodesState, type Connection, type Node, type EdgeChange, type NodeChange } from "@xyflow/react";
-import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useState, type Ref } from "react";
 import type { FlowCanvasHandle, FlowCanvasProps } from "@/features/flows/components/FlowCanvas";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { useFlowCanvasHistory } from "@/features/flows/hooks/use-flow-canvas-history";
@@ -49,13 +49,16 @@ export function useFlowCanvasCore({ initialGraph, onGraphChange, canvasRef, forw
     [setNodes],
   );
 
-  const imperativeHandle: FlowCanvasHandle = {
-    loadGraph: applyGraph,
-    selectNode,
-  };
+  const imperativeHandle = useMemo<FlowCanvasHandle>(
+    () => ({
+      loadGraph: applyGraph,
+      selectNode,
+    }),
+    [applyGraph, selectNode],
+  );
 
-  useImperativeHandle(forwardedRef, () => imperativeHandle, [applyGraph, selectNode]);
-  useImperativeHandle(canvasRef as Ref<FlowCanvasHandle> | undefined, () => imperativeHandle, [applyGraph, selectNode]);
+  useImperativeHandle(forwardedRef, () => imperativeHandle, [imperativeHandle]);
+  useImperativeHandle(canvasRef as Ref<FlowCanvasHandle> | undefined, () => imperativeHandle, [imperativeHandle]);
 
   useEffect(() => {
     if (initialGraph) {

@@ -38,7 +38,11 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
   }
 
   if (runDetailError && !runDetail) {
-    return <p className="py-12 text-center text-sm text-red-600">{runDetailError}</p>;
+    return (
+      <p className="py-12 text-center text-sm text-rose-600" role="alert">
+        {runDetailError}
+      </p>
+    );
   }
 
   if (!runDetail) return null;
@@ -59,7 +63,11 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
               <span>{formatRunSummary(runDetail.summary)}</span>
             </div>
             {isEvalRunActive(runDetail.status) ? <p className="text-xs text-brand">运行中，自动刷新中…</p> : null}
-            {runDetail.error_message ? <p className="text-sm text-red-600">{runDetail.error_message}</p> : null}
+            {runDetail.error_message ? (
+              <p className="text-sm text-rose-600" role="alert">
+                {runDetail.error_message}
+              </p>
+            ) : null}
           </div>
           {runDetail.status === "pending" ? (
             <button type="button" className="btn-sm-primary" onClick={() => void startRun(runDetail)}>
@@ -95,12 +103,12 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-line bg-surface-muted/40 text-xs text-ink-muted">
               <tr>
-                <th className="px-3 py-2 font-medium">状态</th>
-                <th className="px-3 py-2 font-medium">通过</th>
-                <th className="px-3 py-2 font-medium">得分</th>
-                <th className="px-3 py-2 font-medium">耗时</th>
-                <th className="px-3 py-2 font-medium">答案预览</th>
-                <th className="px-3 py-2 font-medium">call_id</th>
+                <th scope="col" className="px-3 py-2 font-medium">状态</th>
+                <th scope="col" className="px-3 py-2 font-medium">通过</th>
+                <th scope="col" className="px-3 py-2 font-medium">得分</th>
+                <th scope="col" className="px-3 py-2 font-medium">耗时</th>
+                <th scope="col" className="px-3 py-2 font-medium">答案预览</th>
+                <th scope="col" className="px-3 py-2 font-medium">call_id</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -118,7 +126,7 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
                       {item.passed === true ? (
                         <span className="text-green-700">通过</span>
                       ) : item.passed === false ? (
-                        <span className="text-red-600">未通过</span>
+                        <span className="text-rose-600">未通过</span>
                       ) : (
                         "—"
                       )}
@@ -126,7 +134,7 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
                     <td className="px-3 py-2">{item.score ?? "—"}</td>
                     <td className="px-3 py-2">{item.latency_ms} ms</td>
                     <td className="max-w-xs px-3 py-2 text-xs text-ink-muted line-clamp-2">{item.answer_preview || item.error_message || "—"}</td>
-                    <td className="px-3 py-2 font-mono text-[11px] text-ink-faint">
+                    <td className="px-3 py-2 font-mono text-xs text-ink-faint">
                       {item.call_id ? (
                         <button
                           type="button"
@@ -148,13 +156,13 @@ export function EvalRunDetailTab({ vm }: { vm: EvalPageVm }) {
         </div>
         {totalPages > 1 ? (
           <div className="flex items-center justify-end gap-2 text-sm">
-            <button type="button" className="btn-ghost text-xs" disabled={runItemsPage <= 1} onClick={() => setRunItemsPage((p) => Math.max(1, p - 1))}>
+            <button type="button" className="btn-compact" disabled={runItemsPage <= 1} onClick={() => setRunItemsPage((p) => Math.max(1, p - 1))}>
               上一页
             </button>
             <span className="text-ink-muted">
               {runItemsPage} / {totalPages}
             </span>
-            <button type="button" className="btn-ghost text-xs" disabled={runItemsPage >= totalPages} onClick={() => setRunItemsPage((p) => p + 1)}>
+            <button type="button" className="btn-compact" disabled={runItemsPage >= totalPages} onClick={() => setRunItemsPage((p) => p + 1)}>
               下一页
             </button>
           </div>

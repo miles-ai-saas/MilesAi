@@ -21,7 +21,7 @@ function CardMain({ title, description, meta, badge }: Pick<Props, "title" | "de
     <>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 font-medium text-ink line-clamp-1">{title}</div>
-        {badge && <span className="shrink-0 rounded bg-brand-light px-2 py-0.5 text-[10px] text-brand">{badge}</span>}
+        {badge && <span className="shrink-0 rounded bg-brand-light px-2 py-0.5 text-xs text-brand">{badge}</span>}
       </div>
       {description && <p className="mt-2 flex-1 text-xs leading-relaxed text-ink-muted line-clamp-3">{description}</p>}
       {meta && <div className="mt-3 text-xs text-ink-faint">{meta}</div>}

@@ -169,7 +169,11 @@ function FlowDetailDialog({
             </div>
           </dl>
 
-          {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          {error && (
+            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="overflow-hidden rounded-xl border border-line bg-surface-muted/30">
             <p className="border-b border-line-soft px-4 py-2 text-xs font-medium text-ink-muted">画布预览</p>
@@ -227,6 +231,8 @@ export function FlowsPageView({ vm }: { vm: FlowsPageVm }) {
         search={search}
         onSearchChange={setSearch}
         loading={!ready || list.loading}
+        error={list.error}
+        onRetry={() => void list.reload().catch(() => {})}
         headerAction={
           <div className="flex flex-wrap items-center gap-2">
             <TagFilterDropdown value={tagFilterIds} onChange={setTagFilterIds} />

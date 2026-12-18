@@ -41,7 +41,7 @@ export function ModelCatalogPageView({ vm }: { vm: ModelCatalogPageVm }) {
               onChange={(e) => vm.setImportText(e.target.value)}
               spellCheck={false}
             />
-            {vm.importErr ? <p className="mt-2 text-sm text-red-600">{vm.importErr}</p> : null}
+            {vm.importErr ? <p className="mt-2 text-sm text-rose-600">{vm.importErr}</p> : null}
             {vm.importMsg ? <p className="mt-2 text-sm text-emerald-700">{vm.importMsg}</p> : null}
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" className="btn-ghost" disabled={vm.importBusy} onClick={() => vm.setImportOpen(false)}>

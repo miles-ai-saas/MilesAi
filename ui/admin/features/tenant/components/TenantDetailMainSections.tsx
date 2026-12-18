@@ -65,9 +65,9 @@ export function TenantDetailBillsSection({ vm }: { vm: TenantDetailPageVm }) {
           <table className="admin-table">
             <thead>
               <tr>
-                <th className="col-center col-numeric">周期</th>
-                <th className="col-center col-numeric">金额</th>
-                <th className="col-center">状态</th>
+                <th scope="col" className="col-center col-numeric">周期</th>
+                <th scope="col" className="col-center col-numeric">金额</th>
+                <th scope="col" className="col-center">状态</th>
               </tr>
             </thead>
             <tbody>

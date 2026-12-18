@@ -15,6 +15,8 @@ type Props = {
   cancelLabel?: string;
   destructive?: boolean;
   loading?: boolean;
+  /** 确认回调失败时的原因：显示在弹窗内并按 alert 播报，弹窗保持打开以便重试 */
+  error?: string | null;
   onClose: () => void;
   onConfirm: () => void;
 };
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   cancelLabel = "取消",
   destructive = false,
   loading = false,
+  error = null,
   onClose,
   onConfirm,
 }: Props) {
@@ -43,26 +46,22 @@ export function ConfirmDialog({
         if (!loading) onClose();
       }}
       footer={
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn-ghost" disabled={loading} onClick={onClose}>
+        <>
+          <button type="button" className="btn-secondary" disabled={loading} onClick={onClose}>
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            className={
-              destructive
-                ? "rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                : "btn-primary"
-            }
-            disabled={loading}
-            onClick={onConfirm}
-          >
+          <button type="button" className={destructive ? "btn-danger" : "btn-primary"} disabled={loading} onClick={onConfirm}>
             {loading ? "处理中…" : confirmLabel}
           </button>
-        </div>
+        </>
       }
     >
       {body}
+      {error ? (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          {error}
+        </p>
+      ) : null}
     </ResourceDialog>
   );
 }

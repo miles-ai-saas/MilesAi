@@ -66,6 +66,7 @@ function FlowVersionDiffPanel({ vm, currentVersion }: { vm: FlowVersionHistoryVm
         <span className="text-ink-muted">左侧 v{selected} ↔ 右侧 v</span>
         <select
           className="input-field !w-auto text-xs"
+          aria-label="选择对比版本"
           value={diffTarget ?? ""}
           onChange={(e) => {
             const v = Number(e.target.value);
@@ -85,7 +86,7 @@ function FlowVersionDiffPanel({ vm, currentVersion }: { vm: FlowVersionHistoryVm
             <div>
               <p className="mb-1 text-ink-faint">v{selected}</p>
               {diffResult.a.slice(0, 80).map((line, i) => (
-                <p key={i} className={diffResult.b[i] !== line ? "bg-red-50 text-red-700" : "text-ink-muted"}>
+                <p key={i} className={diffResult.b[i] !== line ? "bg-rose-50 text-rose-700" : "text-ink-muted"}>
                   {line || " "}
                 </p>
               ))}
@@ -114,7 +115,7 @@ function FlowVersionListPanel({ vm, currentVersion }: { vm: FlowVersionHistoryVm
       <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-2.5">
         <span className="text-xs font-semibold uppercase tracking-wide text-ink-faint">版本列表</span>
         {!loading && versions.length > 0 && (
-          <span className="rounded-md bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">{versions.length}</span>
+          <span className="rounded-md bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-ink-muted">{versions.length}</span>
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
@@ -142,10 +143,10 @@ function FlowVersionListPanel({ vm, currentVersion }: { vm: FlowVersionHistoryVm
                   >
                     <div className="flex items-center gap-2">
                       <span className={`font-semibold tabular-nums ${active ? "text-brand" : "text-ink"}`}>v{v.version}</span>
-                      {isCurrent && <span className="rounded bg-brand/15 px-1.5 py-0.5 text-[10px] font-medium text-brand">当前</span>}
+                      {isCurrent && <span className="rounded bg-brand/15 px-1.5 py-0.5 text-xs font-medium text-brand">当前</span>}
                     </div>
                     {v.remark && <p className="mt-1 line-clamp-2 text-xs leading-snug text-ink-muted">{v.remark}</p>}
-                    <p className="mt-1 text-[10px] text-ink-faint">{formatVersionTime(v.created_at)}</p>
+                    <p className="mt-1 text-xs text-ink-faint">{formatVersionTime(v.created_at)}</p>
                   </button>
                 </li>
               );
@@ -210,7 +211,11 @@ export function FlowVersionHistoryDialog(props: FlowVersionHistoryProps) {
       footer={<FlowVersionHistoryFooter vm={vm} currentVersion={props.currentVersion} onClose={props.onClose} />}
     >
       <div className="-mx-2 -mt-2 flex h-[calc(100dvh-14rem-10.5rem)] min-h-[min(420px,60vh)] flex-col overflow-hidden sm:-mx-4">
-        {vm.error && <p className="mb-3 shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{vm.error}</p>}
+        {vm.error && (
+          <p className="mb-3 shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+            {vm.error}
+          </p>
+        )}
 
         <FlowVersionDiffPanel vm={vm} currentVersion={props.currentVersion} />
 

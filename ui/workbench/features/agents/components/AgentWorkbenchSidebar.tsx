@@ -119,7 +119,7 @@ export function AgentWorkbenchSidebar({ agent, activeTab, panelOpen, collapsed, 
                     {active && <span className="absolute bottom-3 left-0 top-3 w-1 rounded-r bg-brand" aria-hidden />}
                     <WorkbenchTabIcon tab={item.id} className={`h-5 w-5 shrink-0 ${active ? "text-brand" : "text-ink-muted"}`} />
                     <span className="min-w-0 flex-1 font-medium leading-snug">{item.label}</span>
-                    {!item.ready && <span className="shrink-0 rounded border border-line px-1 py-px text-[10px] leading-none text-ink-faint">待开</span>}
+                    {!item.ready && <span className="shrink-0 rounded border border-line px-1 py-px text-xs leading-none text-ink-faint">待开</span>}
                   </button>
                 );
               })}

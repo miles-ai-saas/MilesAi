@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { A2aAgentsTab } from "@/features/agents/components/A2aAgentsTab";
 import { AgentDetailDialog } from "@/features/agents/components/AgentDetailDialog";
 import { AgentFormDialog } from "@/features/agents/components/AgentFormDialog";
@@ -13,6 +14,7 @@ import { TagChips } from "@/components/tag/TagChips";
 import { TagFilterDropdown } from "@/components/tag/TagFilterDropdown";
 import { TagManageDialog } from "@/components/tag/TagManageDialog";
 import { FilterChip } from "@/components/ui/FilterChip";
+import { InlineError } from "@/components/ui/InlineError";
 import { StatChip } from "@/components/ui/StatChip";
 import type { AgentsPageVm } from "@/features/agents/hooks/use-agents-page";
 import { AGENTS_TAB_ITEMS } from "@/features/agents/hooks/use-agents-page";
@@ -54,6 +56,7 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
     onExport,
     onImportFile,
   } = vm;
+  const [actionError, setActionError] = useState("");
 
   return (
     <>
@@ -65,13 +68,15 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
         onSearchChange={setSearch}
         showSearch={tab !== "a2a"}
         loading={tab !== "a2a" && list.loading}
+        error={tab !== "a2a" ? list.error : null}
+        onRetry={() => void list.reload().catch(() => {})}
         tabs={AGENTS_TAB_ITEMS}
         activeTab={tab}
         onTabChange={onTabChange}
         headerAction={
           tab !== "a2a" ? (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="btn-ghost shrink-0 text-sm" disabled={list.loading} onClick={() => void list.reload()}>
+              <button type="button" className="btn-ghost shrink-0 text-sm" disabled={list.loading} onClick={() => void list.reload().catch(() => {})}>
                 {list.loading ? "刷新中…" : "刷新"}
               </button>
               <TagFilterDropdown value={tagFilterIds} onChange={setTagFilterIds} />
@@ -88,10 +93,11 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
                     const file = e.target.files?.[0];
                     e.target.value = "";
                     if (!file) return;
+                    setActionError("");
                     try {
                       await onImportFile(file);
                     } catch (err) {
-                      alert(`导入失败: ${err instanceof Error ? err.message : err}`);
+                      setActionError(`导入失败: ${err instanceof Error ? err.message : err}`);
                     }
                   }}
                 />
@@ -109,6 +115,7 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
           <A2aAgentsTab />
         ) : (
           <>
+            {actionError ? <InlineError className="col-span-full" message={actionError} /> : null}
             <div className="col-span-full grid gap-3 sm:grid-cols-3">
               <StatChip label="智能体总数" value={String(list.total)} hint={AGENTS_TAB_ITEMS.find((t) => t.key === tab)?.label} />
               <StatChip label="本页已启用" value={String(pageStats.enabled)} hint={`已绑知识库 ${pageStats.withKb}（当前筛选）`} />
@@ -135,7 +142,7 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
               return (
                 <ResourceItemCard
                   key={a.id}
-                  title={<AgentRenameInline agentId={a.id} name={a.name} prominent onRenamed={() => list.reload()} />}
+                  title={<AgentRenameInline agentId={a.id} name={a.name} prominent onRenamed={() => void list.reload().catch(() => {})} />}
                   description={a.description ?? "未填写描述"}
                   badge={agentStatusLabel(a.status, agentMeta)}
                   muted={disabled}
@@ -161,8 +168,9 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
                         {
                           label: "导出",
                           onClick: () => {
+                            setActionError("");
                             void onExport(a).catch((err) => {
-                              alert(`导出失败: ${err instanceof Error ? err.message : err}`);
+                              setActionError(`导出失败: ${err instanceof Error ? err.message : err}`);
                             });
                           },
                         },
@@ -186,7 +194,7 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
       <AgentDetailDialog
         open={Boolean(viewingId)}
         agentId={viewingId}
-        onRenamed={() => list.reload()}
+        onRenamed={() => void list.reload().catch(() => {})}
         onClose={() => setViewingId(null)}
         onEdit={(a) => {
           setViewingId(null);
@@ -204,7 +212,7 @@ export function AgentsPageView({ vm }: { vm: AgentsPageVm }) {
         title={editing ? "编辑智能体" : "新建智能体"}
         agent={editing}
         onClose={() => setDialogOpen(false)}
-        onSaved={() => list.reload()}
+        onSaved={() => void list.reload().catch(() => {})}
       />
       <TagManageDialog open={tagManageOpen} onClose={() => setTagManageOpen(false)} />
       {confirmDialog}

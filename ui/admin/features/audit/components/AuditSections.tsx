@@ -93,13 +93,13 @@ export function AuditLogListSection({ vm }: { vm: AuditPageVm }) {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th className="col-compact">时间</th>
-                  <th>操作人</th>
-                  <th>动作</th>
-                  <th>租户</th>
-                  <th>资源</th>
-                  <th className="col-compact">IP</th>
-                  <th>说明</th>
+                  <th scope="col" className="col-compact">时间</th>
+                  <th scope="col">操作人</th>
+                  <th scope="col">动作</th>
+                  <th scope="col">租户</th>
+                  <th scope="col">资源</th>
+                  <th scope="col" className="col-compact">IP</th>
+                  <th scope="col">说明</th>
                 </tr>
               </thead>
               <tbody>

@@ -13,10 +13,13 @@ export function SystemConfigCategoriesSection({ vm }: { vm: SystemConfigPageVm }
           <ul className="mt-4 space-y-4">
             {items.map((item) => (
               <li key={item.key}>
-                <label className="block text-sm font-medium text-ink">{item.label}</label>
+                <label className="block text-sm font-medium text-ink" htmlFor={`cfg-${item.key}`}>
+                  {item.label}
+                </label>
                 <p className="text-xs text-ink-muted">{item.description}</p>
                 <div className="mt-2 flex gap-2">
                   <input
+                    id={`cfg-${item.key}`}
                     className="input-field flex-1"
                     value={values[item.key] ?? ""}
                     onChange={(e) => setValues((v) => ({ ...v, [item.key]: e.target.value }))}

@@ -50,8 +50,15 @@ export function AgentTracePanel({ messages, selectedTurnIndex, onSelectTurnIndex
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 space-y-3 border-b border-line-soft px-6 py-4">
         <div>
-          <label className="mb-1 block text-xs font-medium text-ink-muted">选择回复</label>
-          <select className="input-field text-xs" value={selectedTurnIndex} onChange={(e) => onSelectTurnIndex(Number(e.target.value))}>
+          <label className="mb-1 block text-xs font-medium text-ink-muted" htmlFor="agent-trace-turn-select">
+            选择回复
+          </label>
+          <select
+            id="agent-trace-turn-select"
+            className="input-field text-xs"
+            value={selectedTurnIndex}
+            onChange={(e) => onSelectTurnIndex(Number(e.target.value))}
+          >
             {turns.map((t) => (
               <option key={t.messageIndex} value={t.turnIndex}>
                 #{t.turnIndex + 1} · {t.userQuery.slice(0, 36) || "（无用户问题）"}
@@ -64,19 +71,19 @@ export function AgentTracePanel({ messages, selectedTurnIndex, onSelectTurnIndex
         <div className="rounded-lg border border-line-soft bg-surface-muted/60 px-3 py-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-ink-faint">X-Trace-Id</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">X-Trace-Id</p>
               <p className="mt-0.5 break-all font-mono text-xs text-ink">{selected?.traceId ?? "—"}</p>
             </div>
             <button
               type="button"
-              className="btn-sm-outline shrink-0 px-2 py-1 text-[11px]"
+              className="btn-sm-outline shrink-0 px-2 py-1 text-xs"
               disabled={!selected?.traceId}
               onClick={() => void onCopy(" trace_id", selected?.traceId ?? "")}
             >
               复制
             </button>
           </div>
-          <p className="mt-2 text-[11px] text-ink-muted">
+          <p className="mt-2 text-xs text-ink-muted">
             步骤数 {selected?.steps.length ?? 0}
             {selected?.steps.length ? "" : " · 该轮无 steps 记录"}
           </p>
@@ -90,14 +97,14 @@ export function AgentTracePanel({ messages, selectedTurnIndex, onSelectTurnIndex
           <h3 className="text-xs font-medium text-ink">执行步骤 JSON</h3>
           <button
             type="button"
-            className="btn-sm-ghost px-2 py-1 text-[11px]"
+            className="btn-sm-ghost px-2 py-1 text-xs"
             disabled={!payload}
             onClick={() => void onCopy(" JSON", JSON.stringify(payload, null, 2))}
           >
             复制全部
           </button>
         </div>
-        <pre className="min-h-0 flex-1 overflow-auto rounded-lg border border-line-soft bg-surface-muted p-3 font-mono text-[11px] leading-relaxed text-ink">
+        <pre className="min-h-0 flex-1 overflow-auto rounded-lg border border-line-soft bg-surface-muted p-3 font-mono text-xs leading-relaxed text-ink">
           {JSON.stringify(payload, null, 2)}
         </pre>
       </div>

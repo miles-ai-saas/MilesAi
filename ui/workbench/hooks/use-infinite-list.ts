@@ -3,9 +3,13 @@
 /**
  * 滚动加载更多（链路 §5 对话页智能体列表等）：首屏 replace，后续 append。
  * 与 `usePagedList` 二选一，勿混用同一数据源。
+ *
+ * 翻页失败必须暴露成可重试的错误态：否则哨兵仍在可视区内，底部观察器会在
+ * 「失败 → 停止 loading → 再次触发」之间死循环打接口。
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getApiErrorMessage } from "@/lib/api-error";
 import type { PageResult } from "@/lib/types";
 import { DEFAULT_PAGE_SIZE, normalizePageResult } from "@/lib/pagination";
 
@@ -20,66 +24,90 @@ export function useInfiniteList<T>(
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
 
+  /** 每次重置 / 重新加载自增，丢弃旧请求的回包（含还在路上的 loadMore） */
+  const generationRef = useRef(0);
+
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const hasMore = items.length < total;
 
   const loadPage = useCallback(
-    async (targetPage: number, mode: "replace" | "append") => {
+    async (targetPage: number) => {
       const raw = await fetcherRef.current(targetPage, pageSize);
-      const res = normalizePageResult<T>(raw);
-      setTotal(res.total);
-      setPage(targetPage);
-      setItems((prev) => (mode === "append" ? [...prev, ...res.items] : res.items));
-      return res;
+      return normalizePageResult<T>(raw);
     },
     [pageSize],
   );
 
   useEffect(() => {
-    setPage(1);
+    if (!enabled) return;
+    const generation = ++generationRef.current;
+    setLoading(true);
+    setError(null);
     setItems([]);
     setTotal(0);
-  }, [resetKey]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
+    setPage(1);
     (async () => {
-      setLoading(true);
       try {
-        await loadPage(1, "replace");
+        const res = await loadPage(1);
+        if (generationRef.current !== generation) return;
+        setItems(res.items);
+        setTotal(res.total);
+      } catch (e) {
+        if (generationRef.current !== generation) return;
+        setError(getApiErrorMessage(e, "加载失败"));
       } finally {
-        if (!cancelled) setLoading(false);
+        if (generationRef.current === generation) setLoading(false);
       }
     })();
     return () => {
-      cancelled = true;
+      generationRef.current += 1;
     };
   }, [enabled, resetKey, loadPage]);
 
   const loadMore = useCallback(async () => {
-    if (!enabled || loading || loadingMore || !hasMore) return;
+    if (!enabled || loading || loadingMore || !hasMore || error) return;
+    const generation = generationRef.current;
     setLoadingMore(true);
+    setError(null);
     try {
-      await loadPage(page + 1, "append");
+      const res = await loadPage(page + 1);
+      if (generationRef.current !== generation) return;
+      setTotal(res.total);
+      setPage((prev) => prev + 1);
+      setItems((prev) => [...prev, ...res.items]);
+    } catch (e) {
+      if (generationRef.current !== generation) return;
+      setError(getApiErrorMessage(e, "加载更多失败"));
     } finally {
-      setLoadingMore(false);
+      if (generationRef.current === generation) setLoadingMore(false);
     }
-  }, [enabled, loading, loadingMore, hasMore, page, loadPage]);
+  }, [enabled, loading, loadingMore, hasMore, error, page, loadPage]);
 
   const reload = useCallback(async () => {
+    const generation = ++generationRef.current;
     setLoading(true);
+    setError(null);
     try {
-      await loadPage(1, "replace");
+      const res = await loadPage(1);
+      if (generationRef.current !== generation) return;
+      setPage(1);
+      setItems(res.items);
+      setTotal(res.total);
+    } catch (e) {
+      if (generationRef.current !== generation) return;
+      setError(getApiErrorMessage(e, "加载失败"));
     } finally {
-      setLoading(false);
+      if (generationRef.current === generation) setLoading(false);
     }
   }, [loadPage]);
+
+  const clearError = useCallback(() => setError(null), []);
 
   return {
     items,
@@ -89,6 +117,8 @@ export function useInfiniteList<T>(
     loading,
     loadingMore,
     hasMore,
+    error,
+    clearError,
     loadMore,
     reload,
   };

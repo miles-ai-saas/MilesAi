@@ -128,7 +128,12 @@ export function useAgentsChatPage() {
     agentsColumnCompact: layout.agentsColumnCompact,
     hasMoreAgents: list.hasMore,
     loadingMoreAgents: list.loadingMore,
+    agentsError: list.error,
     onLoadMoreAgents: () => void list.loadMore(),
+    onRetryAgents: () => {
+      list.clearError();
+      void list.reload();
+    },
     onSelectAgent: (id: string) => session.onSelectAgent(id, () => layout.setPanelOpen(false)),
     onNewSession: () => session.handleNewSession(messaging.clearComposer),
     onSelectSession: (sessionId: string) => session.handleSelectSession(sessionId, layout.closeTransientPanels, messaging.clearComposer),

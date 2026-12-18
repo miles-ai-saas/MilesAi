@@ -61,12 +61,12 @@ export function RiskRateLimitSection({ vm }: { vm: RiskPageVm }) {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>名称</th>
-                  <th>路径</th>
-                  <th>维度</th>
-                  <th className="col-center col-numeric">上限</th>
-                  <th className="col-center">状态</th>
-                  <th className="col-actions">操作</th>
+                  <th scope="col">名称</th>
+                  <th scope="col">路径</th>
+                  <th scope="col">维度</th>
+                  <th scope="col" className="col-center col-numeric">上限</th>
+                  <th scope="col" className="col-center">状态</th>
+                  <th scope="col" className="col-actions">操作</th>
                 </tr>
               </thead>
               <tbody>

@@ -17,7 +17,7 @@ export function TenantDetailPageView({ vm }: { vm: TenantDetailPageVm }) {
       <TenantDetailHeaderSection vm={vm} />
 
       {msg && <p className="text-sm text-emerald-600">{msg}</p>}
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {err && <p className="text-sm text-rose-600">{err}</p>}
 
       <TenantDetailStatsSection vm={vm} />
 

@@ -25,7 +25,7 @@ export function ModelCatalogNewPageView() {
         }
       />
 
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {err && <p className="text-sm text-rose-600">{err}</p>}
 
       <div className="max-w-3xl">
         <ModelCatalogEditor form={form} onChange={onPatch} isCreate />

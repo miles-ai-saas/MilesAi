@@ -63,6 +63,8 @@ export function MarketplacePlazaView({ vm }: { vm: MarketplacePageVm }) {
       search={vm.search}
       onSearchChange={vm.setSearch}
       loading={vm.apps.loading}
+      error={vm.apps.error}
+      onRetry={() => void vm.apps.reload().catch(() => {})}
       headerAction={
         <div className="flex flex-wrap items-center gap-2">
           <TagFilterDropdown value={vm.tagFilterIds} onChange={vm.setTagFilterIds} />

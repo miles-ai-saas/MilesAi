@@ -103,7 +103,11 @@ export function EvalPromoteFromCallDialog({ open, agentId, callId, defaultName, 
             <span className="mt-0.5 block text-xs text-ink-muted">关闭则仅用调用记录 preview。</span>
           </span>
         </label>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {error ? (
+          <p className="text-sm text-rose-600" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
     </ResourceDialog>
   );

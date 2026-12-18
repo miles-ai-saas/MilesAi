@@ -84,7 +84,7 @@ function FlowCanvasToolbar({
           重做
         </button>
         <span className="mx-0.5 h-4 w-px bg-line" />
-        <button type="button" title="删除选中 (Delete)" onClick={deleteSelected} className="btn-sm text-red-600 hover:bg-red-50">
+        <button type="button" title="删除选中 (Delete)" onClick={deleteSelected} className="btn-sm text-rose-600 hover:bg-rose-50">
           删除
         </button>
         <button type="button" onClick={clearAll} className="btn-sm-ghost">
@@ -127,7 +127,7 @@ function FlowCanvasPalette({ open, onToggle, onDropPalette }: { open: boolean; o
       <aside className="flex w-44 shrink-0 flex-col border-r border-line bg-surface sm:w-48">
         <div className="flex items-center justify-between border-b border-line px-2 py-2">
           <span className="text-xs font-semibold text-ink-muted">节点</span>
-          <button type="button" className="btn-sm-ghost !px-1.5 text-[10px]" onClick={() => onToggle(false)} title="收起节点面板">
+          <button type="button" className="btn-sm-ghost !px-1.5 text-xs" onClick={() => onToggle(false)} title="收起节点面板">
             ‹
           </button>
         </div>
@@ -138,7 +138,7 @@ function FlowCanvasPalette({ open, onToggle, onDropPalette }: { open: boolean; o
               if (!items.length) return null;
               return (
                 <div key={group.key}>
-                  <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{group.label}</p>
+                  <p className="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">{group.label}</p>
                   <div className="flex flex-col gap-1">
                     {items.map((item) => (
                       <button
@@ -156,7 +156,7 @@ function FlowCanvasPalette({ open, onToggle, onDropPalette }: { open: boolean; o
               );
             })}
           </div>
-          <p className="mt-3 text-[10px] leading-relaxed text-ink-faint">选中节点在右侧编辑；Delete 删除；Ctrl+Z 撤销</p>
+          <p className="mt-3 text-xs leading-relaxed text-ink-faint">选中节点在右侧编辑；Delete 删除；Ctrl+Z 撤销</p>
         </div>
       </aside>
     );

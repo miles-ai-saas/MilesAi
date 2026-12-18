@@ -21,8 +21,8 @@ export function KbDetailSettingsDialog({ vm }: { vm: KbDetailPageVm }) {
         </>
       }
     >
-      <input className="input-field w-full" placeholder="名称" value={vm.editName} onChange={(e) => vm.setEditName(e.target.value)} />
-      <input className="input-field w-full" placeholder="描述（可选）" value={vm.editDesc} onChange={(e) => vm.setEditDesc(e.target.value)} />
+      <input className="input-field w-full" placeholder="名称" aria-label="知识库名称" value={vm.editName} onChange={(e) => vm.setEditName(e.target.value)} />
+      <input className="input-field w-full" placeholder="描述（可选）" aria-label="知识库描述" value={vm.editDesc} onChange={(e) => vm.setEditDesc(e.target.value)} />
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-xs text-ink-muted">
           分片大小

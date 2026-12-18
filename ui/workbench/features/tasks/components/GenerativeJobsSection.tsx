@@ -4,6 +4,7 @@
 
 import { GenerativeJobDetailDialog } from "@/features/tasks/components/GenerativeJobDetailDialog";
 import { ResourceListFooter } from "@/components/resource/ResourceListFooter";
+import { InlineError } from "@/components/ui/InlineError";
 import { StatChip } from "@/components/ui/StatChip";
 import { useGenerativeJobsSection, type GenerativeJobsListApi } from "@/features/tasks/hooks/use-generative-jobs-section";
 import {
@@ -71,7 +72,11 @@ function GenerativeJobRow({
               <p className="mt-1 text-xs text-amber-800">{job.progress_message}</p>
             ) : null}
             <time className="mt-2 block text-xs text-ink-faint">{formatDateTime(job.created_at)}</time>
-            {job.error_message ? <p className="mt-2 rounded-lg bg-red-50/80 px-3 py-2 text-xs text-red-700 line-clamp-2">{job.error_message}</p> : null}
+            {job.error_message ? (
+              <p className="mt-2 rounded-lg bg-rose-50/80 px-3 py-2 text-xs text-rose-700 line-clamp-2" role="alert">
+                {job.error_message}
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-3">
@@ -79,7 +84,7 @@ function GenerativeJobRow({
             查看详情
           </button>
           {canCancelGenerativeJob(job.status) && (
-            <button type="button" className="text-xs text-red-600 hover:underline" onClick={onCancel}>
+            <button type="button" className="text-xs text-rose-600 hover:underline" onClick={onCancel}>
               取消
             </button>
           )}
@@ -117,8 +122,21 @@ export function GenerativeJobsSection({ enabled, search, filter, msg, onMsg, onE
     return <p className="col-span-full py-16 text-center text-sm text-ink-muted">加载中…</p>;
   }
 
+  if (vm.list.error && vm.list.items.length === 0) {
+    return (
+      <div className="col-span-full">
+        <InlineError message={vm.list.error} onRetry={() => void vm.list.reload().catch(() => {})} />
+      </div>
+    );
+  }
+
   return (
     <>
+      {vm.list.error ? (
+        <div className="col-span-full">
+          <InlineError message={vm.list.error} onRetry={() => void vm.list.reload().catch(() => {})} />
+        </div>
+      ) : null}
       <div className="col-span-full flex flex-wrap gap-2">
         {vm.kindFilterOptions.map((opt) => (
           <button
@@ -144,7 +162,7 @@ export function GenerativeJobsSection({ enabled, search, filter, msg, onMsg, onE
         {vm.selectedJobIds.size > 0 ? (
           <div className="flex items-center justify-between rounded-lg border border-line bg-surface-subtle/50 px-4 py-2">
             <span className="text-xs text-ink-muted">已选 {vm.selectedJobIds.size} 条</span>
-            <button type="button" className="text-xs font-medium text-red-600 hover:underline" onClick={() => void vm.batchCancelSelected()}>
+            <button type="button" className="text-xs font-medium text-rose-600 hover:underline" onClick={() => void vm.batchCancelSelected()}>
               批量取消
             </button>
           </div>
@@ -182,7 +200,7 @@ export function GenerativeJobsSection({ enabled, search, filter, msg, onMsg, onE
         jobId={vm.detailJobId}
         jobMeta={vm.jobMeta}
         onClose={vm.closeDetail}
-        onChanged={() => void vm.list.reload()}
+        onChanged={() => void vm.list.reload().catch(() => {})}
       />
     </>
   );

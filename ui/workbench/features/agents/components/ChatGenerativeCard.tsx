@@ -77,9 +77,15 @@ export function ChatGenerativeCard({ artifact, onCancel, onRetried }: Props) {
 
   if (status === "failed") {
     return (
-      <div className="w-full max-w-md rounded-xl border border-red-200 bg-red-50/80 p-4">
-        <p className="text-sm text-red-800">{artifact.error_message || artifact.caption || "生成失败"}</p>
-        {retryErr ? <p className="mt-1 text-xs text-red-600">{retryErr}</p> : null}
+      <div className="w-full max-w-md rounded-xl border border-rose-200 bg-rose-50/80 p-4">
+        <p className="text-sm text-rose-800" role="alert">
+          {artifact.error_message || artifact.caption || "生成失败"}
+        </p>
+        {retryErr ? (
+          <p className="mt-1 text-xs text-rose-600" role="alert">
+            {retryErr}
+          </p>
+        ) : null}
         {artifact.job_id ? (
           <button type="button" className="btn-sm-primary mt-3 text-xs" disabled={retryBusy} onClick={() => void onRetry()}>
             {retryBusy ? "重试中…" : "重试"}

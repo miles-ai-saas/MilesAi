@@ -49,30 +49,30 @@ export function ModelCatalogGrid({ vm }: { vm: ModelsPageVm }) {
           </div>
           <p className="mt-2 text-xs text-ink-muted">{modelCredentialHint(m)}</p>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
-            <button type="button" className="btn-ghost text-xs" onClick={() => vm.openDetail(m.id)}>
+            <button type="button" className="btn-compact" onClick={() => vm.openDetail(m.id)}>
               查看详情
             </button>
             {m.source === "builtin" ? (
               isBuiltinByok(m) ? (
                 <>
-                  <button type="button" className="btn-ghost text-xs" onClick={() => vm.openCred(m)}>
+                  <button type="button" className="btn-compact" onClick={() => vm.openCred(m)}>
                     更新自有 Key
                   </button>
-                  <button type="button" className="btn-ghost text-xs text-ink-muted" onClick={() => vm.onClearBuiltinByok(m)}>
+                  <button type="button" className="btn-compact" onClick={() => vm.onClearBuiltinByok(m)}>
                     恢复平台密钥
                   </button>
                 </>
               ) : (
-                <button type="button" className="btn-ghost text-xs" onClick={() => vm.openCred(m)}>
+                <button type="button" className="btn-compact" onClick={() => vm.openCred(m)}>
                   使用自有 Key（可选）
                 </button>
               )
             ) : (
               <>
-                <button type="button" className="btn-ghost text-xs" onClick={() => vm.openEdit(m)}>
+                <button type="button" className="btn-compact" onClick={() => vm.openEdit(m)}>
                   编辑
                 </button>
-                <button type="button" className="btn-ghost text-xs text-red-600" onClick={() => vm.onDelete(m)}>
+                <button type="button" className="btn-compact-danger" onClick={() => vm.onDelete(m)}>
                   删除
                 </button>
               </>

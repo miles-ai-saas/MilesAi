@@ -52,7 +52,7 @@ export function ModelCatalogDetailPageView({ vm }: { vm: ModelCatalogDetailPageV
       />
 
       {msg && <p className="text-sm text-emerald-600">{msg}</p>}
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {err && <p className="text-sm text-rose-600">{err}</p>}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">

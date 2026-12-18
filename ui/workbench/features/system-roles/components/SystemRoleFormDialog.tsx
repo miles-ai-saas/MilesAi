@@ -22,9 +22,9 @@ export function SystemRoleFormDialog({ vm }: { vm: SystemRolesPageVm }) {
         </>
       }
     >
-      <input className="input-field w-full" placeholder="角色名称" value={name} onChange={(e) => setName(e.target.value)} />
-      {!editing && <input className="input-field w-full" placeholder="角色编码（英文）" value={code} onChange={(e) => setCode(e.target.value)} />}
-      <input className="input-field w-full" placeholder="描述（可选）" value={description} onChange={(e) => setDescription(e.target.value)} />
+      <input className="input-field w-full" placeholder="角色名称" aria-label="角色名称" value={name} onChange={(e) => setName(e.target.value)} />
+      {!editing && <input className="input-field w-full" placeholder="角色编码（英文）" aria-label="角色编码" value={code} onChange={(e) => setCode(e.target.value)} />}
+      <input className="input-field w-full" placeholder="描述（可选）" aria-label="描述" value={description} onChange={(e) => setDescription(e.target.value)} />
       <div className="max-h-64 overflow-y-auto rounded border border-line-soft p-3">
         <p className="mb-2 text-xs font-medium text-ink-muted">权限</p>
         {groups.map((g) => (
