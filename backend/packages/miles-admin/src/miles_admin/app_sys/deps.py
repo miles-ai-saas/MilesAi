@@ -40,15 +40,20 @@ async def get_platform_admin(
     payload = safe_decode_token(credentials.credentials)
     if not payload or payload.get("type") != "admin_access":
         raise UnauthorizedError("无效的管理员令牌")
-    admin_id = payload.get("sub")
-    if not admin_id:
+    raw_admin_id = payload.get("sub")
+    if not raw_admin_id:
         raise UnauthorizedError("无效令牌载荷")
+    try:
+        admin_id = UUID(str(raw_admin_id))
+    except (ValueError, TypeError, AttributeError) as exc:
+        # 非 UUID 的 sub（手工签发/历史格式）应 401，而不是 UUID() 抛 ValueError 变 500
+        raise UnauthorizedError("无效令牌载荷") from exc
     jti = payload.get("jti")
-    if not await validate_admin_session(UUID(str(admin_id)), str(jti) if jti else None):
+    if not await validate_admin_session(admin_id, str(jti) if jti else None):
         raise UnauthorizedError("会话已失效，请重新登录")
     admin = await db.scalar(
         select(PlatformAdmin).where(
-            PlatformAdmin.id == UUID(str(admin_id)),
+            PlatformAdmin.id == admin_id,
             PlatformAdmin.is_active.is_(True),
         )
     )
